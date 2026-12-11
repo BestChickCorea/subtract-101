@@ -2,5 +2,5 @@ build/
 app/build/
 app/web/
 site/
-firmware*.json
+firmware-usb.json
 node_modules/

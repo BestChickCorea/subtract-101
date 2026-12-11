@@ -5,7 +5,9 @@
 #include "plat.h"
 
 #define APP_NAME "SUBTRACT 101"
+#ifndef APP_VERSION                      /* a release build passes its own (base/tools/build.py --release X.Y) */
 #define APP_VERSION "0.1-dev"
+#endif
 #define APP_SPLASH_RGB RGB(232, 136, 30)
 #define APP_BLOCK 128u                   /* frames per audio block: 2.9 ms at 44.1 kHz (four control steps) */
 #define APP_OVERLOAD                     /* app_overload: the render ran over 90 %: shed a voice */
@@ -15,6 +17,17 @@
  * settings, and key_mac. OBJ_PANEL is the unit's panel calibration, at fm1-base's usual place. */
 enum { OBJ_USER, OBJ_SETTINGS, OBJ_PANEL, OBJ_NOBJ };
 #define APP_STORE_MAP {0xD0000u, 0xD2000u, 0xDC000u}
+
+/* backup and restore over USB (fm1.toml backup = true; base/include/plat.h "Backup and restore"): the U patches and
+ * the settings, not the panel's calibration (the unit's own) */
+#define APP_BACKUP_OBJS {OBJ_USER, OBJ_SETTINGS}
+#define APP_BACKUP_MAGIC 0x31303153u    /* "S101", little-endian */
+#define APP_BACKUP_VERSION 1u
+#define APP_BACKUP_WHAT "replaces all U patches"
+int app_backup_playing(void);
+void app_backup_flush(void);
+void app_backup_hold(int on);
+void app_backup_restored(void);
 
 /* the contract: the platform calls these */
 void app_init(void);

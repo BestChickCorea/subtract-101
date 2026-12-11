@@ -423,9 +423,15 @@ static void cycle(uint32_t id, const char *label)
     app_say(label, t);
 }
 
+static uint8_t backup_held;             /* a backup is streaming the store: no saving now */
+
 static void store_now(void)
 {
     char t[8];
+    if (backup_held) {                   /* (a second or two: the save screen stays, SAVE again stores) */
+        app_say("SAVE", "WAIT: BACKING UP");
+        return;
+    }
     sub_patch_seal(&cur);
     user[ui.save_slot] = cur;
     if (plat_store_save(OBJ_USER, user, sizeof user) != 0) {
@@ -809,6 +815,21 @@ static void speak(void)
         ann_say(t, 0, ANN_NOW);
     }
     ann_tick(plat_ms());
+}
+
+/* backup and restore (app.h): everything saved is saved at once by SAVE, so there is nothing to flush */
+int app_backup_playing(void) { return 0; }
+void app_backup_flush(void) {}
+void app_backup_hold(int on) { backup_held = (uint8_t)(on != 0); }
+
+void app_backup_restored(void)           /* the U patches and settings from the flash again; the slot reloaded */
+{
+    storage_load();
+    eng.retrigger = set.retrigger;
+    load_slot(set.slot);
+    ui.saving = 0;
+    ui.redraw = 1;
+    app_say("RESTORED", "U PATCHES");
 }
 
 void app_ui_init(void)

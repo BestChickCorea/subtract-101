@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "id": "subtract-101",
+  "name": "Subtract 101",
+  "author": "BestChickCorea",
+  "license": "MPL-2.0",
+  "tagline": "a subtractive synthesizer and sound-design workbook for the FM-1",
+  "description": "Subtract 101 turns the M-VAVE FM-1 into a classic two-oscillator subtractive synthesizer: a morphing oscillator and a second one with sync, cross-FM and a sub, a resonant 24/12 dB, band-pass and high-pass filter, two envelopes, an LFO, six voices or mono with glide, and chorus, ping-pong delay and reverb. Every main control is one knob away, sixteen factory patches show what it does, and it talks to a screen reader.",
+  "tags": ["synth"],
+  "install": "https://bestchickcorea.github.io/subtract-101/install/",
+  "site": "https://bestchickcorea.github.io/subtract-101/",
+  "source": "https://github.com/BestChickCorea/subtract-101",
+  "screenshot": "docs/img/screen-home.png",
+  "hardware": {
+    "models": ["FM-1"],
+    "flash": ["856014", "B36014"],
+    "features": ["usb-audio-in", "usb-audio-out", "screen-reader", "backup"]
+  }
+}

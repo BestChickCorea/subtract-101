@@ -1,5 +1,5 @@
 # Subtract 101 in the host simulator:
-#   base/tools/build.py app --host && app/build/host/SUBTRACT-101_host app/tests/basic.txt app/build/host
+#   base/tools/build.py app --host && app/build/host/subtract-101_host app/tests/basic.txt app/build/host
 wait 600
 shot boot.png
 expect slot 0

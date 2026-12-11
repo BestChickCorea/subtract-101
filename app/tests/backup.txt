@@ -1,0 +1,53 @@
+# Subtract 101's backup and restore over USB (fm1.toml backup = true), in the host simulator:
+#   app/build/host/subtract-101_host app/tests/backup.txt OUTDIR
+wait 600
+# U01 stored with the cutoff at 107
+turn K1 -20
+wait 30
+tap SAVE
+wait 30
+tap SAVE
+wait 30
+expect slot 16
+expect cutoff 107
+# backed up, as the site's backup page or tools/fm1_backup.py would
+backup out:u.s101bak
+wait 100
+# U01 stored again, darker
+turn K1 -40
+wait 30
+tap SAVE
+wait 30
+tap SAVE
+wait 30
+expect cutoff 67
+# the backup put back: U01 as it was, on the screen and after a power cycle
+restore out:u.s101bak
+wait 300
+expect restore_rc 0
+expect slot 16
+expect cutoff 107
+expect edited 0
+reboot
+wait 600
+expect slot 16
+expect cutoff 107
+# a damaged backup changes nothing
+turn K1 -40
+wait 30
+tap SAVE
+wait 30
+tap SAVE
+wait 30
+backup out:v.s101bak
+backup_damage out:v.s101bak
+turn K1 20
+wait 30
+tap SAVE
+wait 30
+tap SAVE
+wait 30
+expect cutoff 87
+restore out:v.s101bak
+wait 300
+expect cutoff 87

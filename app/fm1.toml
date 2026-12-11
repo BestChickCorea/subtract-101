@@ -1,6 +1,7 @@
 # Subtract 101 build settings (base/tools/build.py)
 name = "SUBTRACT-101"
-id_prefix = "FM-1_57"          # package identity: placeholder, to be chosen before the first release
+id_prefix = "FM-1_101"         # package identity: dev builds FM-1_10100, release X.Y.Z FM-1_101XXYYZZ; installers that
+                               # read three digits see FM-1_101 (not in the fm1-dev wiki's list of identities, 2026-12-09)
 usb_manufacturer = "Subtract 101"
 usb_product = "Subtract 101"
 o2 = ["dsp/sub_patch.c", "dsp/sub_engine.c", "dsp/sub_fx.c"]   # the engine, compiled at -O2
@@ -8,8 +9,15 @@ include = ["dsp"]
 words = "words.tsv"
 tagline = "a subtractive synthesizer and sound-design workbook for the FM-1"
 repo = "https://github.com/BestChickCorea/subtract-101"
-licence = "MPL-2.0"            # placeholder until the project's licence is chosen
-credits = "Built on fm1-base and felucca-bsp (MPL-2.0)."
+licence = "MPL-2.0"            # the source's licence (an open one: The Firmware Hub lists only those for one-click install)
+credits = ""                     # (the installer already says it is built on fm1-base and felucca-bsp)
 author = "BestChickCorea"
-description = "A two-oscillator subtractive synthesizer with chorus, delay and reverb, and an optional built-in sound-design course."
+description = "Subtract 101 turns the M-VAVE FM-1 into a classic two-oscillator subtractive synthesizer: a morphing oscillator and a second one with sync, cross-FM and a sub, a resonant 24/12 dB, band-pass and high-pass filter, two envelopes, an LFO, six voices or mono with glide, and chorus, ping-pong delay and reverb. Every main control is one knob away, sixteen factory patches show what it does, and it talks to a screen reader."
 tags = ["synth"]
+backup = true                  # U patches and settings backed up and restored over USB (the site's backup page)
+backup_ext = "s101bak"
+backup_holds = "your U patches and settings"
+# the site and the hubs (base/docs/FIRMWARE-JSON.md)
+install = "https://bestchickcorea.github.io/subtract-101/install/"
+site = "https://bestchickcorea.github.io/subtract-101/"
+screenshot = "docs/img/screen-home.png"

@@ -283,10 +283,11 @@ SUB (−1/−2 oct)    X-FM, Sub)     │      │      │     ▼
 <h2 id="install">Install, back up, go back</h2>
 <ol>
   <li><b>Back up the FM-1 first</b>, with <a href="https://github.com/jvitkauskas/m-flasher">M-Flasher</a>: a full image of its flash, your way back whatever happens.</li>
-  <li><b>Install</b> over USB: <code>python3 base/tools/fm1_install.py app/build/subtract-101.fwsc</code> from the source tree. A web installer page comes with the first release.</li>
-  <li><b>Updates</b> install the same way and keep your U patches.</li>
-  <li><b>Going back</b>: install any other firmware with its own installer, or M-VAVE's official firmware with M-VAVE's updater. Another firmware may use the part of the flash where your U patches live, so back them up first.</li>
-  <li><b>If it won't start</b>: hold <b>REC</b> while you switch on. The FM-1 goes to its update mode, and any installer can reinstall it. See the fm1-dev wiki's <a href="https://fm1-dev.github.io/wiki/Recovery.html">Recovery</a> page.</li>
+  <li><b>Install</b> from <a href="{{INSTALL}}">the install page</a>, in Chrome or Edge on a computer. Connect the FM-1 with a USB cable that carries data, straight to the computer (no hub), and close other music apps. Press <b>Connect</b>, allow MIDI, then <b>Install</b>: it takes about a minute, and the FM-1 restarts into Subtract 101. If the install is cut off, press Install again: it carries on where it stopped.</li>
+  <li><b>Updates</b> install the same way, from the same page, and keep your U patches. Back them up first all the same: on <a href="https://bestchickcorea.github.io/subtract-101/backup/">the backup page</a>, or with <code>python3 base/tools/fm1_backup.py</code>. A backup is a <code>.s101bak</code> file; restoring it asks on the FM-1 first, and SEL says yes.</li>
+  <li><b>From a terminal</b>: download the package from the site or the release and run <code>python3 base/tools/fm1_install.py subtract-101-X.Y.fwsc</code> in fm1-base.</li>
+  <li><b>Going back</b>: the install page, or <a href="https://thefirmwarehub.com">The Firmware Hub</a>, installs M-VAVE's official firmware or any other. Another firmware may use the part of the flash where your U patches live, so back them up first.</li>
+  <li><b>If it won't start</b>: hold <b>REC</b> while you switch on. The FM-1 goes to its update mode, and the install page can install it again. See the fm1-dev wiki's <a href="https://fm1-dev.github.io/wiki/Recovery.html">Recovery</a> page.</li>
 </ol>
 
 <h2 id="trouble">If something goes wrong</h2>

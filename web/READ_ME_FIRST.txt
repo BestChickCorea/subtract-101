@@ -5,9 +5,9 @@ Read "Subtract 101 Guide.html" for every control.
 Both open from disk with a double-click: no internet, nothing to install.
 
 This build has run in the host simulator and in the browser, not yet on an FM-1.
-No installer page yet: the firmware package is built with the JieLi toolchain from the
-source (python3 base/tools/build.py app), then installed with
-python3 base/tools/fm1_install.py app/build/subtract-101.fwsc. Back up the FM-1 with M-Flasher first.
+Installing: from the install page (https://bestchickcorea.github.io/subtract-101/install/) in Chrome
+or Edge, once the first release is out; or python3 base/tools/fm1_install.py subtract-101-X.Y.fwsc.
+Back up the FM-1 with M-Flasher first.
 
 Things to try in the emulator
 1. SELECT through the 16 factory patches (arrow keys) and play them (A to ' on the keyboard).
