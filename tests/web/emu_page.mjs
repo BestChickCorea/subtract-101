@@ -58,11 +58,11 @@ try {
   check(/CUTOFF/.test(said), `the caption reads the screen ("${said}")`);
   const saveLit = await page.evaluate(() => document.querySelectorAll(".btn")[7].classList.contains("lit"));
   check(saveLit, "SAVE lights: the patch is edited");
-  // SEL held (Shift) and KNOB 1: the filter type
+  // SEL held (Shift) and KNOB 1: keytrack, its SEL extra on the Filter page
   await page.keyboard.down("Shift"); await page.keyboard.press("2"); await page.keyboard.up("Shift");
   await new Promise((r) => setTimeout(r, 300));
   const said2 = await page.$eval("#saidText", (e) => e.textContent);
-  check(/FILTER/.test(said2), `SEL + KNOB 1 is the filter type ("${said2}")`);
+  check(/KEYTRACK/.test(said2), `SEL + KNOB 1 is keytrack ("${said2}")`);
   // save to U01: Enter (SAVE), Enter again
   await page.keyboard.press("Enter"); await new Promise((r) => setTimeout(r, 200));
   await page.keyboard.press("Enter"); await new Promise((r) => setTimeout(r, 600));
