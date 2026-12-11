@@ -17,7 +17,8 @@ Built on [fm1-base](https://github.com/charlesvestal/fm1-base) (MPL-2.0), on fel
 | `app/fm1.toml` | Build settings |
 | `app/tests/basic.txt`, `backup.txt` | Host simulator scripts: the panel driven end to end; backup and restore over USB |
 | `app/site/landing.md` | The web site's front page |
-| `tools/make_site.sh`, `publish_site.sh` | The web site from a release package (front page, installer, backup page, emulator, guide, package), and its push to GitHub Pages |
+| `tools/make_site.sh`, `publish_site.sh` | The web site from a release package (front page, installer, backup page, emulator, guide, package); `publish_site.sh` pushes it to a `gh-pages` branch |
+| `.github/workflows/pages.yml` | The site built and deployed to GitHub Pages after each release (or by hand) |
 | `.github/workflows/release.yml` | A release: built and attested on GitHub by the shared FM-1 builder when a `vX.Y` tag is pushed |
 | `web/emulator.html` | The emulator page's template (`tools/make_emulator.py` puts the firmware inside) |
 | `docs/guide.html`, `docs/img/` | The guide's source and its screenshots (`app/tests/screens.txt`) |
@@ -48,11 +49,13 @@ The way fm1-base's firmwares do it (CTL-1, X0X, LOOM-8):
    GitHub with the shared FM-1 builder (`zvenson/fm1-build`, which brings the JieLi toolchain and SDK), runs
    `tests/run_tests.sh` against it, signs where it came from and publishes the release with `subtract-101-0.1.fwsc`,
    the app and the `.rfm1`. The package says `FM-1_101000100` (fm1.toml `id_prefix` + 00 01 00).
-2. **Site.** `gh release download v0.1 -p '*.fwsc' -D build/rel && tools/publish_site.sh 0.1
-   build/rel/subtract-101-0.1.fwsc` makes the site and pushes it to `gh-pages`; GitHub Pages serves it at
-   https://bestchickcorea.github.io/subtract-101/ with `install/` (fm1-base's Web MIDI installer, Chrome or Edge:
-   checks the package, writes it, resumes a cut-off install), `backup/`, `emu/`, `manual/` and `firmware/`.
-   `tools/make_site.sh 0.1 PACKAGE /tmp/site` builds it without pushing.
+2. **Site.** When the release is published, `.github/workflows/pages.yml` builds the site from the release's own
+   package (its attestation checked) and deploys it to GitHub Pages: https://bestchickcorea.github.io/subtract-101/
+   with `install/` (fm1-base's Web MIDI installer, Chrome or Edge: checks the package, writes it, resumes a cut-off
+   install), `backup/`, `emu/`, `manual/` and `firmware/`. It can also be run by hand from the Actions tab for any
+   published release. Once: Settings > Pages > Source: GitHub Actions.
+   `tools/make_site.sh 0.1 PACKAGE /tmp/site` builds the same site locally; `tools/publish_site.sh` pushes it to a
+   `gh-pages` branch instead, for Pages set to deploy from a branch.
 
 The site on GitHub Pages needs the repository public, or a plan with Pages for private repositories.
 

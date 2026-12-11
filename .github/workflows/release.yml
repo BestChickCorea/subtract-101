@@ -5,7 +5,7 @@
 # From fm1-base's template (base/template/.github/workflows/release.yml), as it is at the base/ submodule's commit.
 #
 # To release X.Y: git tag vX.Y && git push origin vX.Y. A tag with a suffix (v0.2-beta) makes a pre-release.
-# The site's packages come from the release (tools/publish_site.sh X.Y the-release.fwsc).
+# Once it is published, pages.yml builds the site from the release's package and deploys it to GitHub Pages.
 #
 # For a firmware laid out as fm1-base's template expects (the app in app/, fm1-base in base/ with felucca-bsp in
 # base/bsp/, ./build.sh running base/tools/build.py app, tests/run_tests.sh). Move this file to the repository's
