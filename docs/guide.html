@@ -1,0 +1,336 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Subtract 101 Guide</title>
+<!-- The Subtract 101 guide. Source: docs/guide.html (images in docs/img, made by app/tests/screens.txt in the host
+     simulator). tools/make_guide.py puts the images inside: site/Subtract 101 Guide.html. -->
+<style>
+:root { --page: #f6f4f0; --ink: #1d2126; --dim: #5b626a; --line: #dcd7cf; --accent: #b4561a; --card: #fffdf9; --code: #ece8e1; }
+@media (prefers-color-scheme: dark) { :root { --page: #121417; --ink: #e8eaed; --dim: #a0a8b2; --line: #2c3036; --accent: #f0a050; --card: #191c20; --code: #22262b; } }
+* { box-sizing: border-box; }
+html { scroll-padding-top: 16px; }
+body { margin: 0; background: var(--page); color: var(--ink); font: 16px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif; }
+.wrap { max-width: 1100px; margin: 0 auto; padding: 24px max(4vw, 16px) 60px; display: grid; grid-template-columns: 220px 1fr; gap: 40px; }
+@media (max-width: 860px) { .wrap { grid-template-columns: 1fr; } nav.toc { position: static !important; } }
+nav.toc { position: sticky; top: 16px; align-self: start; font-size: 14px; }
+nav.toc ol { list-style: none; padding: 0; margin: 0; }
+nav.toc li { margin: 2px 0; }
+nav.toc a { color: var(--dim); text-decoration: none; }
+nav.toc a:hover, nav.toc a:focus-visible { color: var(--accent); }
+main { min-width: 0; }
+h1 { font-size: 32px; letter-spacing: -.02em; margin: 0 0 4px; }
+.lede { color: var(--dim); margin: 0 0 18px; font-size: 17px; }
+h2 { font-size: 22px; margin: 40px 0 10px; padding-top: 8px; border-top: 1px solid var(--line); }
+h3 { font-size: 17px; margin: 22px 0 6px; }
+p, li { max-width: 72ch; }
+a { color: var(--accent); }
+.note { background: var(--card); border: 1px solid var(--line); border-left: 4px solid var(--accent); border-radius: 8px; padding: 10px 14px; margin: 14px 0; }
+table { border-collapse: collapse; width: 100%; margin: 10px 0 16px; font-size: 14.5px; }
+th, td { text-align: left; vertical-align: top; padding: 7px 10px; border-bottom: 1px solid var(--line); }
+th { font-weight: 650; color: var(--dim); font-size: 13px; text-transform: uppercase; letter-spacing: .04em; }
+td b { white-space: nowrap; }
+kbd, code { font: 13px ui-monospace, "SF Mono", monospace; background: var(--code); border-radius: 4px; padding: 1px 5px; }
+kbd { border: 1px solid var(--line); border-bottom-width: 2px; }
+figure { margin: 14px 0; display: flex; gap: 18px; align-items: flex-start; flex-wrap: wrap; }
+figure img { width: 240px; height: 240px; image-rendering: pixelated; border-radius: 6px; box-shadow: 0 0 0 8px #111, 0 6px 16px #0004; margin: 8px; }
+figcaption { flex: 1 1 260px; color: var(--dim); font-size: 14.5px; }
+figcaption ul { margin: 0; padding-left: 18px; }
+.flow { font: 13.5px/1.5 ui-monospace, "SF Mono", monospace; background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; overflow-x: auto; white-space: pre; }
+.tag { display: inline-block; font-size: 12px; font-weight: 650; color: var(--accent); border: 1px solid var(--accent); border-radius: 999px; padding: 0 8px; margin-left: 6px; vertical-align: 2px; }
+footer { margin-top: 48px; color: var(--dim); font-size: 13px; border-top: 1px solid var(--line); padding-top: 12px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+<nav class="toc" aria-label="Contents">
+  <ol>
+    <li><a href="#start">Quick start</a></li>
+    <li><a href="#panel">The panel</a></li>
+    <li><a href="#screen">Reading the screen</a></li>
+    <li><a href="#sounds">Choosing sounds</a></li>
+    <li><a href="#shaping">Shaping a sound</a></li>
+    <li><a href="#sel">The SEL layer</a></li>
+    <li><a href="#focus">Focus views</a></li>
+    <li><a href="#save">Compare and save</a></li>
+    <li><a href="#playing">Playing</a></li>
+    <li><a href="#flow">Signal flow</a></li>
+    <li><a href="#midi">MIDI</a></li>
+    <li><a href="#access">Accessibility</a></li>
+    <li><a href="#emulator">The emulator</a></li>
+    <li><a href="#install">Install, back up, go back</a></li>
+    <li><a href="#trouble">If something goes wrong</a></li>
+    <li><a href="#next">Coming next</a></li>
+    <li><a href="#specs">Specifications</a></li>
+  </ol>
+</nav>
+<main>
+<h1>Subtract 101</h1>
+<p class="lede">A two-oscillator subtractive synthesizer for the M-VAVE FM-1, with chorus, ping-pong delay and reverb, and (coming) a built-in sound-design course. Every main control is one knob away. Guide for firmware {{VERSION}}.</p>
+<div class="note"><b>Test build.</b> Subtract 101 {{VERSION}} has run in the host simulator and the browser emulator, not yet on an FM-1. Try it in the emulator first, and back up your FM-1 before you install it. It is unofficial: not made or endorsed by M-VAVE.</div>
+
+<h2 id="start">Quick start</h2>
+<ol>
+  <li><b>Try it first.</b> Open <a href="Subtract 101 Emulator.html">Subtract 101 Emulator.html</a> in Chrome or Edge and click the screen. The computer keyboard plays the keys (<kbd>A</kbd> to <kbd>'</kbd>); see <a href="#emulator">The emulator</a>.</li>
+  <li><b>Play.</b> The keys play the current patch, six notes at a time. <b>MASTER</b> is the volume.</li>
+  <li><b>Choose a sound.</b> Turn <b>SELECT</b>: F01–F16 are the factory patches, U01–U16 are yours.</li>
+  <li><b>Shape it.</b> Turn any knob: <b>KNOB 1</b> opens and closes the filter, <b>KNOB 3</b> takes the sound from a pluck to a slow swell. The top of the screen names what you turned and its value.</li>
+  <li><b>Go deeper.</b> Hold <b>SEL</b> for each knob's second job, or open a Focus view (<b>ENV</b>, <b>SEL + FX</b>, <b>SEQ</b>). <b>HOME</b> always brings you back.</li>
+  <li><b>Keep it.</b> Press <b>SAVE</b>, turn <b>SELECT</b> to a U slot, press <b>SAVE</b> again.</li>
+</ol>
+
+<h2 id="panel">The panel</h2>
+<p>Every encoder turns endlessly, so a value always continues from where it is: nothing jumps when you touch a knob. <b>SEL</b> is the shift button: hold it to reach each knob's second function.</p>
+<table>
+  <thead><tr><th>Control</th><th>Turn</th><th>SEL + turn</th></tr></thead>
+  <tbody>
+    <tr><td><b>MASTER</b></td><td>Volume</td><td>—</td></tr>
+    <tr><td><b>SELECT</b></td><td>Patch: F01–F16, then U01–U16. On the save screen: the slot</td><td>—</td></tr>
+    <tr><td><b>PRESETS</b></td><td>OSC 1 wave: Sine → Triangle → Saw → Square, with blends between</td><td>OSC 1 / OSC 2 mix (50/50 in the middle)</td></tr>
+    <tr><td><b>ALGORITHM</b></td><td>OSC 2 detune, ±50 cents</td><td>OSC 2 interval: −12, −7, 0, +7, +12 semitones</td></tr>
+    <tr><td><b>KNOB 1</b></td><td>Filter cutoff, 20 Hz – 20 kHz</td><td>Filter type: LPF 24 → LPF 12 → BPF → HPF</td></tr>
+    <tr><td><b>KNOB 2</b></td><td>Resonance</td><td>Filter envelope amount, −100 % to +100 %</td></tr>
+    <tr><td><b>KNOB 3</b></td><td>Envelope attack and release together (<a href="#shaping">A/R</a>)</td><td>Envelope decay and sustain together (<a href="#shaping">D/S</a>)</td></tr>
+    <tr><td><b>KNOB 4</b></td><td>LFO rate, 0.1–20 Hz</td><td>LFO depth</td></tr>
+  </tbody>
+</table>
+<table>
+  <thead><tr><th>Button</th><th>Press</th><th>SEL + press</th></tr></thead>
+  <tbody>
+    <tr><td><b>OCT− / OCT+</b></td><td>Octave −2 to +2; both together: back to 0</td><td>Transpose a semitone</td></tr>
+    <tr><td><b>FX</b></td><td>Compare: the stored patch (A) or your edit (B)</td><td>FX Focus: delay, reverb, chorus</td></tr>
+    <tr><td><b>SEL</b></td><td>Hold: the second functions. Double-tap: latch them; tap again to release</td><td>—</td></tr>
+    <tr><td><b>ENV</b></td><td>ENV Focus: the Amp envelope, then the Filter envelope, then off</td><td>Retrigger on/off (mono legato)</td></tr>
+    <tr><td><b>LFO</b></td><td>LFO destination: Pitch → Cutoff → Shape</td><td>LFO wave: Sine → Triangle → Square → Sample &amp; hold</td></tr>
+    <tr><td><b>EDIT</b></td><td>Oscillator mode: Mix → Sync → X-FM → Sub</td><td>Poly (6 voices) or Mono</td></tr>
+    <tr><td><b>GLO</b></td><td><span class="tag">coming</span> Hold 1.5 s: Zoom</td><td><span class="tag">coming</span> Global settings</td></tr>
+    <tr><td><b>HOME</b></td><td>Back to the home screen from anywhere: closes a Focus, releases SEL, cancels a save</td><td><span class="tag">coming</span> The Learning Hub</td></tr>
+    <tr><td><b>SAVE</b></td><td>The save screen; press again to store</td><td>Load the Init patch (nothing is written)</td></tr>
+    <tr><td><b>ARP</b></td><td>Note latch on/off</td><td><span class="tag">coming</span> Arpeggiator</td></tr>
+    <tr><td><b>SEQ</b></td><td>Detail Focus: OSC 2 wave, mod depth, keytrack, drive</td><td>—</td></tr>
+    <tr><td><b>PLAY/STOP, REC</b></td><td><span class="tag">coming</span> The loop recorder</td><td>—</td></tr>
+  </tbody>
+</table>
+<p>The 27 keys (F3 to G5) always play notes. No key is a shortcut, so a stray key never changes a setting.</p>
+
+<h2 id="screen">Reading the screen</h2>
+<figure>
+  <img src="img/screen-home.png" alt="The home screen: F09 WARM PAD, six value cards, the scope, and the status line">
+  <figcaption><ul>
+    <li><b>Top line:</b> the slot (F09) and the patch's name. For a moment after you turn a knob or press a button it says what changed instead (<i>CUTOFF 853 Hz</i>).</li>
+    <li><b>Badges, top right:</b> <b>B</b> when you have edited the patch, <b>A</b> while you compare with the stored one, <b>SEL</b> while the second layer is on (solid white when latched).</li>
+    <li><b>Two large cards:</b> what PRESETS and ALGORITHM set now. <b>Four cards:</b> KNOB 1–4, left to right. Each has its value in real units and a bar for where it sits in its range. The card you just turned lights up.</li>
+    <li><b>Mode line:</b> oscillator mode, poly or mono, where the LFO goes.</li>
+    <li><b>The scope:</b> the voices' sound, live. <b>Status line:</b> octave, voices sounding, the processor's load.</li>
+  </ul></figcaption>
+</figure>
+<figure>
+  <img src="img/screen-turn.png" alt="KNOB 1 turned: the header reads CUTOFF 853 Hz and the cutoff card is lit">
+  <figcaption>Turning KNOB 1: the header names it with its value, and its card is lit.</figcaption>
+</figure>
+
+<h2 id="sounds">Choosing sounds</h2>
+<p>Turn <b>SELECT</b>. The sixteen factory patches are levelled to the same loudness, so you can compare them fairly. They are a starting point to change.</p>
+<table>
+  <thead><tr><th>Slot</th><th>Name</th><th>What it is</th></tr></thead>
+  <tbody>
+    <tr><td>F01</td><td>INIT SAW</td><td>One saw, filter open: the blank page.</td></tr>
+    <tr><td>F02</td><td>SUB BASS 80</td><td>Triangle with a square an octave below; mono, a little glide. Use headphones: the speaker loses the low end.</td></tr>
+    <tr><td>F03</td><td>ACID 303</td><td>Square through a resonant, driven 24 dB filter with a snappy envelope; mono with glide.</td></tr>
+    <tr><td>F04</td><td>MOOG PLUCK</td><td>Two detuned saws, a closing filter, a short pluck.</td></tr>
+    <tr><td>F05</td><td>SYNC LEAD</td><td>Hard-sync saw a fifth up, filter sweep, vibrato; mono with glide.</td></tr>
+    <tr><td>F06</td><td>FIFTH STACK</td><td>Two saws a fifth apart, chorus.</td></tr>
+    <tr><td>F07</td><td>SILK SINE</td><td>Sine and triangle, a soft mono lead with vibrato.</td></tr>
+    <tr><td>F08</td><td>PWM SOLINA</td><td>Pulse waves moved by the LFO, slow swell, chorus II.</td></tr>
+    <tr><td>F09</td><td>WARM PAD</td><td>Two saws 18 cents apart, slow attack and release, the LFO breathing on the cutoff, a hall.</td></tr>
+    <tr><td>F10</td><td>GLASS CHOIR</td><td>Cross-FM sines through a band-pass filter.</td></tr>
+    <tr><td>F11</td><td>BRASS SWELL</td><td>Saws with a filter envelope that swells open.</td></tr>
+    <tr><td>F12</td><td>FM EP BELL</td><td>Cross-FM bell over a quick decay: an electric piano.</td></tr>
+    <tr><td>F13</td><td>POLY CLAV</td><td>Pulse and saw through a high-pass filter, short and percussive.</td></tr>
+    <tr><td>F14</td><td>S&amp;H STEPPER</td><td>Resonant filter stepped at random by the LFO's sample and hold.</td></tr>
+    <tr><td>F15</td><td>ARP SPARKLE</td><td>Triangle and sine an octave up, plucked, with a rhythmic ping-pong delay.</td></tr>
+    <tr><td>F16</td><td>WIND &amp; SURF</td><td>Noise through a resonant band-pass, swept slowly: an effect pad.</td></tr>
+  </tbody>
+</table>
+<p>Your own patches live in U01–U16. A slot never saved holds INIT SAW.</p>
+
+<h2 id="shaping">Shaping a sound</h2>
+<h3>Oscillators</h3>
+<ul>
+  <li><b>OSC 1</b> morphs: Sine at the far left, Triangle, Saw, Square at the far right, with blends between (PRESETS). The named waves sit at exact positions, and the screen names them.</li>
+  <li><b>OSC 2</b> has five waves: sine, triangle, saw, square, noise (Detail Focus, KNOB 1). Detune it with ALGORITHM; set its interval with SEL + ALGORITHM; mix it in with SEL + PRESETS.</li>
+  <li><b>Oscillator mode</b> (EDIT): <b>Mix</b> blends the two. <b>Sync</b> restarts OSC 2 with each cycle of OSC 1: turn Mod Depth (Detail Focus, KNOB 2) for the tearing sync sweep. <b>X-FM</b> lets OSC 2 bend OSC 1's phase for bells and metal: Mod Depth is how much. <b>Sub</b> adds a square one or two octaves down: Mod Depth is its level.</li>
+</ul>
+<h3>Filter</h3>
+<ul>
+  <li><b>Cutoff</b> (KNOB 1) and <b>resonance</b> (KNOB 2). At high resonance the filter rings at the cutoff.</li>
+  <li><b>Type</b> (SEL + KNOB 1): LPF 24 (steep, dark), LPF 12 (gentler), BPF (a band), HPF (removes the lows).</li>
+  <li><b>Envelope amount</b> (SEL + KNOB 2): how far the filter envelope moves the cutoff, up or down, up to six octaves.</li>
+  <li><b>Keytrack</b> and <b>drive</b> (Detail Focus, KNOB 3 and 4): keytrack makes the filter follow the keys; drive warms and saturates the sound before the filter.</li>
+</ul>
+<h3>Envelopes</h3>
+<p>Two envelopes shape every note: <b>Amp</b> (loudness) and <b>Filter</b> (the cutoff's movement). Their times run from 1 ms to 6 s.</p>
+<ul>
+  <li><b>KNOB 3, A/R:</b> attack and release together; release stays a little longer than attack, so the tail rings about 1.5 times the swell. Left: an instant pluck or organ gate. Right: a slow pad.</li>
+  <li><b>SEL + KNOB 3, D/S:</b> the left half sets how long a pluck rings (sustain at zero, decay 30 ms to 2 s); the right half raises the sustain to full (decay fixed at 400 ms). The middle is a detent.</li>
+  <li>Both A/R and D/S set the Amp and Filter envelopes together. To set each stage of each envelope on its own, open <a href="#focus">ENV Focus</a>.</li>
+</ul>
+<h3>LFO</h3>
+<ul>
+  <li><b>Rate</b> (KNOB 4) 0.1–20 Hz, <b>depth</b> (SEL + KNOB 4).</li>
+  <li><b>Destination</b> (LFO): <b>Pitch</b> (vibrato, up to ±2 semitones), <b>Cutoff</b> (wah and movement, up to ±3 octaves), <b>Shape</b> (pulse width in Mix and Sub mode, the sync sweep in Sync, the FM depth in X-FM).</li>
+  <li><b>Wave</b> (SEL + LFO): sine, triangle, square, sample &amp; hold (a new random value each cycle).</li>
+</ul>
+
+<h2 id="sel">The SEL layer</h2>
+<figure>
+  <img src="img/screen-sel.png" alt="SEL held: the cards show OSC MIX, SEMITONE, FILTER, ENV AMOUNT, D/S and LFO DEPTH, and a SEL badge">
+  <figcaption>
+    <p><b>Hold SEL</b> and the cards change to each knob's second function, with a <b>SEL</b> badge at the top. Let go and they change back.</p>
+    <p><b>Double-tap SEL</b> to latch it: the badge turns white and the SEL light stays on, so you can turn second functions with one hand. A single tap, or HOME, releases it.</p>
+  </figcaption>
+</figure>
+
+<h2 id="focus">Focus views</h2>
+<p>A Focus view gives KNOB 1–4 the detailed settings of one part of the synth. The rules are the same for all three:</p>
+<ul>
+  <li>Only KNOB 1–4 change meaning. PRESETS, ALGORITHM, SELECT, MASTER and the keys always do their usual job.</li>
+  <li>One Focus at a time: opening another replaces it. Its button is lit and the screen names it under the top line.</li>
+  <li>To leave: press its button again (ENV: once more after Filter), press <b>HOME</b>, or open another Focus. Nothing times out on its own.</li>
+</ul>
+<figure>
+  <img src="img/screen-env.png" alt="ENV Focus on the Amp envelope: ATTACK, DECAY, SUSTAIN, RELEASE">
+  <figcaption><h3>ENV Focus (ENV)</h3>KNOB 1–4 are attack, decay, sustain and release of the <b>Amp</b> envelope. Press ENV again for the <b>Filter</b> envelope, and once more to close it. Envelope times are shown in ms or s.</figcaption>
+</figure>
+<figure>
+  <img src="img/screen-fx.png" alt="FX Focus: DELAY TIME, DELAY MIX, REV SIZE, REV MIX">
+  <figcaption><h3>FX Focus (SEL + FX)</h3>KNOB 1 delay time (40–350 ms), KNOB 2 delay mix and feedback together, KNOB 3 reverb size, KNOB 4 reverb mix. <b>SEL + KNOB 1</b>: chorus Off, I (slow, subtle) or II (faster, deeper). The delay bounces between left and right, and its repeats darken as they fade.</figcaption>
+</figure>
+<figure>
+  <img src="img/screen-detail.png" alt="Detail Focus: OSC2 WAVE, MOD DEPTH, KEYTRACK, DRIVE">
+  <figcaption><h3>Detail Focus (SEQ)</h3>KNOB 1 OSC 2 wave, KNOB 2 mod depth (the sync sweep, FM depth or sub level, by oscillator mode), KNOB 3 keytrack, KNOB 4 drive. <b>SEL + KNOB 1</b>: the sub oscillator's octave (−1 or −2). <b>SEL + KNOB 2</b>: glide time.</figcaption>
+</figure>
+
+<h2 id="save">Compare and save</h2>
+<figure>
+  <img src="img/screen-compare.png" alt="Compare: the header reads COMPARE A: STORED and an A badge shows">
+  <figcaption><h3>Compare (FX)</h3>While you edit, the <b>B</b> badge shows and SAVE is lit. Press <b>FX</b> to hear the patch as stored (<b>A</b>); press it again for your edit. Turning any knob while on A goes back to your edit first, so the stored patch is never changed by accident.</figcaption>
+</figure>
+<figure>
+  <img src="img/screen-save.png" alt="The save screen: SAVE TO U01, the slot's current name, and the instructions">
+  <figcaption><h3>Save (SAVE)</h3>
+    <ol><li>Press <b>SAVE</b>. The screen shows the slot it will store to and what is in it now.</li>
+    <li>Turn <b>SELECT</b> to choose U01–U16.</li>
+    <li>Press <b>SAVE</b> again to store, or <b>HOME</b> to cancel.</li></ol>
+    The patches are kept through power-off, and storing one also keeps your octave and transpose. <b>SEL + SAVE</b> loads the Init patch to start from scratch; it writes nothing.</figcaption>
+</figure>
+
+<h2 id="playing">Playing</h2>
+<ul>
+  <li><b>Six voices</b>, or <b>mono</b> (SEL + EDIT). In mono the last key held plays; let it go and the note still held comes back. A seventh note takes a voice that has been let go, or else the oldest one.</li>
+  <li><b>Glide</b> (Detail Focus, SEL + KNOB 2) works in both: in mono between notes that overlap, in poly each new note slides from the last one played.</li>
+  <li><b>Retrigger</b> (SEL + ENV), for mono: on, each overlapping note restarts the attack; off, the envelope carries on (legato).</li>
+  <li><b>Note latch</b> (ARP): notes keep sounding after you let go. A new chord replaces them; ARP again lets them go.</li>
+  <li><b>Octave</b> (OCT− / OCT+, −2 to +2) and <b>transpose</b> (SEL + OCT, ±12 semitones). Both OCT buttons together go back to 0.</li>
+  <li>The keys have no velocity on a stock FM-1: every note plays at the same level.</li>
+</ul>
+
+<h2 id="flow">Signal flow</h2>
+<div class="flow" role="img" aria-label="Signal flow: OSC 1 and OSC 2 into the mix and mode, then drive, filter and amp per voice; the six voices into chorus, delay, reverb and the output">OSC 1 (morph) ─┐
+               ├─ MIX / MODE ─ DRIVE ─ FILTER ─ AMP ──┐  × 6 voices
+OSC 2 (5 waves)┘   (Mix, Sync,    ▲      ▲      ▲     │
+SUB (−1/−2 oct)    X-FM, Sub)     │      │      │     ▼
+                         FILTER ENV ─────┘    AMP ENV   CHORUS → PING-PONG DELAY → REVERB → LEVEL → OUT
+                         LFO → pitch / cutoff / shape</div>
+
+<h2 id="midi">MIDI</h2>
+<ul>
+  <li><b>In:</b> notes from USB and from the TRS MIDI jack play Subtract 101, on any channel. All Notes Off and All Sound Off release every note.</li>
+  <li><b>Out:</b> the keys go out over USB as notes on channel 1. TRS is MIDI in only on the FM-1.</li>
+  <li><span class="tag">coming</span> Channel choice, MIDI clock and CC control are planned for the GLO settings page.</li>
+</ul>
+
+<h2 id="access">Accessibility</h2>
+<ul>
+  <li><b>Screen reader.</b> Subtract 101 talks to <a href="https://github.com/charlesvestal/fm1-reader">fm1-reader</a>: every change you make is said (<i>CUTOFF 853 Hz</i>, <i>ENV: FILTER</i>, <i>STORED U01</i>), and the whole screen is read when the reader asks.</li>
+  <li><b>In the emulator</b>, what the firmware says appears under the panel as live text (screen readers announce it), and <i>Speak the screen</i> says it aloud with the browser's voice. Every knob and button can be reached with Tab.</li>
+  <li><b>No accidental changes.</b> Keys only play notes, and the panel's only hold gestures are deliberate (SEL, GLO).</li>
+  <li><span class="tag">coming</span> High-Contrast Zoom, Low-Motion, musical earcons and curve sonification (all off unless you switch them on), and key lights that show what to play in lessons.</li>
+</ul>
+
+<h2 id="emulator">The emulator</h2>
+<p><a href="Subtract 101 Emulator.html">Subtract 101 Emulator.html</a> runs the firmware itself, compiled to WebAssembly: the same code draws the screen, lights the panel and makes the sound. It opens from your disk with a double-click; Chrome or Edge is best.</p>
+<table>
+  <thead><tr><th>Computer key</th><th>FM-1</th></tr></thead>
+  <tbody>
+    <tr><td><kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> <kbd>F</kbd> <kbd>G</kbd> <kbd>H</kbd> <kbd>J</kbd> <kbd>K</kbd> <kbd>L</kbd> <kbd>;</kbd> <kbd>'</kbd></td><td>White keys from F3 (the letters are on the keys)</td></tr>
+    <tr><td><kbd>W</kbd> <kbd>E</kbd> <kbd>R</kbd> <kbd>Y</kbd> <kbd>U</kbd> <kbd>O</kbd> <kbd>P</kbd> <kbd>[</kbd></td><td>The sharps</td></tr>
+    <tr><td><kbd>Shift</kbd> (held)</td><td>SEL</td></tr>
+    <tr><td><kbd>Z</kbd> <kbd>X</kbd></td><td>OCT− / OCT+</td></tr>
+    <tr><td><kbd>Space</kbd> · <kbd>Esc</kbd> · <kbd>Enter</kbd></td><td>ARP (latch) · HOME · SAVE</td></tr>
+    <tr><td><kbd>←</kbd> <kbd>→</kbd> · <kbd>↑</kbd> <kbd>↓</kbd> · <kbd>,</kbd> <kbd>.</kbd></td><td>SELECT · PRESETS · ALGORITHM</td></tr>
+    <tr><td><kbd>1</kbd> <kbd>2</kbd> · <kbd>3</kbd> <kbd>4</kbd> · <kbd>5</kbd> <kbd>6</kbd> · <kbd>7</kbd> <kbd>8</kbd></td><td>KNOB 1 · 2 · 3 · 4 (down, up)</td></tr>
+    <tr><td><kbd>Tab</kbd>, then arrows or <kbd>Space</kbd></td><td>Any knob or button</td></tr>
+  </tbody>
+</table>
+<ul>
+  <li>Drag a knob up or down, or use the mouse wheel. <b>Connect MIDI keyboard</b> plays it from a MIDI keyboard.</li>
+  <li>Your U patches are kept in the browser. <b>Back up</b> saves them to a file, <b>Restore</b> loads one, <b>Factory reset</b> clears them.</li>
+  <li>The emulator runs on one core of your computer, with no FM-1 timing. The CPU figure on its screen is not the FM-1's.</li>
+</ul>
+
+<h2 id="install">Install, back up, go back</h2>
+<ol>
+  <li><b>Back up the FM-1 first</b>, with <a href="https://github.com/jvitkauskas/m-flasher">M-Flasher</a>: a full image of its flash, your way back whatever happens.</li>
+  <li><b>Install</b> over USB: <code>python3 base/tools/fm1_install.py app/build/subtract-101.fwsc</code> from the source tree. A web installer page comes with the first release.</li>
+  <li><b>Updates</b> install the same way and keep your U patches.</li>
+  <li><b>Going back</b>: install any other firmware with its own installer, or M-VAVE's official firmware with M-VAVE's updater. Another firmware may use the part of the flash where your U patches live, so back them up first.</li>
+  <li><b>If it won't start</b>: hold <b>REC</b> while you switch on. The FM-1 goes to its update mode, and any installer can reinstall it. See the fm1-dev wiki's <a href="https://fm1-dev.github.io/wiki/Recovery.html">Recovery</a> page.</li>
+</ol>
+
+<h2 id="trouble">If something goes wrong</h2>
+<table>
+  <thead><tr><th>What you see</th><th>What to do</th></tr></thead>
+  <tbody>
+    <tr><td>The emulator makes no sound</td><td>Click the screen to turn it on. Check that the tab isn't muted and MASTER isn't at zero.</td></tr>
+    <tr><td>A knob does something unexpected</td><td>Look under the top line: a Focus may be open, or SEL latched (white badge). Press HOME.</td></tr>
+    <tr><td>Notes keep sounding</td><td>Note latch is on (ARP lit): press ARP. Or a release is long: turn KNOB 3 left.</td></tr>
+    <tr><td>No sound from the speaker on bass patches</td><td>The FM-1's speaker gives almost nothing below about 250 Hz. Use headphones.</td></tr>
+    <tr><td>"SAVE FAILED"</td><td>The flash write did not go through. Try again; if it keeps failing, back up and report it with your FM-1's flash chip (M-Flasher shows it).</td></tr>
+    <tr><td>The screen shows wrong colours</td><td>Some newer FM-1 screens need a slower setting; report it with a photo.</td></tr>
+    <tr><td>The FM-1 won't start</td><td>Hold REC while switching on and reinstall (<a href="#install">above</a>).</td></tr>
+  </tbody>
+</table>
+
+<h2 id="next">Coming next</h2>
+<ul>
+  <li><b>GLO settings:</b> MIDI channel and clock, tempo, velocity (with the Velo mod), screen and accessibility switches.</li>
+  <li><b>Loop recorder</b> (REC, PLAY/STOP): four bars of notes with a count-in and overdub. <b>Arpeggiator</b> (SEL + ARP).</li>
+  <li><b>The Learning Hub</b> (SEL + HOME): ten short chapters on sound design, with ghost targets on the screen, and an Ear Trainer.</li>
+  <li><b>Accessibility:</b> High-Contrast Zoom, Low-Motion, earcons, curve sonification.</li>
+  <li><b>View B:</b> the signal chain on the screen, lighting the block you are turning.</li>
+</ul>
+
+<h2 id="specs">Specifications</h2>
+<table>
+  <tbody>
+    <tr><th>Voices</th><td>6, or mono legato; glide in both</td></tr>
+    <tr><th>Oscillators</th><td>OSC 1 morphing (sine–triangle–saw–square), OSC 2 sine/triangle/saw/square/noise, band-limited; sub square −1/−2 oct; modes Mix, Sync, X-FM, Sub</td></tr>
+    <tr><th>Filter</th><td>Zero-delay-feedback state-variable: LPF 24 / 12 dB, BPF, HPF; resonance, keytrack, drive</td></tr>
+    <tr><th>Envelopes</th><td>2 × ADSR (Amp, Filter), 1 ms – 6 s</td></tr>
+    <tr><th>LFO</th><td>Sine, triangle, square, sample &amp; hold; 0.1–20 Hz; to pitch, cutoff or shape</td></tr>
+    <tr><th>Effects</th><td>Chorus I/II, stereo ping-pong delay 40–350 ms, reverb</td></tr>
+    <tr><th>Patches</th><td>16 factory, 16 user; 64 bytes each, checked on load</td></tr>
+    <tr><th>Sound</th><td>44.1 kHz stereo, 32-bit float inside, soft limit at the output</td></tr>
+  </tbody>
+</table>
+<footer>
+  Subtract 101 {{VERSION}} · {{BUILD}} · An unofficial firmware for the M-VAVE FM-1, not made or endorsed by M-VAVE.
+  Built on fm1-base and felucca-bsp (MPL-2.0); hardware facts from the <a href="https://fm1-dev.github.io/wiki/">fm1-dev wiki</a> (CC BY-SA 4.0).
+  Screen fonts: Barlow (SIL Open Font License).
+</footer>
+</main>
+</div>
+</body>
+</html>

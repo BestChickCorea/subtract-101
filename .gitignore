@@ -1,4 +1,6 @@
 build/
 app/build/
-firmware*.json
 app/web/
+site/
+firmware*.json
+node_modules/

@@ -16,6 +16,11 @@ Built on [fm1-base](https://github.com/charlesvestal/fm1-base) (MPL-2.0), on fel
 | `app/app.c`, `app.h` | The firmware's app on fm1-base: controls, screen, storage |
 | `app/fm1.toml` | Build settings |
 | `app/tests/basic.txt` | Host simulator script: the panel driven end to end |
+| `web/emulator.html` | The emulator page's template (`tools/make_emulator.py` puts the firmware inside) |
+| `docs/guide.html`, `docs/img/` | The guide's source and its screenshots (`app/tests/screens.txt`) |
+| `tools/build_web.sh` | The emulator and the guide as single files that open from disk, in `site/` |
+| `tools/wasi/emcc` | A stand-in for Emscripten: clang + a WASI C library build fm1-base's emulator |
+| `tests/web/` | The emulator's `app.wasm` headless (node), and the page in headless Chrome (puppeteer-core) |
 | `tests/engine/` | Engine tests on the computer (spec values, pitch, envelopes, filter slopes, voices, loudness, WAV renders) and an instruction-count bench |
 
 ## Build and test
@@ -23,8 +28,14 @@ Built on [fm1-base](https://github.com/charlesvestal/fm1-base) (MPL-2.0), on fel
     git clone --recursive <this repository>
     tests/run_tests.sh                              # engine tests + host simulator (any Linux or macOS with cc)
     python3 base/tools/build.py app                 # the firmware: app/build/subtract-101.fwsc (JieLi toolchain)
-    python3 base/tools/build.py app --web           # the browser emulator: app/build/emu/ (Emscripten)
+    tools/build_web.sh                              # site/: the emulator and the guide, single files
     python3 base/tools/fm1_install.py app/build/subtract-101.fwsc
+
+The emulator is the firmware's own app, compiled to WebAssembly on fm1-base's host platform: it draws the screen,
+lights the panel and makes the sound exactly as the host simulator the tests run. `tools/build_web.sh` uses
+Emscripten when it is installed, else `tools/wasi/emcc` (clang, wasm-ld, a WASI sysroot and compiler-rt's wasm32
+builtins: on Debian/Ubuntu `apt install clang lld wasi-libc libclang-rt-18-dev-wasm32`). The page around it follows
+the FM-1's layout; it needs no server.
 
 The firmware build needs JieLi's toolchain and three AC79 SDK files: see fm1-base's README
 (`base/tools/setup_toolchain.sh` pins and checks them). Back up your unit with M-Flasher before the first install.

@@ -1,0 +1,50 @@
+# The guide's screenshots (docs/img): base/tools/build.py app --host, then
+#   app/build/host/subtract-101_host app/tests/screens.txt docs/img
+wait 900
+turn SELECT 8
+wait 1500
+key 7 down
+key 11 down
+key 14 down
+wait 700
+shot screen-home.png
+turn K1 -4
+wait 200
+shot screen-turn.png
+key 7 up
+key 11 up
+key 14 up
+wait 1500
+press SEL
+wait 100
+shot screen-sel.png
+release SEL
+wait 100
+tap ENV
+wait 1500
+shot screen-env.png
+tap ENV
+wait 1500
+shot screen-env-filter.png
+tap ENV
+press SEL
+tap FX
+release SEL
+wait 1500
+shot screen-fx.png
+tap HOME
+tap SEQ
+wait 1500
+shot screen-detail.png
+tap HOME
+wait 100
+tap FX
+wait 300
+shot screen-compare.png
+tap FX
+wait 1500
+tap SAVE
+wait 300
+shot screen-save.png
+tap HOME
+wait 100
