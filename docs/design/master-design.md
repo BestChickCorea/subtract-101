@@ -1,11 +1,21 @@
 # Subtract 101 — M-VAVE FM-1 Subtractive Synthesizer Firmware
-## Master Design Document (v2.2)
+## Master Design Document (v2.3)
 
-Document set: Master Design v2.2, Curriculum v2.2, Patch Spec v2.2, Engineering Notes v1.2. Hardware reference: `knowledge-base.md` and the fm1-dev wiki snapshot (`fm1-wiki/`).
+Document set: Master Design v2.3, Curriculum v3.0, Patch Spec v2.2, Engineering Notes v1.3. Hardware reference: `knowledge-base.md` and the fm1-dev wiki snapshot (`fm1-wiki/`).
 
 ---
 
 ### 0. Revision notes
+
+**v2.3 (after the first run on an FM-1):**
+* **Learning and accessibility first.** The loop recorder and the arpeggiator are removed, and with them Tempo, the
+  metronome and MIDI clock. Note Latch stays on `ARP`: it lets you hear a sound without holding the keys. `REC` and
+  `SEL + ARP` are reserved; `PLAY/STOP` belongs to the lessons and the Ear Trainer.
+* **Patch Level** (the patch's loudness trim, ±dB) is on the panel: Detail Focus, `SEL + KNOB 4`.
+* **A silent OSC 2 says so.** Turning OSC 2's detune, interval or wave (or Sync's depth) while the mix is 0, so OSC 2
+  can't be heard, shows "OSC2 SILENT: SEL+PRESETS" (spoken too), instead of a change nobody hears.
+* Measured on a unit: six voices of F09 with the FX at **45%** of core 0. One core stays.
+* Curriculum v3.0 accounts for every parameter, every value of every switch, and every control (its Appendix A).
 
 **v2.2:**
 * An independent project, specified against the fm1-dev wiki.
@@ -45,14 +55,13 @@ Transform the M-VAVE FM-1 from a 6-operator FM pocket synth into a **dedicated s
 ---
 
 ### 2. Operating Modes & Navigation
-1. **Free Synth Mode (default):** the 6-voice engine, Chorus/Delay/Reverb, patch browser (`SELECT`), Note Latch (`ARP`) and Loop Recorder (`REC`).
+1. **Free Synth Mode (default):** the 6-voice engine, Chorus/Delay/Reverb, patch browser (`SELECT`) and Note Latch (`ARP`).
    * `HOME` returns here from anywhere.
    * `HOME` again cycles **View A** (Split Scope + Spectrum, default) and **View B** (Signal Chain).
 2. **Guided Lessons (`SEL + HOME` → Lessons):** step-by-step exercises with dotted yellow "ghost" targets, and unrelated knobs soft-locked. See the Curriculum.
 3. **Ear Trainer (`SEL + HOME` → Ear Trainer):** visuals hidden behind a lock card; `PLAY/STOP` to listen, `OCT+` to check the match.
 4. **Global Settings (`SEL + GLO`):** saved to flash when you leave.
-   * **MIDI & Sync:** channel (`1–16` / `Omni`), Local Control, Clock (`Internal` / `Auto`: follows MIDI clock from USB or TRS when present), Clock Out over USB (`Off/On`).
-   * **Tempo** (`40–240` BPM, default 120) and **Metronome** (`Off` / `Record only` / `Always`), for the loop recorder and arpeggiator.
+   * **MIDI:** channel (`1–16` / `Omni`), Local Control.
    * **Keys:** Velocity (`Off` default / `On` with Velo) and Velocity Curve. Master Tune (`440 Hz` ± 50 c).
    * **Accessibility & UI:** High-Contrast Zoom (`Off/On`), Low-Motion (`Off/On`), Musical Earcons (`Off` / `Detents Only` / `Full`), Curve Sonification (`Off/On`).
    * **Hardware:** Screen Brightness, Screen Clock (`Fast` / `Safe 12 MHz`, for newer panels showing wrong colours), Key LEDs (`Off` / `State` / `State + Lessons`). A Second Core setting appears only if Phase 2 adds the core-1 job.
@@ -91,10 +100,10 @@ Transform the M-VAVE FM-1 from a 6-operator FM pocket synth into a **dedicated s
 | **GLO** | **Hold 1.5 s:** High-Contrast Zoom on/off | **Global Settings** |
 | **HOME** | Universal return; cycles View A ↔ B | **Learning Hub** |
 | **SAVE** | **Save:** SELECT picks a U-slot, KNOB 1/2 edit the name, SAVE again stores, HOME cancels | Load **Init Patch** (F01) into the edit buffer |
-| **ARP** | **Note Latch** | Up/Down Arpeggiator (1/16 at Tempo) |
+| **ARP** | **Note Latch**: notes keep sounding after you let go; a new chord replaces them; ARP again releases | — (reserved) |
 | **SEQ** | **Detail Focus** on/off. **Hold 1 s:** Sonify the current curve (when enabled) | — (reserved) |
-| **PLAY/STOP** | Loop play/stop. Lessons: play the reference. Ear Trainer: listen | — |
-| **REC** | Loop record / overdub | Clear loop |
+| **PLAY/STOP** | Lessons: play the step's reference. Ear Trainer: listen. Free Synth: — (reserved) | — |
+| **REC** | — (reserved) | — |
 
 **A/B compare:**
 * FX toggles between the stored patch (A) and your edit (B); the header shows `A` or `B`.
@@ -105,7 +114,7 @@ Transform the M-VAVE FM-1 from a 6-operator FM pocket synth into a **dedicated s
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | **ENV** | `ENV` (Amp, then Filter) | Attack | Decay | Sustain | Release | — |
 | **FX** | `SEL + FX` | Delay Time | Delay Mix/FB | Reverb Size | Reverb Mix | K1: **Chorus** Off / I / II |
-| **Detail** | `SEQ` | OSC 2 Wave | Mod Depth (sync sweep / FM index / sub level) | Filter Keytrack | Filter Drive | K1: Sub Octave (−1/−2); K2: Glide Time |
+| **Detail** | `SEQ` | OSC 2 Wave | Mod Depth (sync sweep / FM index / sub level) | Filter Keytrack | Filter Drive | K1: Sub Octave (−1/−2); K2: Glide Time; K4: **Patch Level** (−50 … +13.5 dB, 0 dB detent) |
 
 **Exit strategy:**
 1. **One Focus at a time.** Entering another Focus replaces the current one.
@@ -118,23 +127,14 @@ Transform the M-VAVE FM-1 from a 6-operator FM pocket synth into a **dedicated s
 #### D. Keyboard
 The 27 keys **always play notes.** The `SEL` + key shortcuts are removed (no patch or chapter jumping, and OSC 2 Wave moved to Detail Focus), so a key can never change a setting. Chapters and patches are chosen with `SELECT`.
 
-#### E. Loop Recorder (note events, not audio)
-* **Recording:**
-  * `REC` gives a one-bar count-in (metronome clicks), then records **4 bars** at Tempo (or MIDI clock) and plays them back automatically.
-  * `REC` during playback toggles overdub. `PLAY/STOP` starts and stops the loop. `SEL + REC` clears it.
-* **Storage:** note on/off events at control-step resolution (0.73 ms), up to 512 events (2 KB of RAM). It plays through the current patch, survives patch changes, and is not saved to flash.
-* **Why not audio:** 4 bars of audio at 120 BPM would need about 700 KB of RAM.
-* **The arpeggiator shares Tempo.** Arp and loop notes start on control-step boundaries, so the render never has to split a block (see Engineering Notes §6).
-
-#### F. LEDs
+#### E. LEDs
 The panel has an LED in every key and button [wiki: Controls, Teardown]:
-* **Buttons:** lit while a Focus, latched SEL, Note Latch or the arpeggiator is on. REC blinks while recording, and PLAY/STOP is lit while the loop plays.
+* **Buttons:** lit while a Focus, latched SEL or Note Latch is on, and SAVE while the patch has unsaved edits. Every button also lights while pressed. In lessons, PLAY/STOP is lit while a reference plays.
 * **Keys** (optional, GLO > Key LEDs):
   * Held notes stay lit while Note Latch is on.
-  * The loop's count-in blinks on the first key.
   * In lessons, a step that asks for a note or interval lights the keys to press.
 
-#### G. Power-on keys
+#### F. Power-on keys
 REC, PLAY, OCT− and OCT− + OCT+ held at power-on belong to bootloaders and rescue tools. This firmware claims no power-on combination.
 
 ---
@@ -201,7 +201,7 @@ REC, PLAY, OCT− and OCT− + OCT+ held at power-on belong to bootloaders and r
 * **Core 1: not used by default.** The estimated worst case is 25–50% of one core (Engineering Notes §2).
   * If the Phase 1–2 load test exceeds ~60%, core 1 takes the space FX of the previous half as a checked job (+2.9 ms latency), with fallback to core 0.
   * v1.5's "core 1 = UI" is ruled out (Engineering Notes §2).
-* **RAM (of 512 KB):** delay 62 KB, reverb 28 KB, chorus 4 KB, voices ~8 KB, screen strips ~15 KB, loop 2 KB, spectrum tap 1 KB, RAM code ≤ 24 KB, data/stacks ~45 KB. **About 190 KB.**
+* **RAM (of 512 KB):** delay 62 KB, reverb 28 KB, chorus 4 KB, voices ~8 KB, screen strips ~15 KB, spectrum tap 1 KB, RAM code ≤ 24 KB, data/stacks ~45 KB. **About 190 KB.**
 * **Flash:**
   * App + factory bank in the app slot (≤ 581,564 bytes).
   * Through fm1-base's store (each object an A/B sector pair, written whole, checked on load): user patches `OBJ_USER` at `0xD0000`, settings + lesson progress `OBJ_SETTINGS` at `0xD2000`, the unit's panel calibration `OBJ_PANEL` at `0xDC000` (where fm1-base firmwares keep it).
@@ -218,15 +218,15 @@ REC, PLAY, OCT− and OCT− + OCT+ held at power-on belong to bootloaders and r
 2. **Space FX** on core 0. **Core decision:** add the core-1 FX job only if the busiest case exceeds ~60%.
 3. **Controls & patches:** direct + SEL layer, Focus views, A/B, patch format v2, factory and user banks, GLO, MIDI.
 4. **Display:** View A/B, pop-ups, Focus views, Zoom, Low-Motion.
-5. **Latch, arpeggiator, loop recorder.**
+5. **Note Latch** (done), and the screen redesign: View A/B, spectrum, ghost curves.
 6. **Earcons & sonification.**
-7. **Learning Hub:** lesson engine, 10 chapters, Ear Trainer.
+7. **Learning Hub:** lesson engine, 15 chapters (Curriculum v3.0), Ear Trainer.
 8. **Release:** loudness pass over F01–F16 on headphones and the speaker, soak tests, both flash parts, both screen types.
 
 **Public pages (from Phase 1, published at release):**
 * **Install page:** connect, install, back up and restore over Web MIDI (Chrome/Edge). It covers requirements, a backup first (M-Flasher), how to go back to stock, and a troubleshooting table, with licence and package hash in the footer.
 * **Browser emulator:** the same app compiled to WebAssembly. It has an on-screen panel (all 14 buttons, 7 encoders, MASTER), computer-keyboard and MIDI-keyboard input, and patch save/backup. It is built from Phase 1 on, so every change can be heard and tested before it reaches a unit.
-* **Guide / manual:** quick start, the panel map (direct + SEL), reading the screen, each Focus view, saving, the loop recorder, lessons, accessibility settings, MIDI, emulator keys, update and recovery, and a troubleshooting table.
+* **Guide / manual:** quick start, the panel map (direct + SEL), reading the screen, each Focus view, saving, lessons, accessibility settings, MIDI, emulator keys, update and recovery, and a troubleshooting table.
 * All three come from the firmware's own build (the base's web emulator and site tools), so they never drift from the firmware.
 
 ---
@@ -236,7 +236,7 @@ REC, PLAY, OCT− and OCT− + OCT+ held at power-on belong to bootloaders and r
 | :--- | :--- | :--- |
 | 1 | Chorus | Added, with no button of its own: `SEL + KNOB 1` in FX Focus (Off/I/II), one byte in the patch |
 | 2 | Delay memory | Full stereo 350 ms fits (62 KB) |
-| 3 | Loop recorder | Note-event loop, 4 bars at Tempo/MIDI clock, count-in, overdub |
+| 3 | Loop recorder | v2.2: a note-event loop. **v2.3: removed** with the arpeggiator: Subtract 101 is for learning and accessibility |
 | 4 | Jumping | Key shortcuts and patch/chapter jumps removed; Knob Catch removed (relative encoders) |
 | 5 | Envelope pairs | Macros defined (3A); one time curve, 1 ms – 6 s; real ADSR in ENV Focus |
 | 6 | LFO | The wiki gives no LFO curve, only "compute at control rate". Kept the 0.1–20 Hz log curve; factory bytes recomputed |

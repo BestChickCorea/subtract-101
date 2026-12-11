@@ -192,7 +192,7 @@ static const sub_param_t PARAMS[P_N] = {
     [P_REV_SIZE] = {"REV SIZE", 0, 127, NO_DETENT, U_PCT},
     [P_REV_MIX] = {"REV MIX", 0, 127, NO_DETENT, U_WET60},
     [P_CHORUS] = {"CHORUS", 0, CHORUS_NMODES - 1, NO_DETENT, U_CHORUS},
-    [P_GAIN] = {"LEVEL", 0, 127, 100, U_RAW},
+    [P_GAIN] = {"LEVEL", 0, 127, 100, U_DB},
     [P_FTYPE] = {"FILTER", 0, 3, NO_DETENT, U_FTYPE},
 };
 
@@ -367,6 +367,14 @@ void sub_param_text(uint32_t id, int32_t v, char *o, uint32_t cap)
     case U_SEMI: at = put_i(o, 0, cap, v, 1); put_s(o, at, cap, " st"); break;
     case U_CENTS: at = put_i(o, 0, cap, v, 1); put_s(o, at, cap, " c"); break;
     case U_MODE: put_s(o, 0, cap, MODE[v % OSC_NMODES]); break;
+    case U_DB:                                     /* the patch's level trim: (v - 100) / 2 dB */
+        if (v > 100)
+            at = put_s(o, 0, cap, "+");
+        else if (v < 100)
+            at = put_s(o, 0, cap, "-");
+        at = put_f1(o, at, cap, (float)(v > 100 ? v - 100 : 100 - v) * 0.5f);
+        put_s(o, at, cap, " dB");
+        break;
     case U_PCT: at = put_i(o, 0, cap, pct(v, 127), 0); put_s(o, at, cap, "%"); break;
     case U_SUBOCT: put_s(o, 0, cap, v ? "-2 OCT" : "-1 OCT"); break;
     case U_FMODE: put_s(o, 0, cap, FM[v % FILTER_NMODES]); break;

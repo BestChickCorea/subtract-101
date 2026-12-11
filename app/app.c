@@ -224,6 +224,8 @@ static int32_t knob_param(uint32_t enc, int sh)
             return P_SUB_OCT;
         if (enc == EN_K2)
             return P_GLIDE;
+        if (enc == EN_K4)
+            return P_GAIN;                   /* the patch's level, against the others */
         if (enc >= EN_K1)
             return NONE;
         break;
@@ -318,6 +320,14 @@ static void leave_compare(void)           /* any edit while hearing A goes back 
     sub_post_patch(&eng, &cur);
 }
 
+/* OSC2 is heard only through the mix (Mix, Sync, Sub modes); in X-FM it bends OSC1 even at mix 0 */
+static int osc2_silent(uint32_t id)
+{
+    if (cur.osc_mix || cur.osc_mode == OSC_MODE_XFM)
+        return 0;
+    return id == P_DETUNE || id == P_SEMI || id == P_OSC2_WAVE || (id == P_MOD_DEPTH && cur.osc_mode == OSC_MODE_SYNC);
+}
+
 static void turn(uint32_t enc, int32_t e)
 {
     int32_t id = knob_param(enc, shift()), v, step;
@@ -352,7 +362,19 @@ static void turn(uint32_t enc, int32_t e)
         }
         set_both((uint32_t)id, v);
         sub_param_text((uint32_t)id, sub_param_get(&cur, (uint32_t)id), t, sizeof t);
-        app_say(d->name, t);
+        if (osc2_silent((uint32_t)id)) {     /* a change nobody can hear: say why */
+            char h[28];
+            uint32_t n = 0, i;
+            for (i = 0; d->name[i] && n < 26u; i++)
+                h[n++] = d->name[i];
+            h[n++] = ' ';
+            for (i = 0; t[i] && n < 27u; i++)
+                h[n++] = t[i];
+            h[n] = 0;
+            app_say(h, "OSC2 SILENT: SEL+PRESETS");
+        } else {
+            app_say(d->name, t);
+        }
     }
 }
 
@@ -895,6 +917,18 @@ int app_expect(const char *what, int *got)
         *got = cur.amp_release;
     else if (!strcmp(what, "mode"))
         *got = cur.osc_mode;
+    else if (!strcmp(what, "mix"))
+        *got = cur.osc_mix;
+    else if (!strcmp(what, "osc2_wave"))
+        *got = cur.osc2_wave;
+    else if (!strcmp(what, "semi"))
+        *got = cur.osc2_semi;
+    else if (!strcmp(what, "detune"))
+        *got = cur.osc2_detune;
+    else if (!strcmp(what, "silent_hint"))
+        *got = !strcmp(ui.msg[1], "OSC2 SILENT: SEL+PRESETS");
+    else if (!strcmp(what, "gain"))
+        *got = cur.master_gain;
     else
         return 0;
     return 1;

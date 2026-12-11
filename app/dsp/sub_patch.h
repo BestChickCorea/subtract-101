@@ -85,7 +85,8 @@ enum {
     P_N
 };
 enum { U_RAW, U_WAVE1, U_MIXPCT, U_WAVE2, U_SEMI, U_CENTS, U_MODE, U_PCT, U_SUBOCT, U_FMODE, U_HZ, U_BIPCT,
-       U_SLOPE, U_TIME, U_LFOWAVE, U_LFODEST, U_LFOHZ, U_VOICE, U_GLIDE, U_DLYMS, U_WET60, U_CHORUS, U_FTYPE };
+       U_SLOPE, U_TIME, U_LFOWAVE, U_LFODEST, U_LFOHZ, U_VOICE, U_GLIDE, U_DLYMS, U_WET60, U_CHORUS, U_FTYPE,
+       U_DB };
 
 typedef struct {
     const char *name;                  /* short, upper case: the screen's label */

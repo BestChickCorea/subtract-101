@@ -1,5 +1,5 @@
 # Subtract 101 — M-VAVE FM-1 Subtractive Firmware
-## Engineering Notes (v1.2)
+## Engineering Notes (v1.3)
 
 The engineering rules for building this firmware on the FM-1: where code runs, how DSP is written, and what to measure.
 
@@ -116,7 +116,7 @@ At ~2 cycles an instruction on the FM-1 that is ~3,500 of ~8,160 cycles a frame:
 ---
 
 ### 6. Event timing: never split the block
-The arpeggiator, loop recorder and MIDI notes start on **control-step boundaries** (32 frames, ≤ 0.73 ms of jitter). The render always processes whole blocks.
+MIDI notes and the lessons' reference phrases start on **control-step boundaries** (32 frames, ≤ 0.73 ms of jitter). The render always processes whole blocks.
 
 Splitting a block at every event re-runs the setup for each piece. That made an earlier arpeggiator and sequencer stumble on a busy FM-1 [M].
 

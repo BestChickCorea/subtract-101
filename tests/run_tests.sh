@@ -5,7 +5,8 @@ set -e
 cd "$(dirname "$0")/.."
 tests/engine/run.sh build/engine
 python3 base/tools/build.py app --host >/dev/null
-for t in basic backup; do
+python3 tests/coverage.py
+for t in basic backup osc2; do
     mkdir -p "app/build/host/$t"
     out=$(app/build/host/subtract-101_host "app/tests/$t.txt" "app/build/host/$t" 2>&1)
     echo "$out" | grep -E "^FAIL|^host:" || true

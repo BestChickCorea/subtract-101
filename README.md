@@ -73,5 +73,7 @@ Working, and checked on the computer:
   A/B compare, patch browse, save to U01-U16 (kept across power-off), note latch, octave and transpose, MIDI in
   (USB, TRS) and out (USB), a scope, the load meter, screen-reader messages.
 
-Not yet: looper, arpeggiator, GLO settings, lessons and Ear Trainer, earcons and sonification, Zoom, Low-Motion,
-View B, key-LED hints. Not yet run on an FM-1.
+Not yet: the Learning Hub (Curriculum v3.0: 15 chapters, Ear Trainer), GLO settings, earcons and sonification, Zoom, Low-Motion,
+View B, key-LED hints.
+
+On an FM-1 (2026-12-11): installs and runs; six voices of F09 with the FX at 45% of core 0; saving survives power-off.

@@ -107,9 +107,10 @@ footer { margin-top: 48px; color: var(--dim); font-size: 13px; border-top: 1px s
     <tr><td><b>GLO</b></td><td><span class="tag">coming</span> Hold 1.5 s: Zoom</td><td><span class="tag">coming</span> Global settings</td></tr>
     <tr><td><b>HOME</b></td><td>Back to the home screen from anywhere: closes a Focus, releases SEL, cancels a save</td><td><span class="tag">coming</span> The Learning Hub</td></tr>
     <tr><td><b>SAVE</b></td><td>The save screen; press again to store</td><td>Load the Init patch (nothing is written)</td></tr>
-    <tr><td><b>ARP</b></td><td>Note latch on/off</td><td><span class="tag">coming</span> Arpeggiator</td></tr>
+    <tr><td><b>ARP</b></td><td>Note latch on/off: hear a sound without holding the keys</td><td>—</td></tr>
     <tr><td><b>SEQ</b></td><td>Detail Focus: OSC 2 wave, mod depth, keytrack, drive</td><td>—</td></tr>
-    <tr><td><b>PLAY/STOP, REC</b></td><td><span class="tag">coming</span> The loop recorder</td><td>—</td></tr>
+    <tr><td><b>PLAY/STOP</b></td><td><span class="tag">coming</span> In lessons: play the step's reference sound. In the Ear Trainer: listen</td><td><span class="tag">coming</span> In lessons: say the step again</td></tr>
+    <tr><td><b>REC</b></td><td>— (not used)</td><td>—</td></tr>
   </tbody>
 </table>
 <p>The 27 keys (F3 to G5) always play notes. No key is a shortcut, so a stray key never changes a setting.</p>
@@ -159,7 +160,7 @@ footer { margin-top: 48px; color: var(--dim); font-size: 13px; border-top: 1px s
 <h3>Oscillators</h3>
 <ul>
   <li><b>OSC 1</b> morphs: Sine at the far left, Triangle, Saw, Square at the far right, with blends between (PRESETS). The named waves sit at exact positions, and the screen names them.</li>
-  <li><b>OSC 2</b> has five waves: sine, triangle, saw, square, noise (Detail Focus, KNOB 1). Detune it with ALGORITHM; set its interval with SEL + ALGORITHM; mix it in with SEL + PRESETS.</li>
+  <li><b>OSC 2</b> has five waves: sine, triangle, saw, square, noise (Detail Focus, KNOB 1). Detune it with ALGORITHM; set its interval with SEL + ALGORITHM; mix it in with SEL + PRESETS. <b>At mix 0 you won't hear it</b> (F01 and F03 start there): the screen then says <i>OSC2 SILENT: SEL+PRESETS</i> when you turn its controls. In X-FM mode it bends OSC 1 even at mix 0.</li>
   <li><b>Oscillator mode</b> (EDIT): <b>Mix</b> blends the two. <b>Sync</b> restarts OSC 2 with each cycle of OSC 1: turn Mod Depth (Detail Focus, KNOB 2) for the tearing sync sweep. <b>X-FM</b> lets OSC 2 bend OSC 1's phase for bells and metal: Mod Depth is how much. <b>Sub</b> adds a square one or two octaves down: Mod Depth is its level.</li>
 </ul>
 <h3>Filter</h3>
@@ -209,7 +210,7 @@ footer { margin-top: 48px; color: var(--dim); font-size: 13px; border-top: 1px s
 </figure>
 <figure>
   <img src="img/screen-detail.png" alt="Detail Focus: OSC2 WAVE, MOD DEPTH, KEYTRACK, DRIVE">
-  <figcaption><h3>Detail Focus (SEQ)</h3>KNOB 1 OSC 2 wave, KNOB 2 mod depth (the sync sweep, FM depth or sub level, by oscillator mode), KNOB 3 keytrack, KNOB 4 drive. <b>SEL + KNOB 1</b>: the sub oscillator's octave (−1 or −2). <b>SEL + KNOB 2</b>: glide time.</figcaption>
+  <figcaption><h3>Detail Focus (SEQ)</h3>KNOB 1 OSC 2 wave, KNOB 2 mod depth (the sync sweep, FM depth or sub level, by oscillator mode), KNOB 3 keytrack, KNOB 4 drive. <b>SEL + KNOB 1</b>: the sub oscillator's octave (−1 or −2). <b>SEL + KNOB 2</b>: glide time. <b>SEL + KNOB 4</b>: the patch's level, −50 to +13.5 dB, to match it with your other patches (drive makes a patch louder).</figcaption>
 </figure>
 
 <h2 id="save">Compare and save</h2>
@@ -248,7 +249,7 @@ SUB (−1/−2 oct)    X-FM, Sub)     │      │      │     ▼
 <ul>
   <li><b>In:</b> notes from USB and from the TRS MIDI jack play Subtract 101, on any channel. All Notes Off and All Sound Off release every note.</li>
   <li><b>Out:</b> the keys go out over USB as notes on channel 1. TRS is MIDI in only on the FM-1.</li>
-  <li><span class="tag">coming</span> Channel choice, MIDI clock and CC control are planned for the GLO settings page.</li>
+  <li><span class="tag">coming</span> The MIDI channel and Local Control are planned for the GLO settings page.</li>
 </ul>
 
 <h2 id="access">Accessibility</h2>
@@ -306,9 +307,9 @@ SUB (−1/−2 oct)    X-FM, Sub)     │      │      │     ▼
 
 <h2 id="next">Coming next</h2>
 <ul>
-  <li><b>GLO settings:</b> MIDI channel and clock, tempo, velocity (with the Velo mod), screen and accessibility switches.</li>
-  <li><b>Loop recorder</b> (REC, PLAY/STOP): four bars of notes with a count-in and overdub. <b>Arpeggiator</b> (SEL + ARP).</li>
-  <li><b>The Learning Hub</b> (SEL + HOME): ten short chapters on sound design, with ghost targets on the screen, and an Ear Trainer.</li>
+  <li><b>The Learning Hub</b> (SEL + HOME): fifteen short chapters, from finding your way around the panel to designing a patch by ear. Every parameter and every option of the synth is taught in one of them, sample &amp; hold and noise included. Ghost targets on the screen, spoken steps, and an Ear Trainer.</li>
+  <li><b>GLO settings:</b> MIDI channel, velocity (with the Velo mod), screen and accessibility switches.</li>
+  <li><b>A clearer screen:</b> a spectrum beside the scope, ghost curves for the lessons, and View B (the signal chain).</li>
   <li><b>Accessibility:</b> High-Contrast Zoom, Low-Motion, earcons, curve sonification.</li>
   <li><b>View B:</b> the signal chain on the screen, lighting the block you are turning.</li>
 </ul>
