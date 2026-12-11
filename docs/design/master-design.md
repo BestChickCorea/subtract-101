@@ -231,7 +231,7 @@ REC, PLAY, OCT− and OCT− + OCT+ held at power-on belong to bootloaders and r
 4. **Display:** View A/B, pop-ups, Focus views, Zoom, Low-Motion.
 5. **Note Latch** (done), and the screen redesign: View A/B, spectrum, ghost curves.
 6. **Earcons & sonification.**
-7. **Learning Hub:** lesson engine and 15 chapters (Curriculum v3.0): **built**. Ear Trainer, ghost curves: next.
+7. **Learning Hub:** lesson engine, 15 chapters (Curriculum v3.0), ghost curves and the Ear Trainer: **built**.
 8. **Release:** loudness pass over F01–F16 on headphones and the speaker, soak tests, both flash parts, both screen types.
 
 **Public pages (from Phase 1, published at release):**

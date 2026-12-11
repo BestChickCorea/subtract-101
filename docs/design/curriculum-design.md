@@ -332,6 +332,11 @@ masked out. Pass at ≥ 85%, checked when you press OCT+. PLAY/STOP plays the ta
 
 ### 4. Ear Trainer (Learning Hub > Ear Trainer)
 
+**Built (v3.0, 2026-12-11):** the three tiers are the last items of the Hub's list. Each round starts from Init
+(`F01`) and is dealt again until it scores under 80 % against its own start, so no round passes untouched. Tier 1
+draws one of eight single changes, tier 2 one of four groups, tier 3 a random `F02`–`F16` with FX; the score covers
+only what the round varied (tier 3: everything, FX included). Stars: 5 bits a tier in the progress word of chapter 15.
+
 #### 4.1 Tiers
 | Tier | Parameters scored | Target source |
 | :--- | :--- | :--- |

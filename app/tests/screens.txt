@@ -79,3 +79,22 @@ tap HOME
 wait 100
 tap HOME
 wait 100
+# the Ear Trainer: a round, hidden; then shown after three tries
+press SEL
+tap HOME
+release SEL
+wait 100
+turn SELECT 15
+wait 100
+tap OCT+
+wait 1500
+shot screen-trainer.png
+tap OCT+
+tap OCT+
+tap OCT+
+wait 1500
+shot screen-trainer-shown.png
+tap HOME
+wait 100
+tap HOME
+wait 100

@@ -93,7 +93,9 @@ GLO settings (MIDI channel, Local Control, Master Tune, button glow, Focus auto-
 The Learning Hub (SEL + HOME): all 15 chapters of Curriculum v3.0, 77 steps, progress kept, ghost curves of each
 target (cyan, dotted) under your sound.
 
-Not yet: the Ear Trainer, the spectrum, earcons and sonification, Zoom, Low-Motion,
+The Ear Trainer: three tiers in the Learning Hub, stars kept.
+
+Not yet: the spectrum, earcons and sonification, Zoom, Low-Motion,
 View B, key-LED hints.
 
 On an FM-1 (2026-12-11): installs and runs; six voices of F09 with the FX at 45% of core 0; saving survives power-off.

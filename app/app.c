@@ -484,7 +484,8 @@ static void glo_change(int32_t e)                 /* KNOB 1 on the page */
  * FX compares with the step's start, HOME closes a Focus or SEL first and otherwise goes back to the Hub. Knobs the
  * step doesn't use are locked. Progress is saved when you leave the Hub, never during a step (a flash write is an
  * audible gap). The patch you had before is back when you leave. */
-enum { HUB_OFF, HUB_MENU, HUB_LESSON };
+enum { HUB_OFF, HUB_MENU, HUB_LESSON, HUB_TRAIN };
+#define NTIERS 3u                        /* the Ear Trainer's tiers: menu items after the chapters */
 static void focus_set(uint8_t f);
 
 static struct {
@@ -498,8 +499,13 @@ static struct {
     uint8_t keep_slot;
     uint16_t prog_was[16];               /* progress as the Hub opened: saved on leaving only if changed */
     uint32_t ref_t0;                     /* the reference phrase: started at (0: not playing) */
-    uint8_t ref_notes[3], ref_n, ref_off;
+    uint8_t ref_notes[3], ref_n, ref_off, ref_base, ref_two;   /* (ref_two: then the same on your sound) */
     Patch_t ref;
+    /* the Ear Trainer (Curriculum 4): a round's target, what it varied, attempts, the last score */
+    uint8_t tier, attempt, pass, reveal, tr_ref;
+    uint64_t tr_mask;
+    Patch_t tgt;
+    uint32_t rng;
 } les;
 
 static const lstep_t *les_step(void) { return &CHAPTERS[les.ch].s[les.step]; }
@@ -557,7 +563,8 @@ static int les_target_ok(const lt_t *t)
 }
 
 /* the Ear Trainer's score (Curriculum 4.3), the patch against a factory patch, the FX left out */
-static uint32_t les_score(const Patch_t *me, const Patch_t *tg)
+#define SC_FX (LA(P_DLY_TIME) | LA(P_DLY_MIX) | LA(P_REV_SIZE) | LA(P_REV_MIX) | LA(P_CHORUS))
+static uint32_t les_score_m(const Patch_t *me, const Patch_t *tg, uint64_t mask)   /* over the parameters in mask */
 {
     static const struct { uint8_t p, w, discrete; } S[] = {
         {P_OSC1_WAVE, 3, 0}, {P_OSC2_WAVE, 3, 1}, {P_MODE, 3, 1}, {P_FTYPE, 3, 1},
@@ -568,6 +575,7 @@ static uint32_t les_score(const Patch_t *me, const Patch_t *tg)
         {P_FLT_A, 1, 0}, {P_FLT_D, 1, 0}, {P_FLT_S, 1, 0}, {P_FLT_R, 1, 0},
         {P_LFO_WAVE, 1, 1}, {P_LFO_DEST, 1, 1}, {P_LFO_RATE, 1, 0}, {P_LFO_DEPTH, 1, 0},
         {P_MONO, 1, 1}, {P_GLIDE, 1, 0},
+        {P_DLY_TIME, 1, 0}, {P_DLY_MIX, 1, 0}, {P_REV_SIZE, 1, 0}, {P_REV_MIX, 1, 0}, {P_CHORUS, 1, 1},
     };
     float sw = 0.0f, sd = 0.0f;
     uint32_t i;
@@ -577,10 +585,13 @@ static uint32_t les_score(const Patch_t *me, const Patch_t *tg)
         const sub_param_t *d = sub_param(p);
         int32_t a = sub_param_get(me, p), b = sub_param_get(tg, p);
         float di;
+        if (!(mask >> p & 1u))
+            continue;
         if ((p == P_MOD_DEPTH && tg->osc_mode == OSC_MODE_MIX) || (p == P_SUB_OCT && tg->osc_mode != OSC_MODE_SUB)
             || ((p == P_OSC2_WAVE || p == P_SEMI || p == P_DETUNE) && !osc2_heard)
             || ((p == P_LFO_WAVE || p == P_LFO_DEST || p == P_LFO_RATE) && !tg->lfo_depth)
-            || (p == P_GLIDE && !tg->voice_mono))
+            || (p == P_GLIDE && !tg->voice_mono) || (p == P_DLY_TIME && !tg->delay_mix_fb)
+            || (p == P_REV_SIZE && !tg->reverb_mix))
             continue;                    /* what the target doesn't use */
         if (S[i].discrete)
             di = a == b ? 0.0f : 1.0f;
@@ -590,6 +601,11 @@ static uint32_t les_score(const Patch_t *me, const Patch_t *tg)
         sd += (float)S[i].w * di;
     }
     return sw > 0.0f ? (uint32_t)(100.0f * (1.0f - sd / sw) + 0.5f) : 100u;
+}
+
+static uint32_t les_score(const Patch_t *me, const Patch_t *tg)   /* a challenge: every sound parameter, no FX */
+{
+    return les_score_m(me, tg, ~SC_FX);
 }
 
 static void les_mask_fx(Patch_t *p)
@@ -654,9 +670,19 @@ static void les_chapter_start(uint32_t ch)
     les_step_start();
 }
 
+static uint32_t tr_stars(uint32_t t);
+static const char *const TIER_NAME[NTIERS];
+
 static void les_menu_say(void)
 {
     char a[40], b[24];
+    if (les.item >= NCHAPTERS) {         /* an Ear Trainer tier */
+        b[0] = 0;
+        int_text(b, (int32_t)tr_stars(les.item - NCHAPTERS), 0);
+        text_cat(b, " STARS");
+        app_say(TIER_NAME[les.item - NCHAPTERS], b);
+        return;
+    }
     a[0] = 0;
     text_cat(a, "CHAPTER ");
     int_text(a, les.item, 0);
@@ -723,8 +749,8 @@ static void les_close(void)              /* back to Free Synth: the patch from b
 static void les_back_to_menu(void)
 {
     les_ref_stop();
+    les.item = les.mode == HUB_TRAIN ? (uint8_t)(NCHAPTERS + les.tier) : les.ch;
     les.mode = HUB_MENU;
-    les.item = les.ch;
     ui.focus = F_NONE;
     ui.compare = 0;
     les_menu_say();
@@ -787,7 +813,9 @@ static void les_ref_play(void)           /* PLAY/STOP: the step's sound, a short
     } else {
         les.ref = cur;
     }
+    les.ref_two = 0;
     sub_post_patch(&eng, &les.ref);
+    les.ref_base = (uint8_t)base;
     les.ref_n = les.ref.voice_mono ? 1u : 3u;
     les.ref_notes[0] = (uint8_t)base;
     les.ref_notes[1] = (uint8_t)(base + 4u);
@@ -815,7 +843,22 @@ static void les_tick(uint32_t now)
                 sub_post_note(&eng, les.ref_notes[i], 0);
             les.ref_off = 2;
         }
-        if (t >= 3200u) {
+        if (les.ref_two && les.ref_off == 2u && t >= 2200u) {   /* then the same, on your sound */
+            sub_post_patch(&eng, &cur);
+            les.ref_n = cur.voice_mono ? 1u : 3u;
+            for (i = 0; i < 3u; i++)
+                les.ref_notes[i] = (uint8_t)(les.ref_base + (i == 1u ? 4u : i == 2u ? 7u : 0u));
+            for (i = 0; i < les.ref_n; i++)
+                sub_post_note(&eng, les.ref_notes[i], 100);
+            les.ref_off = 3;
+            app_say("YOURS", "");
+        }
+        if (les.ref_off == 3u && t >= 3800u) {
+            for (i = 0; i < les.ref_n; i++)
+                sub_post_note(&eng, les.ref_notes[i], 0);
+            les.ref_off = 4;
+        }
+        if (t >= (les.ref_two ? 5400u : 3200u)) {
             les.ref_t0 = 0;
             sub_post_patch(&eng, &cur);
         }
@@ -862,11 +905,18 @@ static void les_tick(uint32_t now)
 }
 
 /* a button in the Hub or a lesson: 1 = handled here */
+static void tr_start(uint32_t tier);
+static int tr_press(uint32_t b, int sh);
+
 static int les_press(uint32_t b, int sh)
 {
     const lstep_t *st;
+    if (les.mode == HUB_TRAIN)
+        return tr_press(b, sh);
     if (les.mode == HUB_MENU) {
-        if (b == B_OCTUP)
+        if (b == B_OCTUP && les.item >= NCHAPTERS)
+            tr_start(les.item - NCHAPTERS);
+        else if (b == B_OCTUP)
             les_chapter_start(les.item);
         else if (b == B_HOME)
             les_close();
@@ -1129,6 +1179,8 @@ static void gh_plot(uint32_t kind, const Patch_t *p, float scale, uint16_t col, 
     }
 }
 
+static void gh_pair(uint32_t kind, const Patch_t *gp);
+
 static int les_draw_ghost(void)                       /* the footer's curve: 1 if drawn */
 {
     const lstep_t *st;
@@ -1147,6 +1199,15 @@ static int les_draw_ghost(void)                       /* the footer's curve: 1 i
     for (i = 0; i < st->n; i++)
         if (!(st->flags & LF_SEQ) || i == les.stage)
             sub_param_set(&g, st->t[i].p, st->t[i].v);
+    (void)scale;
+    gh_pair(kind, &g);
+    return 1;
+}
+
+static void gh_pair(uint32_t kind, const Patch_t *gp)   /* the ghost (gp, dotted cyan) and your sound (white) */
+{
+    Patch_t g = *gp;
+    float scale = 1.0f;
     if (kind == GH_AMP || kind == GH_FLT)            /* one time scale for both, the longer one */
         scale = fm_maxf(gh_env_ms(&g, kind == GH_FLT, 0.0f), gh_env_ms(&cur, kind == GH_FLT, 0.0f)) * 1.33f;
     if (kind == GH_LEVEL) {                          /* the level: two bars, the target's dotted */
@@ -1154,12 +1215,292 @@ static int les_draw_ghost(void)                       /* the footer's curve: 1 i
         for (x = 4; x < wg; x += 4)
             cv_rect(x, 8, 2, 10, C_GHOST);
         cv_rect(4, 24, wc - 4, 10, C_WHITE);
-        return 1;
+        return;
     }
     if (kind == GH_WAVE || kind == GH_LFO)
         cv_line(3, 20, 235, 20, C_LINE);
     gh_plot(kind, &g, scale, C_GHOST, 1);
     gh_plot(kind, &cur, scale, C_WHITE, 0);
+}
+
+static void wrap_draw(int32_t x, int32_t y, int32_t w, const felucca_font_t *f, int32_t lh, uint32_t maxl,
+                      const char *s, uint16_t col);
+/* ---------------------------------------------------------- Ear Trainer --- */
+/* Curriculum 4: a sound is dealt from Init; you rebuild it by ear. PLAY/STOP plays the target, then yours; OCT+
+ * checks (three tries); 85 % earns a star and unlocks the comparison; after three, the target is shown and said.
+ * OCT- deals another. The scope and curves stay hidden until then: the ears do the work. */
+static const char *const TIER_NAME[NTIERS] = {"EAR TRAINER: ONE THING", "EAR TRAINER: TWO OR THREE",
+                                              "EAR TRAINER: WHOLE PATCH"};
+static const float TR_MS[5] = {5.0f, 30.0f, 150.0f, 600.0f, 2000.0f};
+
+static uint32_t tr_stars(uint32_t t) { return set.progress[15] >> (5u * t) & 31u; }   /* 5 bits a tier */
+
+static uint32_t tr_rand(uint32_t n)
+{
+    les.rng = les.rng * 1664525u + 1013904223u;
+    return (les.rng >> 16) % n;
+}
+
+static uint8_t tr_env(float ms)          /* the byte for a time (the envelope curve, inverted) */
+{
+    return (uint8_t)(127.0f * fm_powf((ms - 1.0f) / 5999.0f, 1.0f / 3.0f) + 0.5f);
+}
+
+static uint8_t tr_cut(float hz)          /* the byte for a cutoff */
+{
+    return (uint8_t)(127.0f * fm_log2f(hz / 20.0f) / 9.9657842f + 0.5f);
+}
+
+static void tr_deal(void)                /* a new round in the current tier */
+{
+    static const int8_t DET[5] = {0, 7, -7, 15, -15}, SEMI[5] = {-12, -7, 0, 7, 12};
+    static const uint8_t RES[4] = {0, 40, 80, 110}, DEPTH[4] = {32, 64, 96, 120}, RATE[4] = {30, 55, 76, 96};
+    Patch_t s, g;
+    uint32_t k, tries = 0;
+    les_ref_stop();
+    sub_patch_factory(0, &s);
+    do {
+        g = s;
+        switch (les.tier) {
+        case 0:
+            k = tr_rand(8);
+            les.tr_mask = 0;
+            switch (k) {
+            case 0: { static const uint8_t W[3] = {0, 42, 127}; g.osc1_morph = W[tr_rand(3)]; les.tr_mask = LA(P_OSC1_WAVE); break; }
+            case 1: { static const uint8_t W[4] = {0, 1, 3, 4}; s.osc_mix = 127; g = s; g.osc2_wave = W[tr_rand(4)]; les.tr_mask = LA(P_OSC2_WAVE); break; }
+            case 2: s.filter_cutoff = 70; s.filter_res = 40; g = s; sub_param_set(&g, P_FTYPE, 1 + (int32_t)tr_rand(3)); les.tr_mask = LA(P_FTYPE); break;
+            case 3: g.filter_cutoff = tr_cut(200.0f * fm_exp2f((float)tr_rand(13) / 3.0f)); les.tr_mask = LA(P_CUTOFF); break;
+            case 4: s.filter_cutoff = 70; g = s; g.filter_res = (uint8_t)(32u * (1u + tr_rand(3)) + 8u); les.tr_mask = LA(P_RES); break;
+            case 5: g.amp_attack = tr_env(TR_MS[2 + tr_rand(3)]); g.amp_release = tr_env(TR_MS[2 + tr_rand(3)]);
+                les.tr_mask = LA(P_AMP_A) | LA(P_AMP_R); break;
+            case 6: s.lfo_depth = 64; s.lfo_dest = LFO_DEST_CUTOFF; s.filter_cutoff = 70; s.lfo_rate = 76; g = s;
+                g.lfo_wave = (uint8_t)(1u + tr_rand(3)); les.tr_mask = LA(P_LFO_WAVE); break;
+            default: s.lfo_depth = 48; s.lfo_rate = 90; s.filter_cutoff = 80; g = s;
+                g.lfo_dest = (uint8_t)(1u + tr_rand(2)); les.tr_mask = LA(P_LFO_DEST); break;
+            }
+            break;
+        case 1:
+            k = tr_rand(4);
+            switch (k) {
+            case 0: s.osc_mix = 64; s.filter_cutoff = 85; g = s; g.osc2_detune = DET[tr_rand(5)]; g.osc2_semi = SEMI[tr_rand(5)];
+                g.filter_res = RES[tr_rand(4)]; les.tr_mask = LA(P_DETUNE) | LA(P_SEMI) | LA(P_RES); break;
+            case 1: s.osc_mix = 64; g = s; g.osc_mode = (uint8_t)(1u + tr_rand(3)); g.osc_mod_depth = DEPTH[tr_rand(4)];
+                les.tr_mask = LA(P_MODE) | LA(P_MOD_DEPTH); break;
+            case 2: s.filter_cutoff = 50; s.filter_res = 40; g = s;
+                g.amp_attack = tr_env(TR_MS[tr_rand(4)]); g.amp_decay = tr_env(TR_MS[1 + tr_rand(4)]);
+                g.amp_sustain = (uint8_t)(tr_rand(3) * 63u); g.amp_release = tr_env(TR_MS[1 + tr_rand(4)]);
+                g.flt_attack = tr_env(TR_MS[tr_rand(4)]); g.flt_decay = tr_env(TR_MS[1 + tr_rand(4)]);
+                g.flt_sustain = (uint8_t)(tr_rand(3) * 63u); g.flt_release = tr_env(TR_MS[1 + tr_rand(4)]);
+                { static const int8_t AMT[3] = {-32, 24, 48}; g.filter_env_amt = AMT[tr_rand(3)]; }
+                les.tr_mask = LA_ENV_AMP | LA_ENV_FLT | LA(P_ENV_AMT); break;
+            default: s.lfo_depth = 64; s.filter_cutoff = 70; g = s; g.lfo_wave = (uint8_t)tr_rand(4);
+                g.lfo_dest = (uint8_t)tr_rand(3); g.lfo_rate = RATE[tr_rand(4)];
+                les.tr_mask = LA(P_LFO_WAVE) | LA(P_LFO_DEST) | LA(P_LFO_RATE); break;
+            }
+            break;
+        default:
+            les.tr_ref = (uint8_t)(1u + tr_rand(15));                /* F02..F16, FX and all */
+            sub_patch_factory(les.tr_ref, &g);
+            les.tr_mask = ~0ull;
+            break;
+        }
+    } while (les_score_m(&s, &g, les.tr_mask) >= 80u && ++tries < 20u);   /* (far enough from where you start) */
+    les.tgt = g;
+    les.start = s;
+    cur = s;
+    engine_load(&cur);
+    stored = s;                          /* FX compares with where you started */
+    ui.compare = 0;
+    les.attempt = les.pass = les.reveal = 0;
+    les.score = 0;
+    app_say("NEW SOUND", "PLAY: LISTEN  OCT+: CHECK");
+    ui.redraw = 1;
+}
+
+static void tr_start(uint32_t tier)
+{
+    les.mode = HUB_TRAIN;
+    les.tier = (uint8_t)tier;
+    les.rng ^= plat_ms() * 2654435761u + 1u;
+    focus_set(F_NONE);
+    tr_deal();
+}
+
+static void tr_say_target(void)          /* the target, spoken: the patch's name, or each value it varied */
+{
+    char t[240], v[20];
+    uint32_t p, n = 0;
+    t[0] = 0;
+    text_cat(t, "THE TARGET: ");
+    if (les.tier == 2u) {
+        text_cat(t, les.tgt.name);
+    } else {
+        for (p = 0; p < P_N; p++) {
+            if (!(les.tr_mask >> p & 1u) || p == P_FMODE || p == P_SLOPE)
+                continue;
+            if (n++)
+                text_cat(t, ", ");
+            text_cat(t, sub_param(p)->name);
+            text_cat(t, " ");
+            sub_param_text(p, sub_param_get(&les.tgt, p), v, sizeof v);
+            text_cat(t, v);
+        }
+    }
+    if (ann_on())
+        ann_say(t, 0, ANN_NOW);
+}
+
+static void tr_check(void)
+{
+    char t[24];
+    les.attempt++;
+    les.score = (uint8_t)les_score_m(&cur, &les.tgt, les.tr_mask);
+    t[0] = 0;
+    text_cat(t, "SCORE ");
+    int_text(t, les.score, 0);
+    text_cat(t, " %");
+    if (les.score >= 85u) {
+        les.pass = les.reveal = 1;
+        if (tr_stars(les.tier) < 31u)
+            set.progress[15] = (uint16_t)(set.progress[15] + (1u << (5u * les.tier)));
+        app_say(t, "A STAR. OCT+: ANOTHER");
+    } else if (les.attempt >= 3u) {
+        les.reveal = 1;
+        app_say(t, "HERE IS THE TARGET");
+        tr_say_target();
+    } else {
+        app_say(t, les.attempt == 1u ? "TWO TRIES LEFT" : "ONE TRY LEFT");
+    }
+    ui.redraw = 1;
+}
+
+static int tr_press(uint32_t b, int sh)
+{
+    switch (b) {
+    case B_HOME:
+        if (ui.focus || ui.sel_latched) {
+            ui.focus = F_NONE;
+            ui.sel_latched = 0;
+            app_say("HOME", "");
+        } else {
+            les_back_to_menu();
+        }
+        return 1;
+    case B_OCTUP:
+        if (les.reveal)
+            tr_deal();
+        else
+            tr_check();
+        return 1;
+    case B_OCTDN:
+        tr_deal();
+        return 1;
+    case B_PLAY:
+        if (sh) {
+            char a[28];
+            a[0] = 0;
+            text_cat(a, "TRY ");
+            int_text(a, les.attempt + (les.reveal ? 0 : 1), 0);
+            text_cat(a, " OF 3");
+            app_say(TIER_NAME[les.tier], a);
+        } else if (les.ref_t0) {
+            les_ref_stop();
+        } else {
+            uint32_t i;
+            les.ref = les.tgt;
+            les.ref_two = 1;
+            les.ref_base = les.tgt.voice_mono || les.tgt.category == 1u ? 48u : 60u;
+            sub_post_patch(&eng, &les.ref);
+            les.ref_n = les.ref.voice_mono ? 1u : 3u;
+            for (i = 0; i < 3u; i++)
+                les.ref_notes[i] = (uint8_t)(les.ref_base + (i == 1u ? 4u : i == 2u ? 7u : 0u));
+            for (i = 0; i < les.ref_n; i++)
+                sub_post_note(&eng, les.ref_notes[i], 100);
+            les.ref_t0 = plat_ms();
+            les.ref_off = 0;
+            app_say("TARGET", "");
+        }
+        return 1;
+    case B_GLO:
+        app_say("SETTINGS", "NOT IN THE EAR TRAINER");
+        return 1;
+    case B_SAVE:
+        app_say("SAVE", "NOT IN THE EAR TRAINER");
+        return 1;
+    default:
+        return 0;
+    }
+}
+
+static void tr_draw(void)
+{
+    char t[48], a[20], b[20];
+    uint32_t p, row = 0;
+    cv_text(6, 0, &FONT_T, TIER_NAME[les.tier], C_HI);
+    cv_text(6, 12, &FONT_B, les.pass ? "A STAR" : les.reveal ? "THE TARGET" : "LISTEN, THEN REBUILD IT", les.pass ? C_HI : C_WHITE);
+    t[0] = 0;
+    text_cat(t, "TRY ");
+    int_text(t, clamp((int32_t)les.attempt + (les.reveal ? 0 : 1), 1, 3), 0);
+    text_cat(t, " OF 3");
+    if (les.attempt) {
+        text_cat(t, "   LAST SCORE ");
+        int_text(t, les.score, 0);
+        text_cat(t, " %");
+    }
+    cv_text(6, 34, &FONT_XS, t, C_GRAY);
+    t[0] = 0;
+    int_text(t, (int32_t)tr_stars(les.tier), 0);
+    text_cat(t, tr_stars(les.tier) == 1u ? " STAR" : " STARS");
+    cv_text(232 - text_w(&FONT_XS, t), 34, &FONT_XS, t, C_HI);
+    if (!les.reveal) {
+        static const char *const HINT[NTIERS] = {
+            "One thing differs from Init: the wave, the filter, the envelope or the LFO. Find it, by ear.",
+            "Two or three things differ, from one part of the synth. Listen for which part, then how far.",
+            "A whole factory patch, effects and all, from Init. Start with the wave and the filter."};
+        wrap_draw(6, 54, 228, &FONT_XS, 15, 4, HINT[les.tier], C_GRAY);
+        return;
+    }
+    if (les.tier == 2u) {                /* a whole patch: its name */
+        t[0] = 0;
+        text_cat(t, "IT WAS F");
+        int_text(t, les.tr_ref + 1, 0);
+        text_cat(t, " ");
+        text_cat(t, les.tgt.name);
+        cv_text(6, 56, &FONT_XS, t, C_GHOST);
+        return;
+    }
+    for (p = 0; p < P_N && row < 6u; p++) {   /* yours, and the target in the ghost's colour */
+        int32_t y = 56 + (int32_t)row * 12, xx;
+        if (!(les.tr_mask >> p & 1u) || p == P_FMODE || p == P_SLOPE)
+            continue;
+        sub_param_text(p, sub_param_get(&cur, p), a, sizeof a);
+        sub_param_text(p, sub_param_get(&les.tgt, p), b, sizeof b);
+        cv_text(8, y, &FONT_T, sub_param(p)->name, C_GRAY);
+        xx = cv_text(100, y, &FONT_T, a, C_WHITE);
+        t[0] = 0;
+        text_cat(t, "  > ");
+        text_cat(t, b);
+        cv_text(xx, y, &FONT_T, t, C_GHOST);
+        row++;
+    }
+}
+
+static int tr_draw_footer(void)          /* the lock card, or (once revealed) yours over the target */
+{
+    uint32_t p, kind = GH_WAVE;
+    if (les.mode != HUB_TRAIN)
+        return 0;
+    if (!les.reveal) {
+        cv_rect(3, 4, 234, 34, C_LINE);
+        cv_text(120 - text_w(&FONT_XS, "HIDDEN: USE YOUR EARS") / 2, 13, &FONT_XS, "HIDDEN: USE YOUR EARS", C_GRAY);
+        return 1;
+    }
+    for (p = 0; p < P_N; p++)
+        if (les.tr_mask >> p & 1u) {
+            kind = les.tier == 2u ? GH_WAVE : ghost_kind(p);
+            break;
+        }
+    gh_pair(kind, &les.tgt);
     return 1;
 }
 
@@ -1196,16 +1537,29 @@ static void wrap_draw(int32_t x, int32_t y, int32_t w, const felucca_font_t *f, 
 
 static void les_draw_menu(void)
 {
-    uint32_t i, top = les.item > 3u ? les.item - 3u : 0u;
+    uint32_t i, top = les.item > 3u ? les.item - 3u : 0u, all = NCHAPTERS + NTIERS;
     char t[24];
-    cv_text(6, 0, &FONT_T, "CHAPTERS", C_HI);
-    if (top + 6u > NCHAPTERS)
-        top = NCHAPTERS > 6u ? NCHAPTERS - 6u : 0u;
-    for (i = top; i < top + 6u && i < NCHAPTERS; i++) {
+    cv_text(6, 0, &FONT_T, les.item >= NCHAPTERS ? "EAR TRAINER" : "CHAPTERS", C_HI);
+    if (top + 6u > all)
+        top = all - 6u;
+    for (i = top; i < top + 6u && i < all; i++) {
         int32_t y = 14 + (int32_t)(i - top) * 20;
         int on = i == les.item;
         if (on)
             cv_rect(2, y - 1, 236, 19, C_DIM);
+        if (i >= NCHAPTERS) {            /* the Ear Trainer's tiers, with their stars */
+            uint32_t k = i - NCHAPTERS;
+            t[0] = 0;
+            text_cat(t, "E");
+            int_text(t, (int32_t)k + 1, 0);
+            cv_text(8, y + 1, &FONT_XS, t, on ? C_WHITE : C_GRAY);
+            cv_text(30, y + 1, &FONT_XS, TIER_NAME[k] + 13, on ? C_WHITE : C_GRAY);   /* (after "EAR TRAINER: ") */
+            t[0] = 0;
+            int_text(t, (int32_t)tr_stars(k), 0);
+            text_cat(t, " STARS");
+            cv_text(232 - text_w(&FONT_XS, t), y + 1, &FONT_XS, t, on ? C_WHITE : tr_stars(k) ? C_HI : C_DIM);
+            continue;
+        }
         t[0] = 0;
         int_text(t, (int32_t)i, 0);
         cv_text(8, y + 1, &FONT_XS, t, on ? C_WHITE : C_GRAY);
@@ -1641,9 +1995,13 @@ static void input(void)
                 continue;
             }
             if (les.mode == HUB_MENU) {
-                les.item = (uint8_t)clamp((int32_t)les.item + (e > 0 ? 1 : -1), 0, (int32_t)NCHAPTERS - 1);
+                les.item = (uint8_t)clamp((int32_t)les.item + (e > 0 ? 1 : -1), 0, (int32_t)(NCHAPTERS + NTIERS) - 1);
                 les_menu_say();
                 ui.redraw = 1;
+                continue;
+            }
+            if (les.mode == HUB_TRAIN) {
+                app_say("SELECT", "NOT IN THE EAR TRAINER");
                 continue;
             }
             if (les.mode == HUB_LESSON && !ui.saving && !(les_step()->allow & LA_BROWSE)) {
@@ -1751,7 +2109,7 @@ static void draw(void)
         (void)x;
         cv_text(6, 17, &FONT_XS, ui.msg[1], C_HI);
     } else if (les.mode) {
-        cv_text(6, 8, &FONT_B, les.mode == HUB_MENU ? "LEARNING HUB" : CHAPTERS[les.ch].title, C_WHITE);
+        cv_text(6, 8, &FONT_B, les.mode == HUB_MENU ? "LEARNING HUB" : les.mode == HUB_TRAIN ? "EAR TRAINER" : CHAPTERS[les.ch].title, C_WHITE);
     } else {
         slot_name(set.slot, t);
         cv_text(6, 8, &FONT_B, t, C_GRAY);
@@ -1779,6 +2137,8 @@ static void draw(void)
         les_draw_menu();
     } else if (les.mode == HUB_LESSON) {
         les_draw_step();
+    } else if (les.mode == HUB_TRAIN) {
+        tr_draw();
     } else if (ui.glo) {
         cv_text(6, 0, &FONT_T, "SETTINGS", C_HI);
         for (i = 0; i < G_N; i++) {
@@ -1829,7 +2189,7 @@ static void draw(void)
 
     /* footer: a scope of the voices (before FX), and the status line */
     cv_begin(240, 60, C_BLACK);
-    if (!les_draw_ghost()) {
+    if (!tr_draw_footer() && !les_draw_ghost()) {
         uint32_t w = eng.tap_w, x;
         int32_t prev = 20;
         for (x = 0; x < 236u; x++) {
@@ -1865,7 +2225,11 @@ static void draw(void)
         }
         if (ui.latch)
             text_cat(t, "  LATCH");
-        if (les.mode == HUB_LESSON) {        /* in a lesson: what the buttons do, instead */
+        if (les.mode == HUB_TRAIN) {
+            t[0] = 0;
+            text_cat(t, les.reveal ? "OCT+ ANOTHER" : "OCT+ CHECK  OCT- ANOTHER");
+            text_cat(t, "  PLAY: HEAR  HOME: HUB");
+        } else if (les.mode == HUB_LESSON) {        /* in a lesson: what the buttons do, instead */
             t[0] = 0;
             text_cat(t, les_step()->type == L_CHALLENGE ? "OCT+ SCORE" : "OCT+ NEXT");
             text_cat(t, "  OCT- BACK  PLAY: HEAR  HOME: HUB");
@@ -2023,6 +2387,23 @@ int app_expect(const char *what, int *got)
         *got = set.progress[14];
     else if (!strcmp(what, "osc1"))
         *got = cur.osc1_morph;
+    else if (!strcmp(what, "tr_tier"))
+        *got = les.tier;
+    else if (!strcmp(what, "tr_attempt"))
+        *got = les.attempt;
+    else if (!strcmp(what, "tr_pass"))
+        *got = les.pass;
+    else if (!strcmp(what, "tr_reveal"))
+        *got = les.reveal;
+    else if (!strcmp(what, "tr_far"))         /* the round starts far from its target */
+        *got = les_score_m(&cur, &les.tgt, les.tr_mask) < 80u;
+    else if (!strcmp(what, "stars"))
+        *got = set.progress[15];
+    else if (!strcmp(what, "tr_cheat")) {     /* (the test's hand: your sound becomes the target) */
+        cur = les.tgt;
+        engine_load(&cur);
+        *got = 1;
+    }
     else if (!strcmp(what, "eng_osc1"))
         *got = eng.patch.osc1_morph;
     else if (!strcmp(what, "stored_osc1"))

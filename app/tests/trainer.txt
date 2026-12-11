@@ -1,0 +1,84 @@
+# The Ear Trainer (Learning Hub, after the chapters): a round starts far from its target, three tries then the
+# target is shown, a match earns a star (kept), PLAY plays the target then yours, every tier deals.
+wait 600
+press SEL
+tap HOME
+release SEL
+wait 30
+turn SELECT 15
+wait 30
+expect hub_item 15
+tap OCT+
+wait 100
+expect hub 3
+expect tr_tier 0
+expect tr_far 1
+expect tr_attempt 0
+# three misses: the target is shown
+tap OCT+
+wait 50
+expect tr_attempt 1
+expect tr_reveal 0
+tap OCT+
+tap OCT+
+wait 50
+expect tr_attempt 3
+expect tr_pass 0
+expect tr_reveal 1
+# OCT+ deals another
+tap OCT+
+wait 50
+expect tr_attempt 0
+expect tr_reveal 0
+expect tr_far 1
+# a match: a star
+expect tr_cheat 1
+tap OCT+
+wait 50
+expect tr_pass 1
+expect stars 1
+# PLAY: the target, then yours, then back
+tap OCT+
+wait 50
+tap PLAY
+wait 100
+expect les_ref 1
+wait 5500
+expect les_ref 0
+# OCT- deals another without checking
+tap OCT-
+wait 50
+expect tr_attempt 0
+# tiers 2 and 3
+tap HOME
+wait 30
+expect hub 1
+expect hub_item 15
+turn SELECT 1
+tap OCT+
+wait 100
+expect tr_tier 1
+expect tr_far 1
+expect tr_cheat 1
+tap OCT+
+wait 50
+expect tr_pass 1
+tap HOME
+turn SELECT 1
+tap OCT+
+wait 100
+expect tr_tier 2
+expect tr_far 1
+expect tr_cheat 1
+tap OCT+
+wait 50
+expect tr_pass 1
+expect stars 1057
+# kept on leaving: one star in each tier (1 + 32 + 1024)
+tap HOME
+tap HOME
+wait 30
+expect hub 0
+reboot
+wait 600
+expect stars 1057
