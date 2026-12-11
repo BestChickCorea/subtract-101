@@ -17,13 +17,15 @@ Built on [fm1-base](https://github.com/charlesvestal/fm1-base) (MPL-2.0), on fel
 | `app/fm1.toml` | Build settings |
 | `app/tests/basic.txt`, `backup.txt` | Host simulator scripts: the panel driven end to end; backup and restore over USB |
 | `app/site/landing.md` | The web site's front page |
-| `tools/make_installer.py` | The installer page with the firmware inside, one file (`site/Subtract 101 Installer.html`), with back up and restore on the same page: `./build.sh` makes it |
+| `tools/make_installer.py` | The installer page with the firmware inside, one file (`Subtract 101 Installer.html`), with back up and restore on the same page: `./build.sh` makes it |
 | `tools/make_site.sh`, `publish_site.sh` | The web site from a release package (front page, installer, backup page, emulator, guide, package); `publish_site.sh` pushes it to a `gh-pages` branch |
 | `.github/workflows/pages.yml` | The site built and deployed to GitHub Pages after each release (or by hand) |
 | `.github/workflows/release.yml` | A release: built and attested on GitHub by the shared FM-1 builder when a `vX.Y` tag is pushed |
 | `web/emulator.html` | The emulator page's template (`tools/make_emulator.py` puts the firmware inside) |
 | `docs/guide.html`, `docs/img/` | The guide's source and its screenshots (`app/tests/screens.txt`) |
-| `tools/build_web.sh` | The emulator and the guide as single files that open from disk, in `site/` |
+| `tools/build_web.sh` | The emulator, the guide and the installer as single files that open from disk, in `build/site/` (`OUT=site` for the committed folder) |
+| `site/` | The test build: installer, emulator, guide, committed by `.github/workflows/test-build.yml` after every push |
+| `.github/workflows/test-build.yml` | Builds the firmware and the pages on GitHub on every push to main, runs the tests, commits `site/` |
 | `tools/wasi/emcc` | A stand-in for Emscripten: clang + a WASI C library build fm1-base's emulator |
 | `tests/web/` | The emulator's `app.wasm` headless (node), and the page in headless Chrome (puppeteer-core) |
 | `tests/engine/` | Engine tests on the computer (spec values, pitch, envelopes, filter slopes, voices, loudness, WAV renders) and an instruction-count bench |
@@ -33,7 +35,7 @@ Built on [fm1-base](https://github.com/charlesvestal/fm1-base) (MPL-2.0), on fel
     git clone --recursive <this repository>
     tests/run_tests.sh                              # engine tests + host simulator (any Linux or macOS with cc)
     python3 base/tools/build.py app                 # the firmware: app/build/subtract-101.fwsc (JieLi toolchain)
-    tools/build_web.sh                              # site/: the emulator and the guide, single files
+    tools/build_web.sh                              # build/site/: the emulator, the guide, the installer
     python3 base/tools/fm1_install.py app/build/subtract-101.fwsc
 
 The emulator is the firmware's own app, compiled to WebAssembly on fm1-base's host platform: it draws the screen,
@@ -41,6 +43,18 @@ lights the panel and makes the sound exactly as the host simulator the tests run
 Emscripten when it is installed, else `tools/wasi/emcc` (clang, wasm-ld, a WASI sysroot and compiler-rt's wasm32
 builtins: on Debian/Ubuntu `apt install clang lld wasi-libc libclang-rt-18-dev-wasm32`). The page around it follows
 the FM-1's layout; it needs no server.
+
+## Try it: `site/`
+
+`site/` holds what you need to try the current code, rebuilt on GitHub after every push to main
+(`.github/workflows/test-build.yml`) and committed, so it always matches the code beside it:
+
+* `Subtract 101 Installer.html`: back up and install, this build's firmware inside. Chrome or Edge, from disk.
+* `Subtract 101 Emulator.html`: this build in the browser.
+* `Subtract 101 Guide.html` and `READ_ME_FIRST.txt`.
+
+Your own `./build.sh` and `tools/build_web.sh` write to `build/site/` instead (ignored by git), so `git pull` never
+clashes with them.
 
 ## Release and site
 
