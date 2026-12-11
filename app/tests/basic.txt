@@ -1,0 +1,143 @@
+# FM1 SUB in the host simulator:
+#   base/tools/build.py app --host && app/build/host/FM1-SUB_host app/tests/basic.txt app/build/host
+wait 600
+shot boot.png
+expect slot 0
+# a key plays: F3 is key 0, C4 is key 7
+key 7 down
+wait 50
+expect voices 1
+expect midi_out 1
+wav saw.wav
+wait 300
+wavstop
+expect peak_db_min -40
+key 7 up
+wait 600
+expect voices 0
+# K1 is cutoff; the engine's copy follows
+turn K1 -20
+wait 30
+expect cutoff 107
+expect eng_cutoff 107
+expect edited 1
+# SEL held: K1 is the filter type (LPF 24 -> LPF 12)
+press SEL
+turn K1 1
+wait 30
+release SEL
+expect ftype 1
+expect shift 0
+# A/B compare: FX plays the stored patch, a knob goes back to the edit
+tap FX
+wait 30
+expect compare 1
+expect cutoff 127
+turn K1 -1
+wait 30
+expect compare 0
+expect cutoff 106
+# K3 is the A/R macro: release follows attack + 9
+turn K3 20
+wait 30
+expect amp_attack 22
+expect amp_release 31
+# SEL double tap latches the layer; a tap releases it
+tap SEL
+wait 60
+tap SEL
+wait 60
+expect latched_sel 1
+expect shift 1
+tap SEL
+wait 60
+expect latched_sel 0
+# Focus: SEL + FX opens FX Focus, K1 is delay time; HOME leaves
+press SEL
+tap FX
+release SEL
+wait 30
+expect focus 3
+turn K1 5
+wait 30
+expect delay_time 69
+press SEL
+turn K1 1
+release SEL
+wait 30
+expect chorus 1
+tap HOME
+wait 30
+expect focus 0
+# ENV cycles Amp -> Filter -> off; SEQ opens Detail
+tap ENV
+wait 30
+expect focus 1
+tap ENV
+wait 30
+expect focus 2
+tap ENV
+wait 30
+expect focus 0
+tap SEQ
+wait 30
+expect focus 4
+tap SEQ
+wait 30
+expect focus 0
+# EDIT cycles the oscillator mode
+tap EDIT
+wait 30
+expect mode 1
+shot edit.png
+# save to U01, power cycle, it comes back
+tap SAVE
+wait 30
+expect saving 1
+shot save.png
+tap SAVE
+wait 30
+expect saving 0
+expect slot 16
+expect store_writes 2
+reboot
+wait 600
+expect slot 16
+expect mode 1
+expect cutoff 106
+# SELECT browses: back to F09 WARM PAD, a chord sounds through chorus and reverb
+turn SELECT -8
+wait 30
+expect slot 8
+key 7 down
+key 11 down
+key 14 down
+wait 400
+expect voices 3
+shot pad.png
+wav pad.wav
+wait 600
+wavstop
+expect peak_db_min -40
+key 7 up
+key 11 up
+key 14 up
+wait 2500
+expect voices 0
+# note latch: keys let go, the chord stays; ARP again lets it go
+tap ARP
+wait 30
+key 7 down
+wait 50
+key 7 up
+wait 100
+expect latch 1
+expect voices 1
+tap ARP
+wait 3000
+expect voices 0
+# MIDI in plays too
+midi 90 3C 64
+wait 50
+expect voices 1
+midi 80 3C 00

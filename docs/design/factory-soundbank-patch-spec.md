@@ -1,0 +1,218 @@
+# M-VAVE FM-1 Custom Subtractive Synthesizer Firmware
+## Factory Sound Bank & Patch Binary Format Specification (v2.2)
+
+**v2.2:** `master_gain` is a level trim in dB, and the factory bank is levelled (section 4D). Modulation ranges and envelope shapes are defined (section 3), as implemented in `app/dsp/`.
+
+**v2.1:** navigation follows the restored control layout (SELECT browses; SAVE flow; SEL + SAVE = Init).
+
+**v2.0:**
+* Envelope times use one curve (1 ms – 6 s); the factory bytes are recomputed so every patch keeps its original times.
+* LFO bytes are recomputed on the documented log curve, so they give the Hz the table always intended.
+* The delay macro is wet 0–60% (what the table already assumed).
+* `chorus_enable` becomes `chorus_mode` (Off / I / II).
+* Filter slope, keytrack and drive are now set for every patch.
+* Storage follows the fm1-dev wiki's flash map.
+* Struct comments are fixed. The size stays 64 bytes and `version` becomes 2.
+
+---
+
+### 1. Storage Architecture
+* **32 patch slots:**
+  * **`F01–F16`:** `const` structs in the app image (1,024 bytes).
+  * **`U01–U16`:** one 1,024-byte record in **A/B sectors at `0xD0000` / `0xD1000`**. A 32-byte header (magic, owner tag `FM1S`, sequence number, length, CRC-32) is written **last**. On load the valid copy with the higher sequence wins, so a save cut off by power loss leaves the previous bank in charge.
+* **Validation:** every record and every patch is checked (magic, version, CRC16). Anything that fails is replaced by `F01`. Other firmwares may have left data in these sectors.
+* **Navigation:** `SELECT` scrolls `F01–F16` then `U01–U16`. **SAVE:** SELECT picks the U-slot, KNOB 1/2 edit the name, SAVE again stores, HOME cancels. **`SEL + SAVE`** puts `F01 (INIT SAW)` in the edit buffer without writing flash.
+
+---
+
+### 2. C Struct Layout (`Patch_t` — 64 Bytes)
+
+```c
+#include <stdint.h>
+
+#define PATCH_MAGIC         0x464D3153UL  // "FM1S"
+#define PATCH_FORMAT_VER    2
+#define PATCH_NAME_LEN      12
+
+typedef enum { OSC_MODE_MIX = 0, OSC_MODE_SYNC = 1, OSC_MODE_XFM = 2, OSC_MODE_SUB = 3 } OscInteractMode_t;
+typedef enum { OSC2_WAVE_SINE = 0, OSC2_WAVE_TRI = 1, OSC2_WAVE_SAW = 2, OSC2_WAVE_SQR = 3, OSC2_WAVE_NOISE = 4 } Osc2Wave_t;
+typedef enum { FILTER_LPF = 0, FILTER_BPF = 1, FILTER_HPF = 2 } FilterMode_t;           // slope: filter_slope
+typedef enum { LFO_DEST_PITCH = 0, LFO_DEST_CUTOFF = 1, LFO_DEST_SHAPE = 2 } LfoDest_t; // SHAPE: OSC1 morph / sync / FM index
+typedef enum { LFO_WAVE_SINE = 0, LFO_WAVE_TRI = 1, LFO_WAVE_SQR = 2, LFO_WAVE_SH = 3 } LfoWave_t;
+typedef enum { CHORUS_OFF = 0, CHORUS_I = 1, CHORUS_II = 2 } ChorusMode_t;
+
+typedef struct __attribute__((packed)) {
+    // --- Header (18 bytes) ---
+    uint32_t magic;               // "FM1S"
+    uint8_t  version;             // 2
+    uint8_t  category;            // 0 Util, 1 Bass, 2 Lead, 3 Pad, 4 Keys, 5 Arp, 6 FX
+    char     name[PATCH_NAME_LEN];// null-padded ASCII, max 11 chars + '\0'
+
+    // --- Oscillators (8 bytes) ---
+    uint8_t  osc1_morph;          // 0..127 (0 Sine, 42 Tri, 85 Saw, 127 Square)
+    uint8_t  osc_mix;             // 0..127 (0 = OSC1 only, 64 = 50/50 detent, 127 = OSC2 only)
+    uint8_t  osc2_wave;           // Osc2Wave_t
+    int8_t   osc2_semi;           // -24..+24 (detents at -12, -7, 0, +7, +12)
+    int8_t   osc2_detune;         // -50..+50 cents
+    uint8_t  osc_mode;            // OscInteractMode_t
+    uint8_t  osc_mod_depth;       // 0..127: sync sweep / X-FM index / sub level
+    uint8_t  sub_octave;          // 0 = -1 oct, 1 = -2 oct
+
+    // --- Filter (6 bytes) ---
+    uint8_t  filter_mode;         // FilterMode_t
+    uint8_t  filter_cutoff;       // 0..127: 20 * 1000^(v/127) Hz
+    uint8_t  filter_res;          // 0..127: 0..100 %
+    int8_t   filter_env_amt;      // -64..+63: -100..+100 %
+    uint8_t  filter_keytrack;     // 0..127: 0..100 % (100 % = cutoff follows pitch 1:1)
+    uint8_t  filter_drive;        // 0..127: pre-filter soft saturation, gain 1..8x
+
+    // --- Envelopes (8 bytes): A, D, R on the time curve; S 0..127 = 0..100 % ---
+    uint8_t  amp_attack, amp_decay, amp_sustain, amp_release;
+    uint8_t  flt_attack, flt_decay, flt_sustain, flt_release;
+
+    // --- LFO (4 bytes) ---
+    uint8_t  lfo_wave;            // LfoWave_t
+    uint8_t  lfo_dest;            // LfoDest_t
+    uint8_t  lfo_rate;            // 0..127: 0.1 * 200^(v/127) Hz (0.1..20 Hz)
+    uint8_t  lfo_depth;           // 0..127: 0..100 %
+
+    // --- Voice & Space FX (8 bytes) ---
+    uint8_t  voice_mono;          // 0 = 6-voice poly, 1 = mono legato
+    uint8_t  glide_time;          // 0..127: 0..500 ms (works in poly and mono)
+    uint8_t  delay_time;          // 0..127: 40 + v*310/127 ms
+    uint8_t  delay_mix_fb;        // 0..127: wet 0..60 %, feedback 0..65 %
+    uint8_t  reverb_size;         // 0..127: Small Room .. Warm Hall
+    uint8_t  reverb_mix;          // 0..127: wet 0..60 %
+    uint8_t  chorus_mode;         // ChorusMode_t (v1 files: 0/1 read as Off/I)
+    uint8_t  master_gain;         // level trim: (v - 100) / 2 dB; 100 = 0 dB (-50 .. +13.5 dB)
+
+    // --- Extension & Integrity (12 bytes) ---
+    uint8_t  filter_slope;        // 0 = 12 dB, 1 = 24 dB (LPF only; BPF/HPF always 12 dB)
+    uint8_t  reserved[9];         // zero
+    uint16_t crc16;               // CRC-16/CCITT-FALSE over bytes 0..61 (hardware CRC16 block)
+} Patch_t;
+
+_Static_assert(sizeof(Patch_t) == 64, "Patch_t must be exactly 64 bytes");
+```
+
+**Reading v1 patches:** `version == 1` → `filter_slope = 1` for LPF, and the envelope and LFO bytes are converted with the formulas in section 3.
+
+---
+
+### 3. Parameter Scaling Curves
+* **OSC 1 morph:** `0` Sine, `42` Triangle, `85` Saw, `127` Square. Linear crossfade between neighbours.
+* **Filter cutoff:** f = 20 × 1000^(v/127) Hz (`42` → 196 Hz, `64` → 650 Hz, `85` → 2.05 kHz, `127` → 20 kHz). With keytrack, cutoff is offset by (note − 60) × keytrack semitones.
+* **Envelope times (A, D, R; one curve):** t = 1 + 5999 × (v/127)³ ms, which gives 1 ms – 6 s.
+  * Fine steps in the 1–150 ms pluck zone: `21` → 28 ms, `47` → 305 ms, `59` → 602 ms, `67` → 882 ms, `88` → 2.0 s.
+  * The FPU computes it once per control step (32 frames) and ramps across the step.
+  * v1 → v2 conversion: v₂ = round(127 × ((t₁ − 1)/5999)^(1/3)), with t₁ = 1 + 3999 × (v₁/127)³.
+* **LFO rate:** f = 0.1 × 200^(v/127) Hz. Each step is 4.3%, even across the range (`55` → 1.0 Hz, `76` → 2.4 Hz, `96` → 5.5 Hz, `127` → 20 Hz).
+* **Delay time:** 40 + v × 310 / 127 ms (`29` → 111 ms, `72` → 216 ms).
+* **Delay Mix/FB macro:** wet = 60% × v/127, feedback = 65% × v/127.
+* **Reverb mix:** 60% × v/127.
+* **Glide:** 0–500 ms, cubic like the envelopes; exponential in pitch (99 % of the way in the glide time).
+* **Envelope shapes:** attack is linear from the current level (no click on a retrigger); decay and release are exponential, reaching 99 % of the way in the stated time. A voice ends at −80 dB.
+* **Level trim (`master_gain`):** (v − 100) / 2 dB. After it, a soft limit: linear to 0.75 of full scale, then a tanh knee to 1.0.
+
+**Modulation ranges (at 100 %):**
+
+| Control | Range |
+| :--- | :--- |
+| Filter Env Amount | ±6 octaves of cutoff |
+| Keytrack | (note − 60) × keytrack semitones of cutoff (100 % = 1:1) |
+| LFO → Pitch | ±2 semitones |
+| LFO → Cutoff | ±3 octaves |
+| LFO → Shape | Mix/Sub: pulse width 50 % ± 45 %; Sync: ± half the sweep range; X-FM: ± half the index range |
+| Mod Depth, Sync | OSC 2 up to +36 semitones above its own pitch |
+| Mod Depth, X-FM | phase-modulation index up to 1 turn (2π rad) |
+| Mod Depth, Sub | sub level 0–1 (square, −1 or −2 octaves) |
+| Drive | gain 1–8× into tanh, normalized to unity peak |
+| Resonance | SVF damping k = 2 − 1.97 × res (Q 0.5 → ~33); 24 dB = a plain stage, then the resonant stage |
+
+---
+
+### 4. Factory Sound Bank (`F01–F16`)
+
+#### A. Oscillators & Voice (unchanged from v1.0)
+| ID | Patch Name | Cat | OSC1 Morph | Mix | OSC2 Wave | Semi | Detune | Mode | Mod/Sub | Sub Oct | Voice | Glide |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| **F01** | `INIT SAW` | Util | `85` Saw | `0` | Saw | `0` | `0` | Mix | `0` | −1 | Poly | `0` |
+| **F02** | `SUB BASS 80` | Bass | `42` Tri | `20` | Saw | `-12` | `0` | Sub | `105` | −1 | Mono | `15` |
+| **F03** | `ACID 303` | Bass | `127` Sqr | `0` | Saw | `0` | `0` | Mix | `0` | −1 | Mono | `38` |
+| **F04** | `MOOG PLUCK` | Bass | `85` Saw | `64` | Saw | `0` | `+12` | Mix | `0` | −1 | Poly | `0` |
+| **F05** | `SYNC LEAD` | Lead | `85` Saw | `80` | Saw | `+7` | `+5` | Sync | `90` | −1 | Mono | `28` |
+| **F06** | `FIFTH STACK` | Lead | `85` Saw | `64` | Saw | `+7` | `+8` | Mix | `0` | −1 | Poly | `0` |
+| **F07** | `SILK SINE` | Lead | `0` Sine | `45` | Tri | `0` | `+4` | Mix | `0` | −1 | Mono | `22` |
+| **F08** | `PWM SOLINA` | Pad | `120` Pulse | `64` | Sqr | `0` | `+14` | Mix | `0` | −1 | Poly | `0` |
+| **F09** | `WARM PAD` | Pad | `85` Saw | `64` | Saw | `0` | `+18` | Mix | `0` | −1 | Poly | `0` |
+| **F10** | `GLASS CHOIR` | Pad | `0` Sine | `55` | Sine | `+12` | `+6` | X-FM | `48` | −1 | Poly | `0` |
+| **F11** | `BRASS SWELL` | Keys | `85` Saw | `64` | Saw | `0` | `+10` | Mix | `0` | −1 | Poly | `0` |
+| **F12** | `FM EP BELL` | Keys | `0` Sine | `50` | Sine | `+12` | `+3` | X-FM | `72` | −1 | Poly | `0` |
+| **F13** | `POLY CLAV` | Keys | `118` Pulse | `58` | Saw | `0` | `0` | Mix | `0` | −1 | Poly | `0` |
+| **F14** | `S&H STEPPER` | Arp | `127` Sqr | `35` | Saw | `-12` | `0` | Sub | `85` | −1 | Poly | `0` |
+| **F15** | `ARP SPARKLE` | Arp | `42` Tri | `60` | Sine | `+12` | `+5` | Mix | `0` | −1 | Poly | `0` |
+| **F16** | `WIND & SURF` | FX | `0` Sine | `127` | Noise | `0` | `0` | Mix | `0` | −1 | Poly | `0` |
+
+#### B. Filter & Envelopes (v2 bytes; times identical to v1.0's intent)
+| ID | Name | Filter | Slope | Cutoff | Res | Flt Env | Keytrack | Drive | Amp ADSR (A/D/S/R) | Filter ADSR (A/D/S/R) |
+| :-- | :-- | :-- | :-- | :-- | :-- | :-- | :-- | :-- | :-- | :-- |
+| **F01** | `INIT SAW` | `LPF` | 24 dB | `127` (20.0 kHz) | `0` (0%) | `+0` (+0%) | `64` (50%) | `0` | `2/17/127/13` (1 ms / 15 ms / 100% / 7 ms) | `2/17/127/13` (1 ms / 15 ms / 100% / 7 ms) |
+| **F02** | `SUB BASS 80` | `LPF` | 24 dB | `54` (377 Hz) | `32` (25%) | `+35` (+55%) | `32` (25%) | `10` | `2/45/40/21` (1 ms / 268 ms / 31% / 28 ms) | `2/38/10/17` (1 ms / 162 ms / 8% / 15 ms) |
+| **F03** | `ACID 303` | `LPF` | 24 dB | `48` (272 Hz) | `96` (76%) | `+54` (+84%) | `32` (25%) | `40` | `1/40/0/16` (1 ms / 188 ms / 0% / 13 ms) | `1/33/0/13` (1 ms / 106 ms / 0% / 7 ms) |
+| **F04** | `MOOG PLUCK` | `LPF` | 24 dB | `56` (421 Hz) | `45` (35%) | `+42` (+66%) | `48` (38%) | `0` | `2/42/0/24` (1 ms / 218 ms / 0% / 41 ms) | `2/37/0/22` (1 ms / 149 ms / 0% / 32 ms) |
+| **F05** | `SYNC LEAD` | `LPF` | 24 dB | `88` (2.4 kHz) | `50` (39%) | `+38` (+59%) | `96` (76%) | `30` | `7/26/115/28` (2 ms / 52 ms / 91% / 65 ms) | `16/48/40/31` (13 ms / 325 ms / 31% / 88 ms) |
+| **F06** | `FIFTH STACK` | `LPF` | 12 dB | `86` (2.2 kHz) | `25` (20%) | `+20` (+31%) | `96` (76%) | `0` | `9/31/110/31` (3 ms / 88 ms / 87% / 88 ms) | `10/39/70/31` (4 ms / 175 ms / 55% / 88 ms) |
+| **F07** | `SILK SINE` | `LPF` | 12 dB | `95` (3.5 kHz) | `10` (8%) | `+10` (+16%) | `96` (76%) | `0` | `22/35/115/39` (32 ms / 127 ms / 91% / 175 ms) | `26/44/80/39` (52 ms / 250 ms / 63% / 175 ms) |
+| **F08** | `PWM SOLINA` | `LPF` | 12 dB | `78` (1.4 kHz) | `20` (16%) | `+15` (+23%) | `64` (50%) | `0` | `59/52/115/68` (602 ms / 413 ms / 91% / 922 ms) | `66/57/90/66` (843 ms / 543 ms / 71% / 843 ms) |
+| **F09** | `WARM PAD` | `LPF` | 12 dB | `73` (1.1 kHz) | `28` (22%) | `+22` (+34%) | `64` (50%) | `0` | `63/57/118/72` (733 ms / 543 ms / 93% / 1.09 s) | `70/61/85/70` (1.01 s / 666 ms / 67% / 1.01 s) |
+| **F10** | `GLASS CHOIR` | `BPF` | 12 dB | `76` (1.2 kHz) | `58` (46%) | `+18` (+28%) | `64` (50%) | `0` | `66/52/120/74` (843 ms / 413 ms / 94% / 1.19 s) | `72/66/95/74` (1.09 s / 843 ms / 75% / 1.19 s) |
+| **F11** | `BRASS SWELL` | `LPF` | 24 dB | `58` (469 Hz) | `35` (28%) | `+46` (+72%) | `80` (63%) | `20` | `31/39/112/33` (88 ms / 175 ms / 88% / 106 ms) | `38/45/75/33` (162 ms / 268 ms / 59% / 106 ms) |
+| **F12** | `FM EP BELL` | `LPF` | 12 dB | `92` (3.0 kHz) | `15` (12%) | `+28` (+44%) | `80` (63%) | `0` | `1/59/25/45` (1 ms / 602 ms / 20% / 268 ms) | `1/37/0/35` (1 ms / 149 ms / 0% / 127 ms) |
+| **F13** | `POLY CLAV` | `HPF` | 12 dB | `44` (219 Hz) | `40` (31%) | `+36` (+56%) | `80` (63%) | `25` | `1/38/15/17` (1 ms / 162 ms / 12% / 15 ms) | `1/31/0/16` (1 ms / 88 ms / 0% / 13 ms) |
+| **F14** | `S&H STEPPER` | `LPF` | 24 dB | `66` (725 Hz) | `78` (61%) | `+24` (+38%) | `48` (38%) | `0` | `3/33/95/23` (1 ms / 106 ms / 75% / 37 ms) | `3/30/30/21` (1 ms / 80 ms / 24% / 28 ms) |
+| **F15** | `ARP SPARKLE` | `LPF` | 12 dB | `82` (1.7 kHz) | `30` (24%) | `+38` (+59%) | `80` (63%) | `0` | `1/37/0/28` (1 ms / 149 ms / 0% / 65 ms) | `1/31/0/26` (1 ms / 88 ms / 0% / 52 ms) |
+| **F16** | `WIND & SURF` | `BPF` | 12 dB | `62` (583 Hz) | `88` (69%) | `+0` (+0%) | `0` (0%) | `0` | `74/70/120/83` (1.19 s / 1.01 s / 94% / 1.68 s) | `74/70/120/83` (1.19 s / 1.01 s / 94% / 1.68 s) |
+
+#### C. LFO & Space FX (LFO bytes recomputed; Delay Mix % on the 0–60% macro)
+| ID | Name | LFO Wave | Dest | LFO Rate | Depth | Delay Time | Delay Mix/FB | Rev Size | Rev Mix | Chorus |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| **F01** | `INIT SAW` | Sine | Pitch | `94` (5.0 Hz) | `0` | `64` (196 ms) | `0` (0%) | `40` | `0` (0%) | Off |
+| **F02** | `SUB BASS 80` | Sine | Pitch | `85` (3.5 Hz) | `0` | `40` (138 ms) | `0` (0%) | `28` | `20` (9%) | Off |
+| **F03** | `ACID 303` | Tri | Cutoff | `80` (2.8 Hz) | `12` | `48` (157 ms) | `32` (15%) | `25` | `15` (7%) | Off |
+| **F04** | `MOOG PLUCK` | Sine | Pitch | `91` (4.5 Hz) | `0` | `78` (230 ms) | `54` (26%) | `45` | `30` (14%) | Off |
+| **F05** | `SYNC LEAD` | Sine | Pitch | `97` (5.7 Hz) | `16` | `86` (250 ms) | `64` (30%) | `55` | `40` (19%) | Off |
+| **F06** | `FIFTH STACK` | Sine | Pitch | `96` (5.5 Hz) | `12` | `74` (221 ms) | `48` (23%) | `60` | `45` (21%) | I |
+| **F07** | `SILK SINE` | Sine | Pitch | `95` (5.3 Hz) | `18` | `82` (240 ms) | `42` (20%) | `72` | `68` (32%) | Off |
+| **F08** | `PWM SOLINA` | Tri | Shape | `66` (1.6 Hz) | `45` | `64` (196 ms) | `25` (12%) | `88` | `88` (42%) | II |
+| **F09** | `WARM PAD` | Sine | Cutoff | `55` (1.0 Hz) | `24` | `92` (265 ms) | `38` (18%) | `94` | `96` (45%) | I |
+| **F10** | `GLASS CHOIR` | Sine | Shape | `61` (1.3 Hz) | `20` | `98` (279 ms) | `46` (22%) | `105` | `108` (51%) | II |
+| **F11** | `BRASS SWELL` | Sine | Pitch | `93` (4.8 Hz) | `10` | `52` (167 ms) | `20` (9%) | `48` | `48` (23%) | Off |
+| **F12** | `FM EP BELL` | Tri | Pitch | `90` (4.3 Hz) | `8` | `76` (226 ms) | `52` (25%) | `64` | `58` (27%) | I |
+| **F13** | `POLY CLAV` | Tri | Shape | `83` (3.2 Hz) | `15` | `28` (108 ms) | `36` (17%) | `30` | `28` (13%) | Off |
+| **F14** | `S&H STEPPER` | S&H | Cutoff | `103` (7.4 Hz) | `68` | `84` (245 ms) | `76` (36%) | `50` | `42` (20%) | Off |
+| **F15** | `ARP SPARKLE` | Sine | Cutoff | `76` (2.4 Hz) | `18` | `72` (216 ms) | `72` (34%) | `68` | `62` (29%) | Off |
+| **F16** | `WIND & SURF` | Tri | Cutoff | `30` (0.35 Hz) | `75` | `110` (308 ms) | `58` (27%) | `118` | `118` (56%) | II |
+
+#### D. Levels (`master_gain`)
+Measured by the release-pass method (loudest 100 ms of the first 1.5 s, after a 100 Hz high-pass, on a C-major triad at C4; mono patches play a short line). Each trim brings its patch to −18 dB ± 0.2. The test suite holds it to ± 1 dB.
+
+| F01 | F02 | F03 | F04 | F05 | F06 | F07 | F08 | F09 | F10 | F11 | F12 | F13 | F14 | F15 | F16 |
+| :-- | :-- | :-- | :-- | :-- | :-- | :-- | :-- | :-- | :-- | :-- | :-- | :-- | :-- | :-- | :-- |
+| 92 | 107 | 107 | 108 | 100 | 100 | 104 | 91 | 98 | 111 | 93 | 103 | 109 | 86 | 114 | 121 |
+
+Re-check by ear on the unit (headphones and speaker) in the release pass.
+
+---
+
+### 5. Curriculum & Ear Trainer Cross-Reference
+Lessons and the Ear Trainer reuse `factory_patches[16]`. They add no patch data of their own; each step stores only overrides.
+
+| Where | Starts from / evaluates against |
+| :--- | :--- |
+| Ch. 1–4 | `F01` with overrides (see the Curriculum) |
+| Ch. 8 Challenge 1 | `F02 SUB BASS 80`, FX masked |
+| Ch. 8 Challenge 2 | `F09 WARM PAD`, FX masked |
+| Ch. 8 Challenge 3 | `F05 SYNC LEAD`, FX masked |
+| Ch. 9 | starts `F15` dry; step 3 = `F15`'s delay |
+| Ch. 10 | starts `F09` dry; step 2 = `F09`'s reverb; step 3 = `F09`'s chorus |
+| Ear Trainer Tier 3 | any F-patch, with FX |

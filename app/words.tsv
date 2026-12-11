@@ -1,0 +1,12 @@
+# FM1 SUB's words for a screen reader (fm1-reader): the text on the screen <TAB> what to say.
+# url: https://example.invalid/fm1-sub/words/
+FM1 SUB	F M 1 sub
+ENV A/R	envelope attack and release
+ENV D/S	envelope decay and sustain
+X-FM	cross F M
+LPF 24	low pass, 24 dB
+LPF 12	low pass, 12 dB
+BPF	band pass
+HPF	high pass
+S&H	sample and hold
+SEL	select
