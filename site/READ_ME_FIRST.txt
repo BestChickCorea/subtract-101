@@ -20,4 +20,4 @@ Things to try in the emulator
 5. "Speak the screen" reads every change aloud; the line under the panel shows it as text.
 6. Connect a MIDI keyboard.
 
-Built 11 Dec 2026 from af1c4a2.
+Built 11 Dec 2026 from ff41061.
