@@ -5,9 +5,10 @@ Read "Subtract 101 Guide.html" for every control.
 Both open from disk with a double-click: no internet, nothing to install.
 
 This build has run in the host simulator and in the browser, not yet on an FM-1.
-Installing: from the install page (https://bestchickcorea.github.io/subtract-101/install/) in Chrome
-or Edge, once the first release is out; or python3 base/tools/fm1_install.py subtract-101-X.Y.fwsc.
-Back up the FM-1 with M-Flasher first.
+Install on the FM-1: open "Subtract 101 Installer.html" in Chrome or Edge, connect the FM-1 by USB
+(straight to the computer), press Connect, allow MIDI, then Install. About a minute. The firmware is inside the
+page: no internet or terminal needed. Back up first with "Subtract 101 Backup.html" (your U patches), and once
+with M-Flasher (the whole FM-1). If it is cut off, press Install again: it carries on.
 
 Things to try in the emulator
 1. SELECT through the 16 factory patches (arrow keys) and play them (A to ' on the keyboard).
