@@ -16,14 +16,12 @@ enum { EV_NONE, EV_SEL_LATCHED, EV_HOME, EV_OCTAVE, EV_OCTAVE_RESET, EV_TRANSPOS
 #define LF_SEQ 4u                        /* the targets one after another, each its own stage */
 
 #define LA(p) (1ull << (p))              /* a parameter the step lets you change (P_*) */
-#define LA_AR (1ull << 40)               /* KNOB 3's A/R macro */
-#define LA_DS (1ull << 41)               /* SEL + KNOB 3's D/S macro */
 #define LA_BROWSE (1ull << 42)           /* SELECT browses patches */
 #define LA_SAVE (1ull << 43)             /* SAVE and SEL + SAVE */
 #define LA_ENV_AMP (LA(P_AMP_A) | LA(P_AMP_D) | LA(P_AMP_S) | LA(P_AMP_R))
 #define LA_ENV_FLT (LA(P_FLT_A) | LA(P_FLT_D) | LA(P_FLT_S) | LA(P_FLT_R))
 
-#define OPEN(f) ((uint8_t)((f) + 1))     /* a step or chapter that opens Focus f (F_*); 0 keeps what is open */
+#define OPEN(f) ((uint8_t)((f) + 1))     /* a step or chapter that opens page f (F_*; 0 = Filter, Home); 0 keeps it */
 
 typedef struct { uint8_t p, kind; int16_t v; uint8_t tol; } lt_t;   /* a target: parameter, kind, value, tolerance */
 typedef struct { uint8_t p; int16_t v; } lo_t;                       /* an override: parameter, value */
@@ -65,17 +63,17 @@ static const lstep_t CH0[] = {
     {.type = L_DO, .event = EV_BROWSE, .allow = LA_BROWSE, .title = "BROWSE SOUNDS",
      .text = "Turn SELECT to another patch. F01-F16 are the factory sounds, U01-U16 your own."},
     {.type = L_DO, .event = EV_SEL_LATCHED, .title = "THE SECOND LAYER",
-     .text = "Hold SEL and turn KNOB 1: the screen names its second job. Then double-tap SEL to latch it."},
+     .text = "Hold SEL: the knob cells show their extras (KNOB 1 keytrack here). Then double-tap SEL to latch it."},
     {.type = L_DO, .event = EV_HOME, .title = "THE WAY HOME",
-     .text = "Press HOME: SEL lets go. HOME always brings you back, from any Focus or lesson."},
+     .text = "Press HOME: SEL lets go. HOME always brings you back to the Filter page, from any page."},
     {.type = L_DO, .event = EV_OCTAVE_RESET, .title = "HANDS FREE, AND RANGE",
      .text = "ARP latches notes: play a chord. OCT+ twice, then OCT- and OCT+ together to come back. ARP lets go."},
     {.type = L_COMPARE, .allow = LA(P_CUTOFF), .title = "BEFORE AND AFTER",
-     .text = "Turn KNOB 1 a little, then press FX: A is the stored sound, B your edit. FX again for B."},
+     .text = "Turn KNOB 1 a little, then hold SEL and press FX: A is the sound before, B your edit. Again for B."},
     {.type = L_DO, .event = EV_SAVED, .allow = LA_SAVE | LA(P_CUTOFF), .title = "KEEP YOUR WORK",
      .text = "SEL + SAVE starts from Init. SAVE, turn SELECT to a U slot, SAVE again to store it."},
     {.type = L_OBSERVE, .title = "READING THE SCREEN",
-     .text = "Top: what you changed. Cards: PRESETS, ALGORITHM, KNOB 1-4. Below: the scope, octave, voices, load."},
+     .text = "EDIT, ENV, LFO, FX and SEQ open pages; HOME is the Filter page. Each shows its curve and KNOB 1-4."},
     {.type = L_OBSERVE, .title = "SETTINGS",
      .text = "SEL + GLO opens the settings: MIDI channel, Local Control, Master Tune, button glow, Focus exit."},
 };
@@ -97,16 +95,16 @@ static const lstep_t CH1[] = {
 /* ---- 2 The Second Oscillator -------------------------------------------------------------------------------- */
 static const lstep_t CH2[] = {
     {.type = L_OBSERVE, .allow = LA(P_OSC2_WAVE), .title = "OSC 2 IS SILENT",
-     .text = "Turn KNOB 1: the screen says OSC2 SILENT. At mix 0 you hear only OSC 1."},
+     .text = "Turn KNOB 3 (OSC 2 WAVE): the screen says OSC2 SILENT. At mix 0 you hear only OSC 1."},
     {.type = L_TARGET, .allow = LA(P_MIX) | LA(P_OSC2_WAVE), .n = 1, .t = {N(P_MIX, 64)}, .title = "BLEND OSC 2",
-     .text = "Hold SEL and turn PRESETS to 50/50: both oscillators, equally."},
+     .text = "Turn KNOB 4 (OSC MIX) to 50/50: both oscillators, equally."},
     {.type = L_TARGET, .allow = LA(P_MIX) | LA(P_OSC2_WAVE), .n = 2, .t = {N(P_MIX, 127), X(P_OSC2_WAVE, OSC2_TRI)},
-     .title = "OSC 2 ALONE", .text = "Mix all the way to OSC 2, and KNOB 1 to TRI: the second oscillator alone."},
+     .title = "OSC 2 ALONE", .text = "KNOB 4 all the way to OSC 2, and KNOB 3 to TRI: the second oscillator alone."},
     {.type = L_TARGET, .flags = LF_SEQ, .allow = LA(P_MIX) | LA(P_OSC2_WAVE), .n = 2,
      .t = {X(P_OSC2_WAVE, OSC2_SINE), X(P_OSC2_WAVE, OSC2_SQR)}, .title = "SINE, THEN SQUARE",
-     .text = "KNOB 1 to SINE, then to SQUARE. OSC 2 has its own waves, with no blends between them."},
+     .text = "KNOB 3 to SINE, then to SQUARE. OSC 2 has its own waves, with no blends between them."},
     {.type = L_TARGET, .allow = LA(P_MIX) | LA(P_OSC2_WAVE), .n = 1, .t = {X(P_OSC2_WAVE, OSC2_NOISE)},
-     .title = "NOISE", .text = "KNOB 1 to NOISE. No pitch at all: the start of wind, surf and breath."},
+     .title = "NOISE", .text = "KNOB 3 to NOISE. No pitch at all: the start of wind, surf and breath."},
 };
 
 /* ---- 3 Tuning Two Oscillators -------------------------------------------------------------------------------- */
@@ -127,17 +125,17 @@ static const lstep_t CH3[] = {
 #define LA_OSCM (LA(P_MODE) | LA(P_OSC1_WAVE) | LA(P_OSC2_WAVE) | LA(P_MOD_DEPTH) | LA(P_SUB_OCT) | LA(P_MIX))
 static const lstep_t CH4[] = {
     {.type = L_OBSERVE, .allow = LA_OSCM, .title = "MIX MODE",
-     .text = "What you have used so far: the two oscillators side by side. EDIT changes the mode."},
+     .text = "What you have used so far: the two oscillators side by side. KNOB 1 (OSC MODE) changes it."},
     {.type = L_TARGET, .allow = LA_OSCM, .n = 2, .t = {X(P_MODE, OSC_MODE_SYNC), N(P_MOD_DEPTH, 90)},
-     .title = "HARD SYNC", .text = "EDIT to SYNC, then KNOB 2 to about 70%. Sweep it: the tearing overtones of SYNC LEAD."},
+     .title = "HARD SYNC", .text = "KNOB 1 to SYNC, then KNOB 2 to about 70%. Sweep it: the tearing overtones of SYNC LEAD."},
     {.type = L_TARGET, .allow = LA_OSCM, .n = 4,
      .t = {X(P_MODE, OSC_MODE_XFM), N(P_OSC1_WAVE, 0), X(P_OSC2_WAVE, OSC2_SINE), N(P_MOD_DEPTH, 72)},
-     .title = "CROSS-FM BELL", .text = "EDIT to X-FM, PRESETS to SINE, KNOB 1 to SINE, KNOB 2 near 57%: FM EP BELL."},
+     .title = "CROSS-FM BELL", .text = "KNOB 1 to X-FM, PRESETS to SINE, KNOB 3 to SINE, KNOB 2 near 57%: FM EP BELL."},
     {.type = L_TARGET, .flags = LF_PHONES, .allow = LA_OSCM, .n = 3,
      .t = {X(P_MODE, OSC_MODE_SUB), N(P_OSC1_WAVE, 42), N(P_MOD_DEPTH, 105)}, .title = "SUB WEIGHT",
-     .text = "EDIT to SUB, PRESETS to TRI, KNOB 2 near 83%: a square an octave down. SUB BASS 80."},
+     .text = "KNOB 1 to SUB, PRESETS to TRI, KNOB 2 near 83%: a square an octave down. SUB BASS 80."},
     {.type = L_TARGET, .flags = LF_PHONES, .allow = LA_OSCM, .n = 1, .t = {X(P_SUB_OCT, 1)}, .title = "DEEPER SUB",
-     .text = "Hold SEL and turn KNOB 1 to -2 OCT: two octaves down, felt more than heard."},
+     .text = "Hold SEL and turn KNOB 2 to -2 OCT: two octaves down, felt more than heard."},
 };
 
 /* ---- 5 The Filter -------------------------------------------------------------------------------------------- */
@@ -148,24 +146,24 @@ static const lstep_t CH5[] = {
     {.type = L_TARGET, .allow = LA_FILT, .n = 1, .t = {N(P_RES, 89)}, .title = "RESONANCE",
      .text = "Turn KNOB 2 to about 70%. A peak sings at the cutoff: sweep KNOB 1 and hear it."},
     {.type = L_TARGET, .allow = LA_FILT, .n = 1, .t = {X(P_FTYPE, 2)}, .title = "BAND-PASS",
-     .text = "Hold SEL and turn KNOB 1 to BPF: only a band around the cutoff. GLASS CHOIR."},
+     .text = "Turn KNOB 4 (FILTER) to BPF: only a band around the cutoff. GLASS CHOIR."},
     {.type = L_TARGET, .allow = LA_FILT, .n = 1, .t = {X(P_FTYPE, 3)}, .title = "HIGH-PASS",
-     .text = "SEL + KNOB 1 to HPF: the lows go, the bite stays. POLY CLAV."},
+     .text = "KNOB 4 to HPF: the lows go, the bite stays. POLY CLAV."},
 };
 
 /* ---- 6 Filter Character -------------------------------------------------------------------------------------- */
 #define LA_CHAR (LA(P_FTYPE) | LA(P_KEYTRACK) | LA(P_DRIVE) | LA(P_GAIN) | LA(P_CUTOFF))
 static const lstep_t CH6[] = {
     {.type = L_TARGET, .allow = LA_CHAR, .n = 1, .t = {X(P_FTYPE, 1)}, .title = "GENTLER SLOPE",
-     .text = "SEL + KNOB 1 to LPF 12. FX compares with LPF 24: 12 dB lets more of the top through."},
+     .text = "KNOB 4 to LPF 12. SEL + FX compares with LPF 24: 12 dB lets more of the top through."},
     {.type = L_TARGET, .flags = LF_KEYHINT, .allow = LA_CHAR, .n = 1, .t = {MAXV(P_KEYTRACK, 3)},
-     .title = "KEYTRACK OFF", .text = "KNOB 3 to 0. Play the lit keys, low then high: high notes go dull."},
+     .title = "KEYTRACK OFF", .text = "Hold SEL, KNOB 1 (KEYTRACK) to 0. Play the lit keys, low then high: high notes go dull."},
     {.type = L_TARGET, .flags = LF_KEYHINT, .allow = LA_CHAR, .n = 1, .t = {{P_KEYTRACK, T_MIN, 124, 0}},
-     .title = "KEYTRACK FULL", .text = "KNOB 3 to 100%: the cutoff follows the keys, every note as bright."},
+     .title = "KEYTRACK FULL", .text = "SEL + KNOB 1 to 100%: the cutoff follows the keys, every note as bright."},
     {.type = L_TARGET, .allow = LA_CHAR, .n = 1, .t = {N(P_DRIVE, 64)}, .title = "DRIVE",
-     .text = "KNOB 4 to about 50%: the sound thickens and saturates before the filter. ACID 303 drives."},
+     .text = "SEL + KNOB 2 (DRIVE) to about 50%: thicker, saturated before the filter. ACID 303 drives."},
     {.type = L_TARGET, .allow = LA_CHAR, .n = 1, .t = {NT(P_GAIN, 88, 2)}, .title = "PATCH LEVEL",
-     .text = "Hold SEL and turn KNOB 4 to -6 dB. Drive adds loudness; Level evens it with your other patches."},
+     .text = "Press SEQ for the Voice page, KNOB 4 (LEVEL) to -6 dB. Drive adds loudness; Level evens it out."},
 };
 
 /* ---- 7 The Amp Envelope -------------------------------------------------------------------------------------- */
@@ -177,26 +175,26 @@ static const lstep_t CH7[] = {
      .title = "SLOW PAD", .text = "Attack about 600 ms, Sustain full, Release about 880 ms: PWM SOLINA's swell."},
     {.type = L_TARGET, .allow = LA_ENV_AMP, .n = 3, .t = {MAXV(P_AMP_A, 6), {P_AMP_S, T_MIN, 121, 0}, MAXV(P_AMP_R, 9)},
      .title = "ORGAN GATE", .text = "Attack 0, Sustain full, Release 0: on while held, off at once."},
-    {.type = L_TARGET, .open = OPEN(0), .allow = LA_AR, .n = 1, .t = {N(P_AMP_A, 59)}, .title = "THE A/R SHORTCUT",
-     .text = "The Focus is closed. KNOB 3 sets attack and release together: turn it to about 600 ms."},
-    {.type = L_TARGET, .allow = LA_DS, .n = 2, .t = {N(P_AMP_D, 44), MAXV(P_AMP_S, 3)}, .title = "THE D/S SHORTCUT",
-     .text = "SEL + KNOB 3: left of the middle a ringing pluck, right a held note. Find a 250 ms pluck."},
+    {.type = L_TARGET, .allow = LA_ENV_AMP, .n = 2, .t = {N(P_AMP_A, 31), {P_AMP_S, T_MIN, 121, 0}}, .title = "SOFT START",
+     .text = "Attack near 90 ms, Sustain full: the note fades in, no click. BRASS SWELL starts so."},
+    {.type = L_TARGET, .allow = LA_ENV_AMP, .n = 1, .t = {N(P_AMP_R, 88)}, .title = "LONG TAIL",
+     .text = "Release near 2 s: let go and the note rings on. Pads and bells live here."},
 };
 
 /* ---- 8 The Filter Envelope ----------------------------------------------------------------------------------- */
 #define LA_FENV (LA_ENV_FLT | LA(P_ENV_AMT) | LA(P_RES))
 static const lstep_t CH8[] = {
     {.type = L_FOCUS, .focus = 2 /* F_ENV_FLT */, .allow = LA_FENV, .title = "THE FILTER ENVELOPE",
-     .text = "Press ENV once more so the Focus says FILTER: KNOB 1-4 now shape the cutoff over time."},
+     .text = "Press ENV once more for the Filter Envelope page: KNOB 1-4 now shape the cutoff over time."},
     {.type = L_TARGET, .allow = LA_FENV, .n = 3, .t = {N(P_ENV_AMT, 42), N(P_FLT_A, 38), N(P_FLT_D, 45)},
-     .title = "BRASS SWELL", .text = "SEL + KNOB 2 to +65%, Attack about 160 ms, Decay about 270 ms: BRASS SWELL."},
+     .title = "BRASS SWELL", .text = "Here: Attack near 160 ms, Decay near 270 ms. Then HOME, KNOB 3 (ENV AMOUNT) to +65%: BRASS SWELL."},
     {.type = L_TARGET, .allow = LA_FENV, .n = 4, .t = {N(P_RES, 96), N(P_ENV_AMT, 54), N(P_FLT_D, 33), MAXV(P_FLT_S, 3)},
      .title = "ACID SNAP",
-     .text = "Resonance 75% (close the Focus for KNOB 2), Amount +85%, Decay 100 ms, Sustain 0: ACID 303."},
+     .text = "Here: Decay 100 ms, Sustain 0. On the Filter page (HOME): Resonance 75%, Env Amount +85%. ACID 303."},
     {.type = L_TARGET, .allow = LA_FENV, .n = 2, .t = {N(P_FLT_S, 90), N(P_FLT_R, 70)}, .title = "THE FILTER'S RELEASE",
      .text = "Filter Sustain about 70%, Release about 1 s. Let go: the brightness fades with the tail."},
     {.type = L_TARGET, .allow = LA_FENV, .n = 1, .t = {N(P_ENV_AMT, -32)}, .title = "INVERTED DIP",
-     .text = "SEL + KNOB 2 to -50%: the filter closes down on each note, then comes back."},
+     .text = "On the Filter page, KNOB 3 (ENV AMOUNT) to -50%: the filter closes down on each note."},
 };
 
 /* ---- 9 LFO Waves --------------------------------------------------------------------------------------------- */
@@ -205,30 +203,30 @@ static const lstep_t CH9[] = {
     {.type = L_OBSERVE, .allow = LA_LFOW, .title = "SINE",
      .text = "The LFO sweeps the cutoff up and down, smooth and even. Hold a note and listen."},
     {.type = L_TARGET, .allow = LA_LFOW, .n = 1, .t = {X(P_LFO_WAVE, LFO_TRI)}, .title = "TRIANGLE",
-     .text = "Hold SEL and press LFO for TRI: straight lines and sharp turns."},
+     .text = "Turn KNOB 3 (LFO WAVE) to TRI: straight lines and sharp turns."},
     {.type = L_TARGET, .allow = LA_LFOW, .n = 1, .t = {X(P_LFO_WAVE, LFO_SQR)}, .title = "SQUARE",
-     .text = "SEL + LFO to SQUARE: the cutoff jumps between two places, like a trill."},
+     .text = "KNOB 3 to SQUARE: the cutoff jumps between two places, like a trill."},
     {.type = L_TARGET, .allow = LA_LFOW, .n = 3, .t = {X(P_LFO_WAVE, LFO_SH), N(P_LFO_RATE, 103), N(P_LFO_DEPTH, 68)},
-     .title = "SAMPLE AND HOLD", .text = "SEL + LFO to S&H, KNOB 4 to 7 Hz, SEL + KNOB 4 near 54%: random steps."},
+     .title = "SAMPLE AND HOLD", .text = "KNOB 3 to S&H, KNOB 1 (RATE) to 7 Hz, KNOB 2 (DEPTH) near 54%: random steps."},
     {.type = L_TARGET, .allow = LA_LFOW, .n = 2, .t = {N(P_LFO_RATE, 30), N(P_LFO_DEPTH, 20)}, .title = "RATE AND DEPTH",
-     .text = "KNOB 4 is how fast, SEL + KNOB 4 how far. Try 0.35 Hz and 16%: a slow drift."},
+     .text = "KNOB 1 is how fast, KNOB 2 how far. Try 0.35 Hz and 16%: a slow drift."},
 };
 
 /* ---- 10 LFO Destinations ------------------------------------------------------------------------------------- */
 #define LA_LFOD (LA(P_LFO_DEST) | LA(P_LFO_RATE) | LA(P_LFO_DEPTH) | LA(P_CUTOFF) | LA(P_MODE) | LA(P_OSC1_WAVE))
 static const lstep_t CH10[] = {
     {.type = L_TARGET, .allow = LA_LFOD, .n = 3, .t = {X(P_LFO_DEST, LFO_DEST_PITCH), N(P_LFO_RATE, 96), N(P_LFO_DEPTH, 15)},
-     .title = "PITCH: VIBRATO", .text = "LFO to PITCH, KNOB 4 near 5.5 Hz, SEL + KNOB 4 near 12%: vibrato."},
+     .title = "PITCH: VIBRATO", .text = "KNOB 4 (DEST) to PITCH, KNOB 1 near 5.5 Hz, KNOB 2 near 12%: vibrato."},
     {.type = L_TARGET, .allow = LA_LFOD, .n = 3, .t = {X(P_LFO_DEST, LFO_DEST_CUTOFF), N(P_CUTOFF, 68), N(P_LFO_DEPTH, 64)},
-     .title = "CUTOFF: AUTO-WAH", .text = "LFO to CUTOFF, KNOB 1 near 810 Hz, depth 50%: the filter wahs by itself."},
+     .title = "CUTOFF: AUTO-WAH", .text = "KNOB 4 to CUTOFF, depth 50%; then HOME, KNOB 1 near 810 Hz: the filter wahs by itself."},
     {.type = L_TARGET, .allow = LA_LFOD, .n = 4,
      .t = {X(P_LFO_DEST, LFO_DEST_SHAPE), N(P_OSC1_WAVE, 127), N(P_LFO_RATE, 66), N(P_LFO_DEPTH, 45)},
-     .title = "SHAPE: PULSE WIDTH", .text = "LFO to SHAPE, PRESETS to SQUARE, 1.6 Hz, depth 35%: PWM SOLINA's motion."},
+     .title = "SHAPE: PULSE WIDTH", .text = "KNOB 4 to SHAPE, PRESETS to SQUARE, 1.6 Hz, depth 35%: PWM SOLINA's motion."},
     {.type = L_TARGET, .allow = LA_LFOD, .n = 2, .t = {X(P_MODE, OSC_MODE_SYNC), X(P_LFO_DEST, LFO_DEST_SHAPE)},
-     .title = "SHAPE IN SYNC", .text = "EDIT to SYNC: now SHAPE sweeps the sync, and the tearing moves by itself."},
+     .title = "SHAPE IN SYNC", .text = "EDIT for the Oscillators page, KNOB 1 to SYNC: now SHAPE sweeps the sync by itself."},
     {.type = L_TARGET, .allow = LA_LFOD, .n = 3,
      .t = {X(P_MODE, OSC_MODE_XFM), X(P_LFO_DEST, LFO_DEST_SHAPE), N(P_LFO_DEPTH, 20)}, .title = "SHAPE IN X-FM",
-     .text = "EDIT to X-FM, depth near 16%: SHAPE moves the FM depth, the colour shimmers. GLASS CHOIR."},
+     .text = "OSC MODE to X-FM, LFO depth near 16%: SHAPE moves the FM depth, it shimmers. GLASS CHOIR."},
 };
 
 /* ---- 11 Playing Styles --------------------------------------------------------------------------------------- */
@@ -237,11 +235,11 @@ static const lstep_t CH11[] = {
     {.type = L_DO, .event = EV_VOICES_FULL, .allow = LA_PLAY, .title = "SIX VOICES",
      .text = "Hold six keys, then a seventh: it takes the voice let go longest ago, or the oldest."},
     {.type = L_TARGET, .allow = LA_PLAY, .n = 1, .t = {X(P_MONO, 1)}, .title = "MONO",
-     .text = "SEL + EDIT to MONO. Hold a key, play another, let it go: the held note comes back."},
+     .text = "KNOB 1 (VOICE) to MONO. Hold a key, play another, let it go: the held note comes back."},
     {.type = L_TARGET, .flags = LF_SEQ, .allow = LA_PLAY, .n = 2, .t = {N(P_GLIDE, 80), X(P_MONO, 0)}, .title = "GLIDE",
-     .text = "Hold SEL, turn KNOB 2 to about 125 ms: notes slide. Then SEL + EDIT to POLY: it glides there too."},
+     .text = "KNOB 2 (GLIDE) to about 125 ms: notes slide. Then KNOB 1 to POLY: it glides there too."},
     {.type = L_DO, .event = EV_RETRIGGER, .allow = LA_PLAY, .title = "RETRIGGER",
-     .text = "SEL + ENV turns Retrigger on or off. Off: overlapping mono notes keep one envelope going."},
+     .text = "KNOB 3 turns Retrigger on or off. Off: overlapping mono notes keep one envelope going."},
     {.type = L_DO, .event = EV_TRANSPOSE, .allow = LA_PLAY, .title = "OCTAVE AND TRANSPOSE",
      .text = "OCT+ moves the keys an octave; SEL + OCT+ a semitone. Try a transpose."},
 };
@@ -250,13 +248,13 @@ static const lstep_t CH11[] = {
 #define LA_DLY (LA(P_DLY_TIME) | LA(P_DLY_MIX))
 static const lstep_t CH12[] = {
     {.type = L_FOCUS, .focus = 3 /* F_FX */, .allow = LA_DLY, .title = "OPEN FX FOCUS",
-     .text = "Hold SEL and press FX: KNOB 1-4 are now delay and reverb."},
+     .text = "Press FX for the Effects page: KNOB 1-4 are delay and reverb."},
     {.type = L_TARGET, .allow = LA_DLY, .n = 2, .t = {N(P_DLY_TIME, 29), N(P_DLY_MIX, 64)}, .title = "SLAPBACK",
      .text = "KNOB 1 near 110 ms, KNOB 2 near 30%: one quick echo."},
     {.type = L_TARGET, .allow = LA_DLY, .n = 2, .t = {N(P_DLY_TIME, 72), N(P_DLY_MIX, 72)}, .title = "RHYTHMIC CASCADE",
      .text = "KNOB 1 near 215 ms, KNOB 2 near 34%: repeats bounce left and right, darker each time."},
     {.type = L_COMPARE, .allow = LA_DLY, .title = "DRY AND WET",
-     .text = "Press FX: the dry pluck (A). Again: with the echo (B)."},
+     .text = "Hold SEL and press FX: the dry pluck (A). Again: with the echo (B)."},
 };
 
 /* ---- 13 Chorus & Reverb -------------------------------------------------------------------------------------- */
@@ -267,7 +265,7 @@ static const lstep_t CH13[] = {
     {.type = L_TARGET, .allow = LA_SPACE, .n = 2, .t = {N(P_REV_SIZE, 94), N(P_REV_MIX, 96)}, .title = "WARM HALL",
      .text = "KNOB 3 near 74%, KNOB 4 near 45%: WARM PAD's hall. Hold a chord."},
     {.type = L_TARGET, .allow = LA_SPACE, .n = 1, .t = {X(P_CHORUS, CHORUS_I)}, .title = "CHORUS I",
-     .text = "Hold SEL and turn KNOB 1 to I: slow and subtle, WARM PAD's."},
+     .text = "Hold SEL and turn KNOB 1 (CHORUS) to I: slow and subtle, WARM PAD's."},
     {.type = L_TARGET, .flags = LF_SEQ, .allow = LA_SPACE, .n = 2, .t = {X(P_CHORUS, CHORUS_II), X(P_CHORUS, CHORUS_OFF)},
      .title = "CHORUS II", .text = "SEL + KNOB 1 to II: faster and deeper, PWM SOLINA's. Then OFF to hear what it added."},
     {.type = L_OBSERVE, .allow = LA_SPACE, .title = "YOUR SIGNATURE PATCH",
@@ -292,17 +290,17 @@ static const lstep_t CH14[] = {
 #define NSTEPS(a) ((uint8_t)(sizeof(a) / sizeof(a)[0]))
 static const lchap_t CHAPTERS[] = {
     {"GETTING AROUND", 8, 0, 0, {{0, 0}}, NSTEPS(CH0), CH0},
-    {"THE RAW WAVE", 0, 0, 4, {{P_OSC1_WAVE, 0}, {P_MIX, 0}, {P_CUTOFF, 127}, {P_REV_MIX, 0}}, NSTEPS(CH1), CH1},
-    {"THE SECOND OSCILLATOR", 0, OPEN(4), 0, {{0, 0}}, NSTEPS(CH2), CH2},
-    {"TUNING TWO OSCILLATORS", 0, 0, 1, {{P_MIX, 64}}, NSTEPS(CH3), CH3},
-    {"OSCILLATOR MODES", 0, OPEN(4), 1, {{P_MIX, 64}}, NSTEPS(CH4), CH4},
+    {"THE RAW WAVE", 0, OPEN(5), 4, {{P_OSC1_WAVE, 0}, {P_MIX, 0}, {P_CUTOFF, 127}, {P_REV_MIX, 0}}, NSTEPS(CH1), CH1},
+    {"THE SECOND OSCILLATOR", 0, OPEN(5), 0, {{0, 0}}, NSTEPS(CH2), CH2},
+    {"TUNING TWO OSCILLATORS", 0, OPEN(5), 1, {{P_MIX, 64}}, NSTEPS(CH3), CH3},
+    {"OSCILLATOR MODES", 0, OPEN(5), 1, {{P_MIX, 64}}, NSTEPS(CH4), CH4},
     {"THE FILTER", 0, 0, 1, {{P_MIX, 64}}, NSTEPS(CH5), CH5},
-    {"FILTER CHARACTER", 0, OPEN(4), 3, {{P_MIX, 64}, {P_CUTOFF, 64}, {P_RES, 40}}, NSTEPS(CH6), CH6},
+    {"FILTER CHARACTER", 0, 0, 3, {{P_MIX, 64}, {P_CUTOFF, 64}, {P_RES, 40}}, NSTEPS(CH6), CH6},
     {"THE AMP ENVELOPE", 0, OPEN(1), 2, {{P_MIX, 64}, {P_CUTOFF, 85}}, NSTEPS(CH7), CH7},
     {"THE FILTER ENVELOPE", 0, OPEN(1), 4, {{P_MIX, 64}, {P_CUTOFF, 52}, {P_RES, 32}, {P_FTYPE, 0}}, NSTEPS(CH8), CH8},
-    {"LFO WAVES", 0, 0, 5, {{P_LFO_DEST, LFO_DEST_CUTOFF}, {P_CUTOFF, 68}, {P_RES, 60}, {P_LFO_DEPTH, 64}, {P_LFO_RATE, 76}},
+    {"LFO WAVES", 0, OPEN(6), 5, {{P_LFO_DEST, LFO_DEST_CUTOFF}, {P_CUTOFF, 68}, {P_RES, 60}, {P_LFO_DEPTH, 64}, {P_LFO_RATE, 76}},
      NSTEPS(CH9), CH9},
-    {"LFO DESTINATIONS", 8, 0, 5, {{P_LFO_DEPTH, 0}, {P_LFO_WAVE, LFO_SINE}, {P_DLY_MIX, 0}, {P_REV_MIX, 0}, {P_CHORUS, 0}},
+    {"LFO DESTINATIONS", 8, OPEN(6), 5, {{P_LFO_DEPTH, 0}, {P_LFO_WAVE, LFO_SINE}, {P_DLY_MIX, 0}, {P_REV_MIX, 0}, {P_CHORUS, 0}},
      NSTEPS(CH10), CH10},
     {"PLAYING STYLES", 6, OPEN(4), 2, {{P_MONO, 0}, {P_GLIDE, 0}}, NSTEPS(CH11), CH11},
     {"DELAY", 14, 0, 2, {{P_DLY_MIX, 0}, {P_REV_MIX, 0}}, NSTEPS(CH12), CH12},

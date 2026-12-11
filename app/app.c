@@ -1,5 +1,5 @@
 /* Subtract 101: the app. Controls per docs/design/master-design.md section 3: direct knobs plus the SEL layer, three
- * Focus views (ENV, FX, Detail), A/B compare, the save flow, note latch. Part of fm1-base's unity build
+ * pages (Filter, Oscillators, Envelopes, LFO, Effects, Voice), A/B compare, the save flow, note latch. Part of fm1-base's unity build
  * (device/unity.c, host/plat_host.c), after the platform: gfx.c and announce.c are in scope.
  * GLO settings (SEL + GLO), the Learning Hub (SEL + HOME). Not in this build yet: the Ear Trainer, ghost curves,
  * the spectrum, earcons, Zoom, View B. */
@@ -63,7 +63,7 @@ typedef struct {
     int8_t tune;                         /* Master Tune, cents -50..+50 (440 Hz +/-) */
     uint8_t dim;                         /* screen: 0 = 100 %, 1 = 75 %, 2 = 50 %, 3 = 25 % */
     uint8_t glow;                        /* unlit buttons: 0 = low, 1 = high, 2 = off */
-    uint8_t focus_exit;                  /* 1: a Focus closes after 8 s with no turn or press */
+    uint8_t focus_exit;                  /* 1: a page goes back to Home after 8 s with no turn or press */
     uint8_t rsv[1];
     /* v2: the Learning Hub's progress, a word a chapter: bit n = step n done, bit 15 = the chapter done */
     uint16_t progress[16];
@@ -154,8 +154,21 @@ void app_init(void)
 }
 
 /* --------------------------------------------------------------------- UI --- */
-enum { F_NONE, F_ENV_AMP, F_ENV_FLT, F_FX, F_DETAIL };
-enum { MACRO_AR = 100, MACRO_DS = 101, NONE = -1 };
+/* The pages (Master Design v2.4): Home is the filter; each labelled button opens its page, where KNOB 1-4 all belong
+ * to that part of the synth; the button again goes to its second page (ENV: Amp, then Filter) or back Home. */
+enum { F_NONE, F_ENV_AMP, F_ENV_FLT, F_FX, F_VOICE, F_OSC, F_LFO, F_N };
+enum { RETRIG = 102, NONE = -1 };        /* (RETRIG: the Voice page's retrigger, a setting, not the patch's) */
+static const char *const PAGE_NAME[F_N] = {"FILTER", "AMP ENVELOPE", "FILTER ENVELOPE", "EFFECTS", "VOICE",
+                                           "OSCILLATORS", "LFO"};
+static const int16_t PAGE_K[F_N][2][4] = {        /* [page][SEL][knob] */
+    {{P_CUTOFF, P_RES, P_ENV_AMT, P_FTYPE}, {P_KEYTRACK, P_DRIVE, NONE, NONE}},
+    {{P_AMP_A, P_AMP_D, P_AMP_S, P_AMP_R}, {NONE, NONE, NONE, NONE}},
+    {{P_FLT_A, P_FLT_D, P_FLT_S, P_FLT_R}, {NONE, NONE, NONE, NONE}},
+    {{P_DLY_TIME, P_DLY_MIX, P_REV_SIZE, P_REV_MIX}, {P_CHORUS, NONE, NONE, NONE}},
+    {{P_MONO, P_GLIDE, RETRIG, P_GAIN}, {NONE, NONE, NONE, NONE}},
+    {{P_MODE, P_MOD_DEPTH, P_OSC2_WAVE, P_MIX}, {NONE, P_SUB_OCT, NONE, NONE}},
+    {{P_LFO_RATE, P_LFO_DEPTH, P_LFO_WAVE, P_LFO_DEST}, {NONE, NONE, NONE, NONE}},
+};
 
 static struct {
     char msg[2][28];
@@ -175,7 +188,7 @@ static struct {
     uint32_t glo_down;
     uint8_t glo, glo_item;               /* the GLO settings page (SEL + GLO), and the setting picked */
     settings_t glo_was;                  /* the settings as the page opened: saved on leaving only if changed */
-    uint32_t last_input;                 /* the last turn or press (Focus auto-exit) */
+    uint32_t last_input;                 /* the last turn or press (page auto-exit) */
     uint8_t redraw;
 } ui;
 
@@ -239,69 +252,13 @@ static void load_slot(uint32_t slot)
 /* ------------------------------------------------------- knobs to params --- */
 static int32_t knob_param(uint32_t enc, int sh)
 {
-    switch (ui.focus) {
-    case F_ENV_AMP:
-    case F_ENV_FLT:
-        if (enc >= EN_K1 && enc <= EN_K4 && !sh)
-            return (int32_t)((ui.focus == F_ENV_AMP ? P_AMP_A : P_FLT_A) + (enc - EN_K1));
-        if (enc >= EN_K1)
-            return NONE;
-        break;
-    case F_FX:
-        if (enc >= EN_K1 && !sh)
-            return (int32_t)(P_DLY_TIME + (enc - EN_K1));
-        if (enc == EN_K1)
-            return P_CHORUS;
-        if (enc >= EN_K1)
-            return NONE;
-        break;
-    case F_DETAIL:
-        if (enc >= EN_K1 && !sh) {
-            static const int32_t D[4] = {P_OSC2_WAVE, P_MOD_DEPTH, P_KEYTRACK, P_DRIVE};
-            return D[enc - EN_K1];
-        }
-        if (enc == EN_K1)
-            return P_SUB_OCT;
-        if (enc == EN_K2)
-            return P_GLIDE;
-        if (enc == EN_K4)
-            return P_GAIN;                   /* the patch's level, against the others */
-        if (enc >= EN_K1)
-            return NONE;
-        break;
-    default:
-        break;
-    }
-    switch (enc) {
-    case EN_PRESET: return sh ? P_MIX : P_OSC1_WAVE;
-    case EN_ALGO: return sh ? P_SEMI : P_DETUNE;
-    case EN_K1: return sh ? P_FTYPE : P_CUTOFF;
-    case EN_K2: return sh ? P_ENV_AMT : P_RES;
-    case EN_K3: return sh ? MACRO_DS : MACRO_AR;
-    case EN_K4: return sh ? P_LFO_DEPTH : P_LFO_RATE;
-    default: return NONE;
-    }
-}
-
-static uint8_t env_byte(float ms)        /* the envelope curve's inverse: the byte for a time */
-{
-    float x = (ms - 1.0f) * (1.0f / 5999.0f);
-    int32_t v;
-    if (x <= 0.0f)
-        return 0;
-    v = (int32_t)(127.0f * fm_powf(x, 1.0f / 3.0f) + 0.5f);
-    return (uint8_t)clamp(v, 0, 127);
-}
-
-static int32_t ds_pos(const Patch_t *p)  /* where the D/S macro sits for this patch */
-{
-    float ms;
-    if (p->amp_sustain)
-        return 64 + ((int32_t)p->amp_sustain * 63 + 63) / 127;
-    ms = sub_env_ms((float)p->amp_decay);
-    if (ms <= 30.0f)
-        return 0;
-    return clamp((int32_t)(63.0f * fm_log2f(ms * (1.0f / 30.0f)) / fm_log2f(2000.0f / 30.0f) + 0.5f), 0, 63);
+    if (enc >= EN_K1 && enc <= EN_K4)
+        return PAGE_K[ui.focus % F_N][sh ? 1 : 0][enc - EN_K1];
+    if (enc == EN_PRESET)                /* PRESETS and ALGORITHM: the same on every page */
+        return sh ? P_MIX : P_OSC1_WAVE;
+    if (enc == EN_ALGO)
+        return sh ? P_SEMI : P_DETUNE;
+    return NONE;
 }
 
 static void set_both(uint32_t id, int32_t v)   /* the edit and the engine's copy, a byte at a time */
@@ -310,46 +267,6 @@ static void set_both(uint32_t id, int32_t v)   /* the edit and the engine's copy
     sub_param_set(sub_edit_patch(&eng), id, v);
 }
 
-static void macro(int32_t which, int32_t e)
-{
-    char a[16], b[16], t[28];
-    if (which == MACRO_AR) {             /* Attack = m, Release = m + 9: the tail rings ~1.5x the swell */
-        int32_t m = clamp((int32_t)cur.amp_attack + e, 0, 127), r = clamp(m + 9, 0, 127);
-        set_both(P_AMP_A, m);
-        set_both(P_FLT_A, m);
-        set_both(P_AMP_R, r);
-        set_both(P_FLT_R, r);
-        sub_param_text(P_AMP_A, m, a, sizeof a);
-        sub_param_text(P_AMP_R, r, b, sizeof b);
-        t[0] = 0;
-        text_cat(t, "A ");
-        text_cat(t, a);
-        text_cat(t, " R ");
-        text_cat(t, b);
-        app_say("ENV A/R", t);
-    } else {                             /* 0-63: pluck length (S 0, D 30 ms .. 2 s); 64-127: sustain up (D 400 ms) */
-        int32_t m = clamp(ds_pos(&cur) + e, 0, 127), d, s;
-        if (m < 64) {
-            d = env_byte(30.0f * fm_powf(2000.0f / 30.0f, (float)m * (1.0f / 63.0f)));
-            s = 0;
-        } else {
-            d = env_byte(400.0f);
-            s = clamp(((m - 64) * 127 + 31) / 63, 0, 127);
-        }
-        set_both(P_AMP_D, d);
-        set_both(P_FLT_D, d);
-        set_both(P_AMP_S, s);
-        set_both(P_FLT_S, s);
-        sub_param_text(P_AMP_D, d, a, sizeof a);
-        sub_param_text(P_AMP_S, s, b, sizeof b);
-        t[0] = 0;
-        text_cat(t, "D ");
-        text_cat(t, a);
-        text_cat(t, " S ");
-        text_cat(t, b);
-        app_say("ENV D/S", t);
-    }
-}
 
 static void leave_compare(void)           /* any edit while hearing A goes back to B first */
 {
@@ -375,7 +292,7 @@ enum { G_MIDI_CH, G_LOCAL, G_TUNE, G_GLOW, G_FOCUS_EXIT, G_N };
 /* (no Brightness: the FM-1 dims its backlight by switching PA2, which also enables the key and knob matrix, so a
  * dimmed screen made the knobs miss steps on a unit, 2026-12-11; fm1-base's plat_backlight. Until that is solved there,
  * the screen stays full; set.dim is kept, unused) */
-static const char *const G_NAME[G_N] = {"MIDI CHANNEL", "LOCAL CONTROL", "MASTER TUNE", "BUTTON GLOW", "FOCUS AUTO-EXIT"};
+static const char *const G_NAME[G_N] = {"MIDI CHANNEL", "LOCAL CONTROL", "MASTER TUNE", "BUTTON GLOW", "PAGE AUTO-EXIT"};
 
 static void int_text(char *t, int32_t v, int plus)   /* appended */
 {
@@ -481,7 +398,7 @@ static void glo_change(int32_t e)                 /* KNOB 1 on the page */
 /* -------------------------------------------------------- Learning Hub --- */
 /* SEL + HOME opens the Hub (docs/design/curriculum-design.md): SELECT picks a chapter, OCT+ starts it, HOME leaves.
  * In a lesson: OCT+ next (or skip), OCT- back, PLAY/STOP the step's reference sound, SEL + PLAY/STOP the step again,
- * FX compares with the step's start, HOME closes a Focus or SEL first and otherwise goes back to the Hub. Knobs the
+ * SEL + FX compares with the chapter's start, HOME closes a page or SEL first and otherwise goes back to the Hub. Knobs the
  * step doesn't use are locked. Progress is saved when you leave the Hub, never during a step (a flash write is an
  * audible gap). The patch you had before is back when you leave. */
 enum { HUB_OFF, HUB_MENU, HUB_LESSON, HUB_TRAIN };
@@ -513,10 +430,6 @@ static const lstep_t *les_step(void) { return &CHAPTERS[les.ch].s[les.step]; }
 static int les_allowed(int32_t id)       /* may the step change this (a P_* or a macro)? */
 {
     uint64_t a = les_step()->allow;
-    if (id == MACRO_AR)
-        return (a & LA_AR) != 0;
-    if (id == MACRO_DS)
-        return (a & LA_DS) != 0;
     return id >= 0 && id < 40 && (a >> id & 1u);
 }
 
@@ -1166,61 +1079,42 @@ static float gh_value(uint32_t kind, const Patch_t *p, float x, float scale)   /
     }
 }
 
-static void gh_plot(uint32_t kind, const Patch_t *p, float scale, uint16_t col, int dotted)
+static void gh_plot(uint32_t kind, const Patch_t *p, float scale, uint16_t col, int dotted, int32_t y0, int32_t h)
 {
     int bip = kind == GH_WAVE || kind == GH_LFO;     /* around the middle, or up from the floor */
-    int32_t x, prev = -1;
+    int32_t x, prev = -1, mid = y0 + h / 2, amp = h / 2 - 2, floor = y0 + h - 2;
     for (x = 0; x < 232; x++) {
         float v = gh_value(kind, p, (float)x / 231.0f, scale);
-        int32_t y = bip ? 20 - (int32_t)(fm_clampf(v, -1.0f, 1.0f) * 17.0f) : 38 - (int32_t)(fm_clampf(v, 0.0f, 1.0f) * 35.0f);
+        int32_t y = bip ? mid - (int32_t)(fm_clampf(v, -1.0f, 1.0f) * (float)amp)
+                        : floor - (int32_t)(fm_clampf(v, 0.0f, 1.0f) * (float)(h - 4));
         if (prev >= 0 && (!dotted || (x & 3) < 2))
             cv_line(3 + x, prev, 4 + x, y, col);
         prev = y;
     }
 }
 
-static void gh_pair(uint32_t kind, const Patch_t *gp);
-
-static int les_draw_ghost(void)                       /* the footer's curve: 1 if drawn */
+static void draw_curve(uint32_t kind, const Patch_t *g, int32_t y0, int32_t h)   /* g: the ghost, or 0 */
 {
-    const lstep_t *st;
-    Patch_t g;
-    uint32_t kind, i;
     float scale = 1.0f;
-    if (les.mode != HUB_LESSON)
-        return 0;
-    st = les_step();
-    if (st->type != L_TARGET || !st->n)
-        return 0;
-    kind = ghost_kind(st->t[(st->flags & LF_SEQ) ? les.stage : 0].p);
-    if (kind == GH_NONE)
-        return 0;
-    g = cur;                                         /* the ghost: your sound with the step's targets reached */
-    for (i = 0; i < st->n; i++)
-        if (!(st->flags & LF_SEQ) || i == les.stage)
-            sub_param_set(&g, st->t[i].p, st->t[i].v);
-    (void)scale;
-    gh_pair(kind, &g);
-    return 1;
-}
-
-static void gh_pair(uint32_t kind, const Patch_t *gp)   /* the ghost (gp, dotted cyan) and your sound (white) */
-{
-    Patch_t g = *gp;
-    float scale = 1.0f;
-    if (kind == GH_AMP || kind == GH_FLT)            /* one time scale for both, the longer one */
-        scale = fm_maxf(gh_env_ms(&g, kind == GH_FLT, 0.0f), gh_env_ms(&cur, kind == GH_FLT, 0.0f)) * 1.33f;
-    if (kind == GH_LEVEL) {                          /* the level: two bars, the target's dotted */
-        int32_t wg = 4 + (int32_t)g.master_gain * 228 / 127, wc = 4 + (int32_t)cur.master_gain * 228 / 127, x;
-        for (x = 4; x < wg; x += 4)
-            cv_rect(x, 8, 2, 10, C_GHOST);
-        cv_rect(4, 24, wc - 4, 10, C_WHITE);
+    if (kind == GH_AMP || kind == GH_FLT) {          /* one time scale for both, the longer one */
+        scale = gh_env_ms(&cur, kind == GH_FLT, 0.0f);
+        if (g)
+            scale = fm_maxf(scale, gh_env_ms(g, kind == GH_FLT, 0.0f));
+        scale *= 1.33f;
+    }
+    if (kind == GH_LEVEL) {                          /* the level: bars, the target's dotted */
+        int32_t wc = 4 + (int32_t)cur.master_gain * 228 / 127, x;
+        if (g)
+            for (x = 4; x < 4 + (int32_t)g->master_gain * 228 / 127; x += 4)
+                cv_rect(x, y0 + h / 2 - 12, 2, 10, C_GHOST);
+        cv_rect(4, y0 + h / 2 + 2, wc - 4, 10, C_WHITE);
         return;
     }
     if (kind == GH_WAVE || kind == GH_LFO)
-        cv_line(3, 20, 235, 20, C_LINE);
-    gh_plot(kind, &g, scale, C_GHOST, 1);
-    gh_plot(kind, &cur, scale, C_WHITE, 0);
+        cv_line(3, y0 + h / 2, 235, y0 + h / 2, C_LINE);
+    if (g)
+        gh_plot(kind, g, scale, C_GHOST, 1, y0, h);
+    gh_plot(kind, &cur, scale, g ? C_WHITE : C_HI, 0, y0, h);
 }
 
 static void wrap_draw(int32_t x, int32_t y, int32_t w, const felucca_font_t *f, int32_t lh, uint32_t maxl,
@@ -1258,6 +1152,7 @@ static void tr_deal(void)                /* a new round in the current tier */
     Patch_t s, g;
     uint32_t k, tries = 0;
     les_ref_stop();
+    ui.focus = F_NONE;                   /* every round starts on the Filter page */
     sub_patch_factory(0, &s);
     do {
         g = s;
@@ -1350,6 +1245,8 @@ static void tr_say_target(void)          /* the target, spoken: the patch's name
         ann_say(t, 0, ANN_NOW);
 }
 
+static int32_t param_page(int32_t id, int *sel);
+static void tr_show_page(void);
 static void tr_check(void)
 {
     char t[24];
@@ -1366,6 +1263,7 @@ static void tr_check(void)
         app_say(t, "A STAR. OCT+: ANOTHER");
     } else if (les.attempt >= 3u) {
         les.reveal = 1;
+        tr_show_page();
         app_say(t, "HERE IS THE TARGET");
         tr_say_target();
     } else {
@@ -1432,78 +1330,6 @@ static int tr_press(uint32_t b, int sh)
     }
 }
 
-static void tr_draw(void)
-{
-    char t[48], a[20], b[20];
-    uint32_t p, row = 0;
-    cv_text(6, 0, &FONT_T, TIER_NAME[les.tier], C_HI);
-    cv_text(6, 12, &FONT_B, les.pass ? "A STAR" : les.reveal ? "THE TARGET" : "LISTEN, THEN REBUILD IT", les.pass ? C_HI : C_WHITE);
-    t[0] = 0;
-    text_cat(t, "TRY ");
-    int_text(t, clamp((int32_t)les.attempt + (les.reveal ? 0 : 1), 1, 3), 0);
-    text_cat(t, " OF 3");
-    if (les.attempt) {
-        text_cat(t, "   LAST SCORE ");
-        int_text(t, les.score, 0);
-        text_cat(t, " %");
-    }
-    cv_text(6, 34, &FONT_XS, t, C_GRAY);
-    t[0] = 0;
-    int_text(t, (int32_t)tr_stars(les.tier), 0);
-    text_cat(t, tr_stars(les.tier) == 1u ? " STAR" : " STARS");
-    cv_text(232 - text_w(&FONT_XS, t), 34, &FONT_XS, t, C_HI);
-    if (!les.reveal) {
-        static const char *const HINT[NTIERS] = {
-            "One thing differs from Init: the wave, the filter, the envelope or the LFO. Find it, by ear.",
-            "Two or three things differ, from one part of the synth. Listen for which part, then how far.",
-            "A whole factory patch, effects and all, from Init. Start with the wave and the filter."};
-        wrap_draw(6, 54, 228, &FONT_XS, 15, 4, HINT[les.tier], C_GRAY);
-        return;
-    }
-    if (les.tier == 2u) {                /* a whole patch: its name */
-        t[0] = 0;
-        text_cat(t, "IT WAS F");
-        int_text(t, les.tr_ref + 1, 0);
-        text_cat(t, " ");
-        text_cat(t, les.tgt.name);
-        cv_text(6, 56, &FONT_XS, t, C_GHOST);
-        return;
-    }
-    for (p = 0; p < P_N && row < 6u; p++) {   /* yours, and the target in the ghost's colour */
-        int32_t y = 56 + (int32_t)row * 12, xx;
-        if (!(les.tr_mask >> p & 1u) || p == P_FMODE || p == P_SLOPE)
-            continue;
-        sub_param_text(p, sub_param_get(&cur, p), a, sizeof a);
-        sub_param_text(p, sub_param_get(&les.tgt, p), b, sizeof b);
-        cv_text(8, y, &FONT_T, sub_param(p)->name, C_GRAY);
-        xx = cv_text(100, y, &FONT_T, a, C_WHITE);
-        t[0] = 0;
-        text_cat(t, "  > ");
-        text_cat(t, b);
-        cv_text(xx, y, &FONT_T, t, C_GHOST);
-        row++;
-    }
-}
-
-static int tr_draw_footer(void)          /* the lock card, or (once revealed) yours over the target */
-{
-    uint32_t p, kind = GH_WAVE;
-    if (les.mode != HUB_TRAIN)
-        return 0;
-    if (!les.reveal) {
-        cv_rect(3, 4, 234, 34, C_LINE);
-        cv_text(120 - text_w(&FONT_XS, "HIDDEN: USE YOUR EARS") / 2, 13, &FONT_XS, "HIDDEN: USE YOUR EARS", C_GRAY);
-        return 1;
-    }
-    for (p = 0; p < P_N; p++)
-        if (les.tr_mask >> p & 1u) {
-            kind = les.tier == 2u ? GH_WAVE : ghost_kind(p);
-            break;
-        }
-    gh_pair(kind, &les.tgt);
-    return 1;
-}
-
 static void wrap_draw(int32_t x, int32_t y, int32_t w, const felucca_font_t *f, int32_t lh, uint32_t maxl,
                       const char *s, uint16_t col)   /* words wrapped to width w */
 {
@@ -1533,6 +1359,240 @@ static void wrap_draw(int32_t x, int32_t y, int32_t w, const felucca_font_t *f, 
         line[n] = 0;
         cv_text(x, y + (int32_t)lines * lh, f, line, col);
     }
+}
+
+/* -------------------------------------------------------------- the page --- */
+/* One view for Free Synth, lessons and the Ear Trainer: the page's name, PRESETS and ALGORITHM, the page's curve,
+ * and the four knob cells. In a lesson (or a trainer round once shown), a target has a cyan border and value. */
+static uint32_t page_curve(void)
+{
+    static const uint8_t K[F_N] = {GH_FILTER, GH_AMP, GH_FLT, GH_TAIL, GH_GLIDE, GH_WAVE, GH_LFO};
+    return K[ui.focus % F_N];
+}
+
+static int target_of(int32_t id, int32_t *v)    /* the step's (or the round's, once shown) target for id */
+{
+    uint32_t i;
+    if (id < 0 || id >= (int32_t)P_N)
+        return 0;
+    if (les.mode == HUB_LESSON) {
+        const lstep_t *st = les_step();
+        if (st->type != L_TARGET)
+            return 0;
+        for (i = 0; i < st->n; i++)
+            if ((!(st->flags & LF_SEQ) || i == les.stage) && st->t[i].p == (uint32_t)id) {
+                *v = st->t[i].v;
+                return st->t[i].kind == T_MAX ? 2 : st->t[i].kind == T_MIN ? 3 : 1;
+            }
+        return 0;
+    }
+    if (les.mode == HUB_TRAIN && les.reveal && (les.tr_mask >> id & 1u)) {
+        *v = sub_param_get(&les.tgt, (uint32_t)id);
+        return 1;
+    }
+    return 0;
+}
+
+static int ghost_patch(Patch_t *g)       /* the target as a patch: yours with the targets reached */
+{
+    uint32_t i;
+    if (les.mode == HUB_TRAIN) {
+        if (!les.reveal)
+            return 0;
+        *g = les.tgt;
+        return 1;
+    }
+    if (les.mode != HUB_LESSON || les_step()->type != L_TARGET)
+        return 0;
+    *g = cur;
+    for (i = 0; i < les_step()->n; i++)
+        if (!(les_step()->flags & LF_SEQ) || i == les.stage)
+            sub_param_set(g, les_step()->t[i].p, les_step()->t[i].v);
+    return 1;
+}
+
+static void cell(int32_t x, int32_t y, int32_t w, int32_t h, int32_t id, int lit)
+{
+    char t[24], g[24];
+    const char *label;
+    int32_t v = 0, lo = 0, hi = 1, tv;
+    int tk;
+    const felucca_font_t *f = &FONT_XS;
+    if (id == NONE) {
+        cv_rect(x, y, w, h, C_LINE);
+        return;
+    }
+    if (id == RETRIG) {
+        label = "RETRIGGER";
+        v = set.retrigger;
+        t[0] = 0;
+        text_cat(t, v ? "ON" : "OFF");
+    } else {
+        const sub_param_t *d = sub_param((uint32_t)id);
+        label = d->name;
+        v = sub_param_get(&cur, (uint32_t)id);
+        lo = d->min;
+        hi = d->max;
+        sub_param_text((uint32_t)id, v, t, sizeof t);
+    }
+    tk = target_of(id, &tv);
+    cv_rect(x, y, w, h, lit ? C_DIM : C_LINE);
+    if (tk) {                            /* a target here: a cyan frame */
+        cv_rect(x, y, w, 1, C_GHOST);
+        cv_rect(x, y + h - 1, w, 1, C_GHOST);
+        cv_rect(x, y, 1, h, C_GHOST);
+        cv_rect(x + w - 1, y, 1, h, C_GHOST);
+    }
+    cv_text(x + 3, y + 2, &FONT_T, label, lit ? C_WHITE : C_GRAY);
+    if (text_w(f, t) > w - 5)
+        f = &FONT_T;
+    cv_text(x + 3, y + 14, f, t, C_WHITE);
+    if (tk) {
+        g[0] = 0;
+        text_cat(g, tk == 2 ? "MAX " : tk == 3 ? "MIN " : "> ");
+        {
+            char u[20];
+            sub_param_text((uint32_t)id, tv, u, sizeof u);
+            text_cat(g, u);
+        }
+        cv_text(x + 3, y + 29, &FONT_T, g, C_GHOST);
+    }
+    if (hi > lo) {                       /* where the value sits in its range */
+        int32_t bw = (v - lo) * (w - 6) / (hi - lo);
+        cv_rect(x + 3, y + h - 5, w - 6, 2, C_LINE);
+        cv_rect(x + 3, y + h - 5, bw, 2, lit ? C_WHITE : C_HI);
+    }
+}
+
+static void enc_line(int32_t x, int32_t y, uint32_t enc, int sh, int lit)   /* PRESETS / ALGORITHM, one line */
+{
+    char t[24], u[20];
+    int32_t id = knob_param(enc, sh), tv, xx;
+    const sub_param_t *d = sub_param((uint32_t)id);
+    int tgt = target_of(id, &tv);
+    sub_param_text((uint32_t)id, sub_param_get(&cur, (uint32_t)id), t, sizeof t);
+    u[0] = 0;
+    if (tgt) {
+        char w[20];
+        sub_param_text((uint32_t)id, tv, w, sizeof w);
+        text_cat(u, " > ");
+        text_cat(u, w);
+    }
+    xx = x;     /* the name goes when value and target need the room (114 px a column) */
+    if (!tgt || text_w(&FONT_T, d->name) + 5 + text_w(&FONT_T, t) + text_w(&FONT_T, u) <= 114)
+        xx = cv_text(x, y, &FONT_T, d->name, lit ? C_WHITE : C_GRAY) + 5;
+    xx = cv_text(xx, y, &FONT_T, t, C_WHITE);
+    if (tgt)
+        cv_text(xx, y, &FONT_T, u, C_GHOST);
+}
+
+static void page_view(uint32_t now, int sh)
+{
+    Patch_t g;
+    uint32_t i, kind = page_curve();
+    int ghost = ghost_patch(&g);
+    char t[40];
+    /* the top line: the page (in a lesson, the step) */
+    if (les.mode == HUB_LESSON) {
+        t[0] = 0;
+        int_text(t, les.step + 1, 0);
+        text_cat(t, "/");
+        int_text(t, CHAPTERS[les.ch].ns, 0);
+        text_cat(t, "  ");
+        text_cat(t, les_step()->title);
+        cv_text(6, 0, &FONT_T, t, les.done_at ? C_HI : C_WHITE);
+    } else if (les.mode == HUB_TRAIN) {
+        cv_text(6, 0, &FONT_T, les.pass ? "A STAR" : les.reveal ? "THE TARGET" : "LISTEN, THEN REBUILD IT", C_WHITE);
+    } else {
+        cv_text(6, 0, &FONT_T, PAGE_NAME[ui.focus % F_N], C_HI);
+    }
+    if (les.mode != HUB_OFF) {
+        const char *pn = PAGE_NAME[ui.focus % F_N];
+        cv_text(234 - text_w(&FONT_T, pn), 0, &FONT_T, pn, C_HI);
+    }
+    enc_line(6, 13, EN_PRESET, sh, ui.touched_enc == EN_PRESET && now - ui.touched_at < 600u);
+    enc_line(124, 13, EN_ALGO, sh, ui.touched_enc == EN_ALGO && now - ui.touched_at < 600u);
+    /* the curve: the trainer's stays hidden until the round ends */
+    if (les.mode == HUB_TRAIN && !les.reveal) {
+        cv_rect(3, 28, 234, 58, C_LINE);
+        cv_text(120 - text_w(&FONT_XS, "HIDDEN: USE YOUR EARS") / 2, 49, &FONT_XS, "HIDDEN: USE YOUR EARS", C_GRAY);
+    } else {
+        if (les.mode == HUB_TRAIN) {     /* (a whole patch: its wave; else the part the round varied) */
+            uint32_t p;
+            for (p = 0; p < P_N; p++)
+                if (les.tr_mask >> p & 1u) {
+                    kind = les.tier == 2u ? GH_WAVE : ghost_kind(p);
+                    break;
+                }
+        }
+        draw_curve(kind, ghost ? &g : 0, 28, 58);
+    }
+    for (i = 0; i < 4u; i++) {
+        int lit = ui.touched_enc == (int32_t)(EN_K1 + i) && now - ui.touched_at < 600u;
+        cell(4 + (int32_t)i * 58, 92, 56, 50, knob_param(EN_K1 + i, sh), lit);
+    }
+}
+
+static void tr_show_page(void)           /* the reveal opens the page of the first thing that differed */
+{
+    uint32_t p;
+    int sl = 0;
+    for (p = 0; p < P_N; p++)
+        if (les.tr_mask >> p & 1u) {
+            int32_t pg = param_page((int32_t)p, &sl);
+            if (pg >= 0 && les.tier < 2u)
+                ui.focus = (uint8_t)pg;
+            return;
+        }
+}
+
+static void tr_footer(void)              /* the trainer's strip: tries, stars, and what to listen for */
+{
+    char t[48];
+    static const char *const HINT[NTIERS] = {
+        "One thing differs from Init: the wave, the filter, the envelope or the LFO. Find it by ear.",
+        "Two or three things differ, from one part of the synth. Which part, then how far?",
+        "A whole factory patch, effects and all. Start with the wave and the filter."};
+    t[0] = 0;
+    text_cat(t, TIER_NAME[les.tier] + 13);
+    text_cat(t, "  TRY ");
+    int_text(t, clamp((int32_t)les.attempt + (les.reveal ? 0 : 1), 1, 3), 0);
+    text_cat(t, "/3");
+    if (les.attempt) {
+        text_cat(t, "  LAST ");
+        int_text(t, les.score, 0);
+        text_cat(t, " %");
+    }
+    cv_text(6, 0, &FONT_T, t, C_HI);
+    t[0] = 0;
+    int_text(t, (int32_t)tr_stars(les.tier), 0);
+    text_cat(t, " STARS");
+    cv_text(234 - text_w(&FONT_T, t), 0, &FONT_T, t, C_HI);
+    if (les.reveal && les.tier == 2u) {
+        t[0] = 0;
+        text_cat(t, "IT WAS F");
+        int_text(t, les.tr_ref + 1, 0);
+        text_cat(t, " ");
+        text_cat(t, les.tgt.name);
+        cv_text(6, 14, &FONT_XS, t, C_GHOST);
+    } else if (les.reveal) {
+        wrap_draw(6, 13, 228, &FONT_T, 12, 2, "The target is in cyan on each knob, yours in white. OCT+ deals another.", C_GRAY);
+    } else {
+        wrap_draw(6, 13, 228, &FONT_T, 12, 2, HINT[les.tier], C_GRAY);
+    }
+}
+
+static int32_t param_page(int32_t id, int *sel)   /* which page has this parameter (for a target elsewhere) */
+{
+    int32_t f, k, l;
+    for (l = 0; l < 2; l++)
+        for (f = 0; f < F_N; f++)
+            for (k = 0; k < 4; k++)
+                if (PAGE_K[f][l][k] == id) {
+                    *sel = l;
+                    return f;
+                }
+    return -1;
 }
 
 static void les_draw_menu(void)
@@ -1577,60 +1637,6 @@ static void les_draw_menu(void)
     cv_text(8, 131, &FONT_T, "SELECT: CHAPTER   OCT+: START   HOME: LEAVE", C_GRAY);
 }
 
-static void les_draw_step(void)
-{
-    const lchap_t *c = &CHAPTERS[les.ch];
-    const lstep_t *st = les_step();
-    char t[40], a[20], b[20];
-    uint32_t i;
-    t[0] = 0;
-    text_cat(t, "CH ");
-    int_text(t, les.ch, 0);
-    text_cat(t, "  STEP ");
-    int_text(t, les.step + 1, 0);
-    text_cat(t, "/");
-    int_text(t, c->ns, 0);
-    cv_text(6, 0, &FONT_T, t, C_HI);
-    if (st->flags & LF_PHONES)
-        cv_text(232 - text_w(&FONT_T, "HEADPHONES"), 0, &FONT_T, "HEADPHONES", C_AMB);
-    cv_text(6, 12, &FONT_B, st->title, les.done_at ? C_HI : C_WHITE);
-    wrap_draw(6, 32, 228, &FONT_XS, 15, 4, st->text, C_GRAY);
-    if (st->type == L_TARGET) {
-        for (i = 0; i < st->n; i++) {
-            int32_t y = 95 + (int32_t)i * 12;
-            const lt_t *tg = &st->t[i];
-            int ok = les_target_ok(tg), now_stage = !(st->flags & LF_SEQ) || i == les.stage;
-            if ((st->flags & LF_SEQ) && i > les.stage)
-                break;
-            sub_param_text(tg->p, sub_param_get(&cur, tg->p), a, sizeof a);
-            sub_param_text(tg->p, tg->v, b, sizeof b);
-            t[0] = 0;
-            text_cat(t, sub_param(tg->p)->name);
-            cv_text(8, y, &FONT_T, t, now_stage ? C_GRAY : C_DIM);
-            {                            /* yours, then the target in the ghost's colour */
-                int32_t xx = cv_text(100, y, &FONT_T, a, C_WHITE);
-                t[0] = 0;
-                text_cat(t, tg->kind == T_MAX ? "  MAX " : tg->kind == T_MIN ? "  MIN " : "  > ");
-                text_cat(t, b);
-                cv_text(xx, y, &FONT_T, t, C_GHOST);
-            }
-            if (ok)
-                cv_text(226, y, &FONT_T, "OK", C_HI);
-        }
-    } else {
-        static const char *const HINT[6] = {"OCT+: ON", "", "OPEN THE FOCUS", "PRESS FX TO COMPARE", "DO IT",
-                                           "OCT+: CHECK MY SCORE"};
-        const char *h = HINT[st->type];
-        if (st->type == L_CHALLENGE && les.score) {
-            t[0] = 0;
-            text_cat(t, "LAST SCORE ");
-            int_text(t, les.score, 0);
-            text_cat(t, " %  (85 % PASSES)");
-            h = t;
-        }
-        cv_text(8, 100, &FONT_XS, les.done_at ? "DONE" : h, les.done_at ? C_HI : C_AMB);
-    }
-}
 
 static void turn(uint32_t enc, int32_t e)
 {
@@ -1657,15 +1663,18 @@ static void turn(uint32_t enc, int32_t e)
         app_say("NOT IN THIS VIEW", "");
         return;
     }
+    if (id == RETRIG) {                  /* a setting: on or off */
+        set.retrigger = (uint8_t)(e > 0);
+        eng.retrigger = set.retrigger;
+        app_say("RETRIGGER", set.retrigger ? "ON" : "OFF");
+        les_event(EV_RETRIGGER);
+        return;
+    }
     if (les.mode == HUB_LESSON && !les_allowed(id)) {
-        app_say("LOCKED IN THIS STEP", id == MACRO_AR ? "A/R" : id == MACRO_DS ? "D/S" : sub_param((uint32_t)id)->name);
+        app_say("LOCKED IN THIS STEP", sub_param((uint32_t)id)->name);
         return;
     }
     leave_compare();
-    if (id == MACRO_AR || id == MACRO_DS) {
-        macro(id, e);
-        return;
-    }
     {
         const sub_param_t *d = sub_param((uint32_t)id);
         v = sub_param_get(&cur, (uint32_t)id);
@@ -1676,6 +1685,8 @@ static void turn(uint32_t enc, int32_t e)
                 if (v >= ST[i])
                     k = i;
             v = ST[clamp(k + (e > 0 ? 1 : -1), 0, 4)];
+        } else if (d->max - d->min <= 8) { /* a switch (wave, mode, type...): one choice a click */
+            v += e > 0 ? 1 : -1;
         } else {
             step = d->max - d->min > 24 && (e > 2 || e < -2) ? 2 : 1;   /* a fast turn moves faster */
             v += e * step;
@@ -1691,7 +1702,7 @@ static void turn(uint32_t enc, int32_t e)
             for (i = 0; t[i] && n < 27u; i++)
                 h[n++] = t[i];
             h[n] = 0;
-            app_say(h, "OSC2 SILENT: SEL+PRESETS");
+            app_say(h, "OSC2 SILENT: RAISE MIX");
         } else {
             app_say(d->name, t);
         }
@@ -1758,9 +1769,8 @@ static void keys_in(uint32_t keys)
 /* ---------------------------------------------------------------- buttons --- */
 static void focus_set(uint8_t f)
 {
-    static const char *const N[5] = {"", "ENV: AMP", "ENV: FILTER", "FX FOCUS", "DETAIL"};
     ui.focus = f;
-    app_say(f ? N[f] : "FOCUS OFF", "");
+    app_say(PAGE_NAME[f % F_N], f ? "PAGE" : "HOME");
 }
 
 static void cycle(uint32_t id, const char *label)
@@ -1859,9 +1869,9 @@ static void press(uint32_t b, uint32_t btn)
         }
         break;
     case B_FX:
-        if (sh) {
+        if (!sh) {
             focus_set(ui.focus == F_FX ? F_NONE : F_FX);
-        } else if (ui.compare) {
+        } else if (ui.compare) {            /* SEL + FX: A/B compare */
             leave_compare();
             app_say("COMPARE", "B: YOUR EDIT");
         } else {
@@ -1875,30 +1885,16 @@ static void press(uint32_t b, uint32_t btn)
         }
         break;
     case B_ENV:
-        if (sh) {
-            set.retrigger = (uint8_t)!set.retrigger;
-            eng.retrigger = set.retrigger;
-            app_say("RETRIGGER", set.retrigger ? "ON" : "OFF");
-            les_event(EV_RETRIGGER);
-        } else {
-            focus_set(ui.focus == F_ENV_AMP ? F_ENV_FLT : ui.focus == F_ENV_FLT ? F_NONE : F_ENV_AMP);
-        }
+        focus_set(ui.focus == F_ENV_AMP ? F_ENV_FLT : ui.focus == F_ENV_FLT ? F_NONE : F_ENV_AMP);
         break;
     case B_LFO:
-        if (sh)
-            cycle(P_LFO_WAVE, "LFO WAVE");
-        else
-            cycle(P_LFO_DEST, "LFO DEST");
+        focus_set(ui.focus == F_LFO ? F_NONE : F_LFO);
         break;
     case B_EDIT:
-        if (sh)
-            cycle(P_MONO, "VOICE");
-        else
-            cycle(P_MODE, "OSC MODE");
+        focus_set(ui.focus == F_OSC ? F_NONE : F_OSC);
         break;
     case B_SEQ:
-        if (!sh)
-            focus_set(ui.focus == F_DETAIL ? F_NONE : F_DETAIL);
+        focus_set(ui.focus == F_VOICE ? F_NONE : F_VOICE);
         break;
     case B_GLO:
         if (sh)
@@ -2026,17 +2022,21 @@ static void input(void)
         ui.redraw = 1;
     ui.keys = keys;
     ui.btn = btn;
-    if (set.focus_exit && ui.focus && plat_ms() - ui.last_input >= 8000u)   /* GLO: Focus auto-exit */
+    if (set.focus_exit && ui.focus && plat_ms() - ui.last_input >= 8000u)   /* GLO: page auto-exit */
         focus_set(F_NONE);
-    {   /* lights: the open Focus's button, SEL latched, latch, SAVE while edited or saving; the buttons in use
+    {   /* lights: the open page's button, SEL latched, latch, SAVE while edited or saving; the buttons in use
          * glow (GLO: low, high or off), REC not (it does nothing) */
         uint32_t lit = btn;
         if (ui.focus == F_ENV_AMP || ui.focus == F_ENV_FLT)
             lit |= 1u << B_ENV;
         if (ui.focus == F_FX)
             lit |= 1u << B_FX;
-        if (ui.focus == F_DETAIL)
+        if (ui.focus == F_VOICE)
             lit |= 1u << B_SEQ;
+        if (ui.focus == F_OSC)
+            lit |= 1u << B_EDIT;
+        if (ui.focus == F_LFO)
+            lit |= 1u << B_LFO;
         if (ui.sel_latched)
             lit |= 1u << B_SEL;
         if (ui.latch)
@@ -2058,50 +2058,12 @@ static void input(void)
 void app_input_only(void) { input(); }
 
 /* ------------------------------------------------------------------- draw --- */
-static void card(int32_t x, int32_t y, int32_t w, int32_t h, int32_t id, int lit)
-{
-    char t[24];
-    const char *label;
-    int32_t v = 0, lo = 0, hi = 127;
-    if (id == NONE) {
-        cv_rect(x, y, w, h, C_LINE);
-        return;
-    }
-    if (id == MACRO_AR) {
-        label = "A/R";
-        v = cur.amp_attack;
-        sub_param_text(P_AMP_A, v, t, sizeof t);
-    } else if (id == MACRO_DS) {
-        label = "D/S";
-        v = ds_pos(&cur);
-        if (cur.amp_sustain)
-            sub_param_text(P_AMP_S, cur.amp_sustain, t, sizeof t);
-        else
-            sub_param_text(P_AMP_D, cur.amp_decay, t, sizeof t);
-    } else {
-        const sub_param_t *d = sub_param((uint32_t)id);
-        label = d->name;
-        v = sub_param_get(&cur, (uint32_t)id);
-        lo = d->min;
-        hi = d->max;
-        sub_param_text((uint32_t)id, v, t, sizeof t);
-    }
-    cv_rect(x, y, w, h, lit ? C_DIM : C_LINE);
-    cv_text(x + 3, y + 2, &FONT_T, label, lit ? C_WHITE : C_GRAY);
-    cv_text(x + 3, y + 18, &FONT_XS, t, lit ? C_WHITE : C_HI);
-    if (hi > lo) {                          /* a bar: where the value sits in its range */
-        int32_t bw = (v - lo) * (w - 6) / (hi - lo);
-        cv_rect(x + 3, y + h - 6, w - 6, 3, C_DIM);
-        cv_rect(x + 3, y + h - 6, bw, 3, lit ? C_WHITE : C_HI);
-    }
-}
 
 static void draw(void)
 {
     char t[40];
     uint32_t i, now = plat_ms();
     int sh = shift();
-    static const char *const FOCUS_N[5] = {"", "ENV AMP", "ENV FILTER", "FX", "DETAIL"};
     /* header: slot and name (or a message), badges */
     cv_begin(240, 32, C_BLACK);
     if (now < ui.msg_until) {
@@ -2131,14 +2093,12 @@ static void draw(void)
     }
     cv_blit(0, 0);
 
-    /* main: save screen, or PRESETS / ALGORITHM and the four knobs for the layer and Focus in force */
+    /* main: save screen, or PRESETS / ALGORITHM and the four knobs for the layer and page in force */
     cv_begin(240, 144, C_BLACK);
     if (les.mode == HUB_MENU) {
         les_draw_menu();
-    } else if (les.mode == HUB_LESSON) {
-        les_draw_step();
-    } else if (les.mode == HUB_TRAIN) {
-        tr_draw();
+    } else if (les.mode == HUB_LESSON || les.mode == HUB_TRAIN) {
+        page_view(now, sh);
     } else if (ui.glo) {
         cv_text(6, 0, &FONT_T, "SETTINGS", C_HI);
         for (i = 0; i < G_N; i++) {
@@ -2160,41 +2120,22 @@ static void draw(void)
         cv_text(8, 96, &FONT_T, "SELECT: SLOT   SAVE: STORE", C_GRAY);
         cv_text(8, 112, &FONT_T, "HOME: CANCEL", C_GRAY);
     } else {
-        int lit_p = ui.touched_enc == EN_PRESET && now - ui.touched_at < 600u;
-        int lit_a = ui.touched_enc == EN_ALGO && now - ui.touched_at < 600u;
-        if (ui.focus)
-            cv_text(6, 0, &FONT_T, FOCUS_N[ui.focus], C_HI);
-        card(4, 14, 114, 40, knob_param(EN_PRESET, sh), lit_p);
-        card(122, 14, 114, 40, knob_param(EN_ALGO, sh), lit_a);
-        for (i = 0; i < 4u; i++) {
-            int lit = ui.touched_enc == (int32_t)(EN_K1 + i) && now - ui.touched_at < 600u;
-            card(4 + (int32_t)i * 58, 62, 56, 46, knob_param(EN_K1 + i, sh), lit);
-        }
-        cv_text(6, 116, &FONT_T, "K1", C_DIM);
-        cv_text(64, 116, &FONT_T, "K2", C_DIM);
-        cv_text(122, 116, &FONT_T, "K3", C_DIM);
-        cv_text(180, 116, &FONT_T, "K4", C_DIM);
-        {
-            static const char *const MODE[OSC_NMODES] = {"MIX", "SYNC", "X-FM", "SUB"};
-            static const char *const LD[LFO_NDESTS] = {"PITCH", "CUTOFF", "SHAPE"};
-            t[0] = 0;
-            text_cat(t, MODE[cur.osc_mode % OSC_NMODES]);
-            text_cat(t, cur.voice_mono ? "  MONO" : "  POLY");
-            text_cat(t, "  LFO>");
-            text_cat(t, LD[cur.lfo_dest % LFO_NDESTS]);
-            cv_text(6, 130, &FONT_T, t, C_AMB);
-        }
+        page_view(now, sh);
     }
     cv_blit(0, 34);
 
     /* footer: a scope of the voices (before FX), and the status line */
     cv_begin(240, 60, C_BLACK);
-    if (!tr_draw_footer() && !les_draw_ghost()) {
+    if (les.mode == HUB_LESSON) {        /* the step's instruction */
+        wrap_draw(6, 0, 228, &FONT_T, 12, 3, les_step()->text, C_GRAY);
+    } else if (les.mode == HUB_TRAIN) {
+        tr_footer();
+    } else {                             /* a slim scope of the voices (before FX) */
         uint32_t w = eng.tap_w, x;
         int32_t prev = 20;
         for (x = 0; x < 236u; x++) {
             float s = eng.tap[(w + SUB_TAP_LEN - 236u + x) % SUB_TAP_LEN];
-            int32_t y = 20 - (int32_t)(fm_clampf(s * 2.5f, -1.0f, 1.0f) * 18.0f);
+            int32_t y = 20 - (int32_t)(fm_clampf(s * 2.5f, -1.0f, 1.0f) * 17.0f);
             cv_line(2 + (int32_t)x, prev, 3 + (int32_t)x, y, C_HI);
             prev = y;
         }
@@ -2228,11 +2169,30 @@ static void draw(void)
         if (les.mode == HUB_TRAIN) {
             t[0] = 0;
             text_cat(t, les.reveal ? "OCT+ ANOTHER" : "OCT+ CHECK  OCT- ANOTHER");
-            text_cat(t, "  PLAY: HEAR  HOME: HUB");
+            text_cat(t, ui.focus ? "  PLAY: HEAR  HOME: FILTER" : "  PLAY: HEAR  HOME: HUB");
         } else if (les.mode == HUB_LESSON) {        /* in a lesson: what the buttons do, instead */
+            const lstep_t *st = les_step();
+            uint32_t j;
             t[0] = 0;
-            text_cat(t, les_step()->type == L_CHALLENGE ? "OCT+ SCORE" : "OCT+ NEXT");
-            text_cat(t, "  OCT- BACK  PLAY: HEAR  HOME: HUB");
+            text_cat(t, st->type == L_CHALLENGE ? "OCT+ SCORE" : "OCT+ NEXT");
+            text_cat(t, ui.focus ? "  OCT- BACK  PLAY: HEAR  HOME: FILTER" : "  OCT- BACK  PLAY: HEAR  HOME: HUB");
+            for (j = 0; st->type == L_TARGET && j < st->n; j++) {   /* a target on another page: say where */
+                int sl = 0, here = 0;
+                int32_t pg = param_page(st->t[j].p, &sl), k;
+                if ((st->flags & LF_SEQ) && j != les.stage)
+                    continue;
+                for (k = 0; k < 4; k++)
+                    here |= knob_param(EN_K1 + (uint32_t)k, sh) == (int32_t)st->t[j].p;
+                here |= knob_param(EN_PRESET, sh) == (int32_t)st->t[j].p || knob_param(EN_ALGO, sh) == (int32_t)st->t[j].p;
+                if (here || pg < 0)
+                    continue;
+                t[0] = 0;
+                text_cat(t, sub_param(st->t[j].p)->name);
+                text_cat(t, sl ? ": SEL ON " : ": ON ");
+                text_cat(t, PAGE_NAME[pg]);
+                text_cat(t, " PAGE");
+                break;
+            }
         }
         cv_text(6, 44, &FONT_T, t, C_GRAY);
     }
@@ -2342,7 +2302,7 @@ int app_expect(const char *what, int *got)
     else if (!strcmp(what, "detune"))
         *got = cur.osc2_detune;
     else if (!strcmp(what, "silent_hint"))
-        *got = !strcmp(ui.msg[1], "OSC2 SILENT: SEL+PRESETS");
+        *got = !strcmp(ui.msg[1], "OSC2 SILENT: RAISE MIX");
     else if (!strcmp(what, "gain"))
         *got = cur.master_gain;
     else if (!strcmp(what, "glo"))

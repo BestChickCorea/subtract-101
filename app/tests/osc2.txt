@@ -1,5 +1,5 @@
-# OSC2 controls: detune (ALGORITHM), interval (SEL + ALGORITHM), level (SEL + PRESETS), wave (Detail KNOB 1);
-# the hint when OSC2 cannot be heard (mix 0, not X-FM); the patch level (Detail, SEL + KNOB 4)
+# OSC2 controls: detune (ALGORITHM), interval (SEL + ALGORITHM), level (SEL + PRESETS), wave (Oscillators page KNOB 3);
+# the hint when OSC2 cannot be heard (mix 0, not X-FM); the patch level (Voice page KNOB 4)
 wait 600
 turn SELECT 8
 wait 30
@@ -18,9 +18,9 @@ turn PRESET -20
 wait 30
 release SEL
 expect mix 44
-tap SEQ
+tap EDIT
 wait 30
-turn K1 1
+turn K3 1
 wait 30
 expect osc2_wave 3
 tap HOME
@@ -34,8 +34,6 @@ expect detune 3
 expect silent_hint 1
 tap SEQ
 wait 30
-press SEL
 turn K4 -10
 wait 30
-release SEL
 expect gain 82

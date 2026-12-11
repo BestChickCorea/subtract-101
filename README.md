@@ -84,14 +84,14 @@ Working, and checked on the computer:
 - Engine: PolyBLEP oscillators (OSC1 morph, OSC2 five waves), Mix / Sync / X-FM / Sub modes, ZDF filter (LPF 24 / 12,
   BPF, HPF) with drive and keytrack, two ADSRs, LFO (4 waves, 3 destinations), 6 voices or mono legato, glide in
   both, chorus I/II, ping-pong delay, reverb, soft output limit. The 16 factory patches, levelled to one loudness.
-- App: direct knobs and the SEL layer (hold, double-tap latch), ENV / FX / Detail Focus with the exit rules,
-  A/B compare, patch browse, save to U01-U16 (kept across power-off), note latch, octave and transpose, MIDI in
+- App: seven pages (Filter, Oscillators, Amp and Filter Envelope, LFO, Effects, Voice), each a live curve over
+  KNOB 1-4, opened by HOME / EDIT / ENV / LFO / FX / SEQ; the SEL extras (hold, double-tap latch), A/B compare (SEL + FX), patch browse, save to U01-U16 (kept across power-off), note latch, octave and transpose, MIDI in
   (USB, TRS) and out (USB), a scope, the load meter, screen-reader messages.
 
-GLO settings (MIDI channel, Local Control, Master Tune, button glow, Focus auto-exit).
+GLO settings (MIDI channel, Local Control, Master Tune, button glow, page auto-exit).
 
-The Learning Hub (SEL + HOME): all 15 chapters of Curriculum v3.0, 77 steps, progress kept, ghost curves of each
-target (cyan, dotted) under your sound.
+The Learning Hub (SEL + HOME): all 15 chapters of Curriculum v3.0, 77 steps, progress kept, taught on the same pages
+you play with: each target dotted cyan on the page's curve and in cyan under its knob's value.
 
 The Ear Trainer: three tiers in the Learning Hub, stars kept.
 

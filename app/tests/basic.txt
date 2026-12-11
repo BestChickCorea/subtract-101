@@ -21,27 +21,22 @@ wait 30
 expect cutoff 107
 expect eng_cutoff 107
 expect edited 1
-# SEL held: K1 is the filter type (LPF 24 -> LPF 12)
-press SEL
-turn K1 1
+# K4 is the filter type (LPF 24 -> LPF 12); one click, one step
+turn K4 1
 wait 30
-release SEL
 expect ftype 1
-expect shift 0
-# A/B compare: FX plays the stored patch, a knob goes back to the edit
+# A/B compare: SEL + FX plays the patch as it was, a knob goes back to the edit
+press SEL
 tap FX
+release SEL
 wait 30
 expect compare 1
 expect cutoff 127
+expect shift 0
 turn K1 -1
 wait 30
 expect compare 0
 expect cutoff 106
-# K3 is the A/R macro: release follows attack + 9
-turn K3 20
-wait 30
-expect amp_attack 22
-expect amp_release 31
 # SEL double tap latches the layer; a tap releases it
 tap SEL
 wait 60
@@ -52,10 +47,8 @@ expect shift 1
 tap SEL
 wait 60
 expect latched_sel 0
-# Focus: SEL + FX opens FX Focus, K1 is delay time; HOME leaves
-press SEL
+# pages: FX opens Effects, K1 is delay time, SEL + K1 chorus; HOME leaves
 tap FX
-release SEL
 wait 30
 expect focus 3
 turn K1 5
@@ -69,24 +62,39 @@ expect chorus 1
 tap HOME
 wait 30
 expect focus 0
-# ENV cycles Amp -> Filter -> off; SEQ opens Detail
+# ENV: Amp -> Filter -> Home; on the Amp page K1 is attack, K4 release
 tap ENV
 wait 30
 expect focus 1
+turn K1 20
+turn K4 18
+wait 30
+expect amp_attack 22
+expect amp_release 31
 tap ENV
 wait 30
 expect focus 2
 tap ENV
 wait 30
 expect focus 0
+# SEQ toggles Voice, LFO toggles LFO
 tap SEQ
 wait 30
 expect focus 4
 tap SEQ
 wait 30
 expect focus 0
-# EDIT cycles the oscillator mode
+tap LFO
+wait 30
+expect focus 6
+tap LFO
+wait 30
+expect focus 0
+# EDIT opens Oscillators: K1 is the mode
 tap EDIT
+wait 30
+expect focus 5
+turn K1 1
 wait 30
 expect mode 1
 shot edit.png

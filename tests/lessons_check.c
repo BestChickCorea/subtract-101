@@ -25,10 +25,6 @@ int main(void)
                 const lt_t *t = &st->t[i];
                 const sub_param_t *d = sub_param(t->p);
                 int ok = (st->allow >> t->p) & 1u;
-                if ((st->allow & LA_AR) && (t->p == P_AMP_A || t->p == P_AMP_R))
-                    ok = 1;
-                if ((st->allow & LA_DS) && (t->p == P_AMP_D || t->p == P_AMP_S))
-                    ok = 1;
                 if (!ok) { printf("%u.%u: target %s is locked in its step\n", c, s + 1, d->name); bad++; }
                 if (t->v < d->min || t->v > d->max) { printf("%u.%u: %s %d out of range\n", c, s + 1, d->name, t->v); bad++; }
             }
