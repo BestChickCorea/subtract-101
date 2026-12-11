@@ -283,7 +283,7 @@ ADSR (KNOB 1–4 in Focus), Env Amount (`SEL + KNOB 2`), Resonance (`KNOB 2` wit
    shimmers. `F10`'s choir.
 
 #### Chapter 11: Playing Styles
-*Start:* `F07` (mono, glide `22`) set to Poly, glide `0`, Detail Focus open. *Allowed:* Poly/Mono (`SEL + EDIT`),
+*Start:* `F07` (mono, glide `79`, 120 ms) set to Poly, glide `0`, Detail Focus open. *Allowed:* Poly/Mono (`SEL + EDIT`),
 Glide (Detail `SEL + KNOB 2`), Retrigger (`SEL + ENV`), OCT, SEL + OCT.
 1. `DO` **Six voices:** hold six keys, then a seventh (`EV_VOICES_FULL`): it takes the voice let go longest ago, or
    else the oldest. The status line counts the voices.
@@ -318,7 +318,7 @@ Mix (KNOB 4), Chorus (`SEL + KNOB 1`), Delay Mix/FB (KNOB 2).
 #### Chapter 14: Patch Design Challenge (every control)
 Each challenge starts from `F01` and is scored like the Ear Trainer (section 4.3) against a factory patch with FX
 masked out. Pass at ≥ 85%, checked when you press OCT+. PLAY/STOP plays the target; FX compares it with yours.
-1. `CHALLENGE` 🎧 **80s Sub Bass → `F02`:** Triangle + Sub (level 105), Mono, LPF 24 dB at 380 Hz, Filter Env +55%
+1. `CHALLENGE` 🎧 **80s Sub Bass → `F02`:** Triangle + Sub (level 105), Mono with a short glide (45 ms), LPF 24 dB at 380 Hz, Filter Env +55%
    with a fast decay, short amp decay with low sustain.
 2. `CHALLENGE` **Detuned String Pad → `F09`:** two saws +18 c at 50/50, LPF 12 dB at 1.1 kHz, slow attack (~730 ms)
    and release (~1.1 s), LFO on Cutoff at 1 Hz.

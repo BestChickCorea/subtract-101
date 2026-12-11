@@ -1,5 +1,9 @@
 # Subtract 101 — M-VAVE FM-1 Subtractive Synthesizer Firmware
-## Factory Sound Bank & Patch Binary Format Specification (v2.2)
+## Factory Sound Bank & Patch Binary Format Specification (v2.3)
+
+**v2.3:** the four glides are audible and musical. On the cubic glide curve the earlier bytes (15, 38, 28, 22) gave
+1–13 ms, too short to hear; now F02 `57` (45 ms, a subtle slide), F03 `63` (61 ms, a 303's slide), F05 `70` (84 ms),
+F07 `79` (120 ms, an expressive portamento). Glide sounds only between overlapping notes in these mono patches.
 
 **v2.2:** `master_gain` is a level trim in dB, and the factory bank is levelled (section 4D). Modulation ranges and envelope shapes are defined (section 3), as implemented in `app/dsp/`.
 
@@ -137,12 +141,12 @@ _Static_assert(sizeof(Patch_t) == 64, "Patch_t must be exactly 64 bytes");
 | ID | Patch Name | Cat | OSC1 Morph | Mix | OSC2 Wave | Semi | Detune | Mode | Mod/Sub | Sub Oct | Voice | Glide |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | **F01** | `INIT SAW` | Util | `85` Saw | `0` | Saw | `0` | `0` | Mix | `0` | −1 | Poly | `0` |
-| **F02** | `SUB BASS 80` | Bass | `42` Tri | `20` | Saw | `-12` | `0` | Sub | `105` | −1 | Mono | `15` |
-| **F03** | `ACID 303` | Bass | `127` Sqr | `0` | Saw | `0` | `0` | Mix | `0` | −1 | Mono | `38` |
+| **F02** | `SUB BASS 80` | Bass | `42` Tri | `20` | Saw | `-12` | `0` | Sub | `105` | −1 | Mono | `57` (45 ms) |
+| **F03** | `ACID 303` | Bass | `127` Sqr | `0` | Saw | `0` | `0` | Mix | `0` | −1 | Mono | `63` (61 ms) |
 | **F04** | `MOOG PLUCK` | Bass | `85` Saw | `64` | Saw | `0` | `+12` | Mix | `0` | −1 | Poly | `0` |
-| **F05** | `SYNC LEAD` | Lead | `85` Saw | `80` | Saw | `+7` | `+5` | Sync | `90` | −1 | Mono | `28` |
+| **F05** | `SYNC LEAD` | Lead | `85` Saw | `80` | Saw | `+7` | `+5` | Sync | `90` | −1 | Mono | `70` (84 ms) |
 | **F06** | `FIFTH STACK` | Lead | `85` Saw | `64` | Saw | `+7` | `+8` | Mix | `0` | −1 | Poly | `0` |
-| **F07** | `SILK SINE` | Lead | `0` Sine | `45` | Tri | `0` | `+4` | Mix | `0` | −1 | Mono | `22` |
+| **F07** | `SILK SINE` | Lead | `0` Sine | `45` | Tri | `0` | `+4` | Mix | `0` | −1 | Mono | `79` (120 ms) |
 | **F08** | `PWM SOLINA` | Pad | `120` Pulse | `64` | Sqr | `0` | `+14` | Mix | `0` | −1 | Poly | `0` |
 | **F09** | `WARM PAD` | Pad | `85` Saw | `64` | Saw | `0` | `+18` | Mix | `0` | −1 | Poly | `0` |
 | **F10** | `GLASS CHOIR` | Pad | `0` Sine | `55` | Sine | `+12` | `+6` | X-FM | `48` | −1 | Poly | `0` |

@@ -1,7 +1,7 @@
 # Subtract 101 — M-VAVE FM-1 Subtractive Synthesizer Firmware
 ## Master Design Document (v2.3)
 
-Document set: Master Design v2.3, Curriculum v3.0, Patch Spec v2.2, Engineering Notes v1.3. Hardware reference: `knowledge-base.md` and the fm1-dev wiki snapshot (`fm1-wiki/`).
+Document set: Master Design v2.3, Curriculum v3.0, Patch Spec v2.3, Engineering Notes v1.3. Hardware reference: `knowledge-base.md` and the fm1-dev wiki snapshot (`fm1-wiki/`).
 
 ---
 
