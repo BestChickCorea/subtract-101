@@ -1,7 +1,7 @@
 #!/bin/sh
 # Build Subtract 101 with fm1-base: ./build.sh makes the firmware package (app/build/subtract-101.fwsc) and, from it,
-# the installer page with the firmware inside (site/Subtract 101 Installer.html, and site/Subtract 101 Backup.html:
-# tools/make_installer.py). Open the installer in Chrome or Edge, connect the FM-1 by USB, press Install.
+# the installer page with the firmware inside (site/Subtract 101 Installer.html, with back up and restore on the
+# same page: tools/make_installer.py). Open the installer in Chrome or Edge, connect the FM-1 by USB, press Install.
 # base/tools/build.py's options pass through: ./build.sh --host, ./build.sh --web, ./build.sh --release X.Y (the
 # release workflow runs it so).
 set -e

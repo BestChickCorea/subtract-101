@@ -7,7 +7,7 @@ Both open from disk with a double-click: no internet, nothing to install.
 This build has run in the host simulator and in the browser, not yet on an FM-1.
 Install on the FM-1: open "Subtract 101 Installer.html" in Chrome or Edge, connect the FM-1 by USB
 (straight to the computer), press Connect, allow MIDI, then Install. About a minute. The firmware is inside the
-page: no internet or terminal needed. Back up first with "Subtract 101 Backup.html" (your U patches), and once
+page: no internet or terminal needed. Back up first, on the same page (your U patches and settings), and once
 with M-Flasher (the whole FM-1). If it is cut off, press Install again: it carries on.
 
 Things to try in the emulator

@@ -17,7 +17,7 @@ Built on [fm1-base](https://github.com/charlesvestal/fm1-base) (MPL-2.0), on fel
 | `app/fm1.toml` | Build settings |
 | `app/tests/basic.txt`, `backup.txt` | Host simulator scripts: the panel driven end to end; backup and restore over USB |
 | `app/site/landing.md` | The web site's front page |
-| `tools/make_installer.py` | The installer page with the firmware inside, one file (`site/Subtract 101 Installer.html`), and the backup page: `./build.sh` makes them |
+| `tools/make_installer.py` | The installer page with the firmware inside, one file (`site/Subtract 101 Installer.html`), with back up and restore on the same page: `./build.sh` makes it |
 | `tools/make_site.sh`, `publish_site.sh` | The web site from a release package (front page, installer, backup page, emulator, guide, package); `publish_site.sh` pushes it to a `gh-pages` branch |
 | `.github/workflows/pages.yml` | The site built and deployed to GitHub Pages after each release (or by hand) |
 | `.github/workflows/release.yml` | A release: built and attested on GitHub by the shared FM-1 builder when a `vX.Y` tag is pushed |
