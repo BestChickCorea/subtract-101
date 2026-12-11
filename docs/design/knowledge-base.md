@@ -1,6 +1,6 @@
 # FM-1 Subtractive Firmware: Knowledge Base
 
-This project's hardware and platform knowledge comes from the **fm1-dev wiki**. The design docs (`fm1-subtractive/`) cite it as **[wiki: Page]**.
+This project's hardware and platform knowledge comes from the **fm1-dev wiki**. The design docs (`subtract-101tractive/`) cite it as **[wiki: Page]**.
 
 ## Sources
 | Source | Where |

@@ -1,4 +1,4 @@
-/* FM1 SUB engine tests on the computer: the spec's numbers, then sound.
+/* Subtract 101 engine tests on the computer: the spec's numbers, then sound.
  *   tests/engine/run.sh            (builds with -ffp-contract=off like the device, runs, writes WAVs)
  * Exit code 0 = every check passed. */
 #include <stddef.h>

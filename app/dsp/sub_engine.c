@@ -1,4 +1,4 @@
-/* FM1 SUB: voices, envelopes, LFO, allocation. Space FX are in sub_fx.c.
+/* Subtract 101: voices, envelopes, LFO, allocation. Space FX are in sub_fx.c.
  * Per control step (32 frames): queued notes, the LFO, envelopes, pitch, filter coefficients.
  * Per sample: oscillators, drive, filter, VCA (gain ramped across the step). */
 #include "sub_engine.h"

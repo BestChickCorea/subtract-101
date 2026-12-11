@@ -1,4 +1,4 @@
-/* FM1 SUB: patch format, factory bank, scaling curves and the parameter table.
+/* Subtract 101: patch format, factory bank, scaling curves and the parameter table.
  * Values are docs/design/factory-soundbank-patch-spec.md v2.1, tables 4A-4C. */
 #include "sub_patch.h"
 #include "fastmath.h"

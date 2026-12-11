@@ -1,7 +1,7 @@
-# FM1 SUB
+# Subtract 101
 
 A two-oscillator subtractive synthesizer firmware for the M-VAVE FM-1, with chorus, ping-pong delay and reverb,
-and (in later phases) a built-in sound-design course. Working name; licence to be chosen.
+and (in later phases) a built-in sound-design course. Licence to be chosen.
 
 Design: [docs/design/](docs/design/) (master design, curriculum, patch spec, engineering notes, knowledge base).
 Hardware reference: the [fm1-dev wiki](https://fm1-dev.github.io/wiki/).
@@ -22,9 +22,9 @@ Built on [fm1-base](https://github.com/charlesvestal/fm1-base) (MPL-2.0), on fel
 
     git clone --recursive <this repository>
     tests/run_tests.sh                              # engine tests + host simulator (any Linux or macOS with cc)
-    python3 base/tools/build.py app                 # the firmware: app/build/fm1-sub.fwsc (JieLi toolchain)
+    python3 base/tools/build.py app                 # the firmware: app/build/subtract-101.fwsc (JieLi toolchain)
     python3 base/tools/build.py app --web           # the browser emulator: app/build/emu/ (Emscripten)
-    python3 base/tools/fm1_install.py app/build/fm1-sub.fwsc
+    python3 base/tools/fm1_install.py app/build/subtract-101.fwsc
 
 The firmware build needs JieLi's toolchain and three AC79 SDK files: see fm1-base's README
 (`base/tools/setup_toolchain.sh` pins and checks them). Back up your unit with M-Flasher before the first install.

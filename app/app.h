@@ -1,10 +1,10 @@
-/* FM1 SUB: the app's half of the contract with fm1-base (base/include/plat.h, device/unity.c, host/plat_host.c).
+/* Subtract 101: the app's half of the contract with fm1-base (base/include/plat.h, device/unity.c, host/plat_host.c).
  * Design: docs/design/master-design.md. */
 #pragma once
 #include <stdint.h>
 #include "plat.h"
 
-#define APP_NAME "FM1 SUB"
+#define APP_NAME "SUBTRACT 101"
 #define APP_VERSION "0.1-dev"
 #define APP_SPLASH_RGB RGB(232, 136, 30)
 #define APP_BLOCK 128u                   /* frames per audio block: 2.9 ms at 44.1 kHz (four control steps) */

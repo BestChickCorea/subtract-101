@@ -1,4 +1,4 @@
-/* FM1 SUB: space FX after the voices (master design section 4): Chorus -> Ping-Pong Delay -> Reverb.
+/* Subtract 101: space FX after the voices (master design section 4): Chorus -> Ping-Pong Delay -> Reverb.
  * Mono in (the voices' sum), stereo out. Delay and reverb lines are 16-bit; a stage whose mix is 0 is
  * skipped, and its lines are cleared before it is heard again (no old echoes). */
 #include "sub_engine.h"

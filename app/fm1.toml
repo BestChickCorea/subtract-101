@@ -1,14 +1,15 @@
-# FM1 SUB build settings (base/tools/build.py)
-name = "FM1-SUB"
+# Subtract 101 build settings (base/tools/build.py)
+name = "SUBTRACT-101"
 id_prefix = "FM-1_57"          # package identity: placeholder, to be chosen before the first release
-usb_manufacturer = "FM1 SUB"
-usb_product = "FM1 SUB"
+usb_manufacturer = "Subtract 101"
+usb_product = "Subtract 101"
 o2 = ["dsp/sub_patch.c", "dsp/sub_engine.c", "dsp/sub_fx.c"]   # the engine, compiled at -O2
 include = ["dsp"]
 words = "words.tsv"
 tagline = "a subtractive synthesizer and sound-design workbook for the FM-1"
+repo = "https://github.com/BestChickCorea/subtract-101"
 licence = "MPL-2.0"            # placeholder until the project's licence is chosen
 credits = "Built on fm1-base and felucca-bsp (MPL-2.0)."
-author = ""
+author = "BestChickCorea"
 description = "A two-oscillator subtractive synthesizer with chorus, delay and reverb, and an optional built-in sound-design course."
 tags = ["synth"]
