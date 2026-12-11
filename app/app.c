@@ -532,8 +532,15 @@ static void les_say_long(const char *pre, const char *a, const char *b)   /* a s
         text_cat(t, pre);
         text_cat(t, a);
         text_cat(t, ". ");
-        if (strlen(b) < sizeof t - strlen(t) - 1u)
-            text_cat(t, b);
+        {
+            uint32_t lt = 0, lb = 0;     /* (no strlen on the device: bsp/chip/libc.c has mem* only) */
+            while (t[lt])
+                lt++;
+            while (b[lb])
+                lb++;
+            if (lb < sizeof t - lt - 1u)
+                text_cat(t, b);
+        }
         ann_say(t, 0, ANN_NOW);
     }
 }

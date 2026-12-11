@@ -6,6 +6,7 @@ cd "$(dirname "$0")/.."
 tests/engine/run.sh build/engine
 python3 base/tools/build.py app --host >/dev/null
 python3 tests/coverage.py
+python3 tests/libc_check.py
 F=$(dirname "$(find base -name fastmath.h | head -1)")
 cc -std=gnu99 -Wall -Werror -Iapp/dsp -I"$F" tests/lessons_check.c app/dsp/sub_patch.c -lm -o app/build/lessons_check
 app/build/lessons_check
