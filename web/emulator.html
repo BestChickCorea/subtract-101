@@ -434,7 +434,13 @@ async function power() {
     ctx = null; booting = false; offEl.innerHTML = '<div><strong>Turn on</strong>Click to try again</div>';
   }
 }
-offEl.addEventListener('click', power);
+/* the template itself (web/emulator.html), opened before tools/make_emulator.py put the firmware in */
+if (WASM_B64.charAt(0) === '{') {
+  msg('This is the template of the emulator page, with no firmware inside. Open "Subtract 101 Emulator.html" instead (tools/build_web.sh makes it).', true);
+  offEl.innerHTML = '<div><strong>No firmware</strong>Open Subtract 101 Emulator.html</div>';
+} else {
+  offEl.addEventListener('click', power);
+}
 
 /* ---- the computer keyboard: A..' white keys from F3, the row above the sharps; Shift is SEL held ---- */
 const KEYMAP = { KeyA: 0, KeyW: 1, KeyS: 2, KeyE: 3, KeyD: 4, KeyR: 5, KeyF: 6, KeyG: 7, KeyY: 8, KeyH: 9, KeyU: 10, KeyJ: 11,
