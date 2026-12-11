@@ -7,8 +7,8 @@ tests/engine/run.sh build/engine
 python3 base/tools/build.py app --host >/dev/null
 python3 tests/coverage.py
 python3 tests/libc_check.py
-F=$(dirname "$(find base -name fastmath.h | head -1)")
-cc -std=gnu99 -Wall -Werror -Iapp/dsp -I"$F" tests/lessons_check.c app/dsp/sub_patch.c -lm -o app/build/lessons_check
+mkdir -p app/build
+cc -std=gnu99 -Wall -Werror -Ibase/include -Iapp/dsp tests/lessons_check.c app/dsp/sub_patch.c -lm -o app/build/lessons_check
 app/build/lessons_check
 for t in basic backup osc2 glo lessons; do
     mkdir -p "app/build/host/$t"
