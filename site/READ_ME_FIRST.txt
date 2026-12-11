@@ -12,12 +12,13 @@ with M-Flasher (the whole FM-1). If it is cut off, press Install again: it carri
 
 Things to try in the emulator
 1. SELECT through the 16 factory patches (arrow keys) and play them (A to ' on the keyboard).
-2. Shape a sound: KNOB 1 cutoff (1/2), KNOB 3 the envelope (5/6). Hold Shift (SEL) for
-   the second jobs: filter type, envelope amount, decay/sustain, LFO depth.
-3. Open a Focus: ENV (envelopes), SEL + FX (delay, reverb, chorus), SEQ (details). HOME leaves.
-4. Press FX to compare your edit with the stored patch; SAVE (Enter), pick a U slot,
-   SAVE again. Reload the page: your patch is still there.
+2. Shape a sound: KNOB 1 cutoff (keys 1/2), KNOB 2 resonance (3/4). Hold Shift (SEL) for
+   the extras: keytrack and drive.
+3. Open the pages: EDIT (oscillators), ENV (envelopes), LFO, FX (delay, reverb, chorus),
+   SEQ (voice). Each gives KNOB 1-4 one part of the synth and draws it. HOME goes back.
+4. Hold Shift and press FX to compare your edit with the patch before; SAVE (Enter), pick a
+   U slot, SAVE again. Reload the page: your patch is still there.
 5. "Speak the screen" reads every change aloud; the line under the panel shows it as text.
 6. Connect a MIDI keyboard.
 
-Built 11 Dec 2026 from 76dbbdd.
+Built 11 Dec 2026 from 97678b7.
