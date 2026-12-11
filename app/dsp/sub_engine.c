@@ -410,7 +410,7 @@ static void voice_run(sub_engine_t *e, sub_voice_t *v, const step_t *s, float *a
     v->aenv = env_step(v->aenv, &v->astage, &s->amp);
     v->fenv = env_step(v->fenv, &v->fstage, &s->flt);
     g1 = v->aenv * v->vel_gain * VOICE_GAIN;
-    inc1 = 440.0f * fm_exp2f((v->pitch + s->lfo_pitch - 69.0f) * (1.0f / 12.0f)) / e->sr;
+    inc1 = 440.0f * fm_exp2f((v->pitch + s->lfo_pitch + e->tune - 69.0f) * (1.0f / 12.0f)) / e->sr;
     inc2 = inc1 * fm_exp2f(s->semi * (1.0f / 12.0f));
     incs = inc1 * (p->sub_octave ? 0.25f : 0.5f);
     if (inc1 > 0.45f)

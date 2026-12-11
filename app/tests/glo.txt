@@ -1,0 +1,98 @@
+# GLO settings (SEL + GLO): SELECT picks, KNOB 1 changes, HOME leaves and saves; every setting does what it says
+wait 600
+expect backlight 16
+press SEL
+tap GLO
+release SEL
+wait 30
+expect glo 1
+expect glo_item 0
+# MIDI channel: omni -> 2
+turn K1 2
+wait 30
+expect midi_ch 2
+# Local Control off
+turn SELECT 1
+wait 30
+expect glo_item 1
+turn K1 1
+wait 30
+expect local_off 1
+# Master Tune +12 c, in the engine
+turn SELECT 1
+turn K1 12
+wait 30
+expect tune 12
+expect eng_tune_c 12
+# Brightness 50 %
+turn SELECT 1
+turn K1 -2
+wait 30
+expect dim 2
+expect backlight 8
+# Button glow: LOW -> HIGH
+turn SELECT 1
+turn K1 1
+wait 30
+expect glow 1
+# Focus auto-exit on
+turn SELECT 1
+turn K1 1
+wait 30
+expect focus_exit 1
+# other knobs do nothing on the page; HOME leaves and saves
+turn K2 5
+wait 30
+tap HOME
+wait 30
+expect glo 0
+# Local Control off: a key sends MIDI, the synth stays silent
+key 5 down
+wait 100
+expect voices 0
+key 5 up
+wait 100
+# MIDI in on channel 2 plays; channel 1 is ignored
+midi 90 3C 64
+wait 100
+expect voices 0
+midi 91 3C 64
+wait 100
+expect voices 1
+midi 81 3C 00
+wait 1500
+# kept through a power cycle
+reboot
+wait 600
+expect midi_ch 2
+expect local_off 1
+expect tune 12
+expect eng_tune_c 12
+expect dim 2
+expect backlight 8
+expect glow 1
+expect focus_exit 1
+# Focus auto-exit: a Focus closes after 8 s untouched
+tap SEQ
+wait 30
+expect focus 4
+wait 8200
+expect focus 0
+# back to the defaults for what follows (Local Control on again)
+press SEL
+tap GLO
+release SEL
+wait 30
+turn SELECT -5
+turn K1 -16
+turn SELECT 1
+turn K1 -1
+wait 30
+expect midi_ch 0
+expect local_off 0
+tap HOME
+wait 30
+key 5 down
+wait 100
+expect voices 1
+key 5 up

@@ -67,6 +67,7 @@ typedef struct {
     /* global settings (not in the patch) */
     uint8_t retrigger;                  /* mono: 1 = each new note restarts the attack */
     float vel_amount;                   /* 0 = velocity ignored .. 1 = full */
+    float tune;                         /* Master Tune, semitones (GLO: -0.5 .. +0.5) */
     volatile uint8_t shed;              /* overload: release the oldest voice at the next step */
     sub_fx_t fx;
     /* visualizers */

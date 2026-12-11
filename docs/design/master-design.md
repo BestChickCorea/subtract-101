@@ -12,6 +12,7 @@ Document set: Master Design v2.3, Curriculum v3.0, Patch Spec v2.2, Engineering 
   metronome and MIDI clock. Note Latch stays on `ARP`: it lets you hear a sound without holding the keys. `REC` and
   `SEL + ARP` are reserved; `PLAY/STOP` belongs to the lessons and the Ear Trainer.
 * **Patch Level** (the patch's loudness trim, ±dB) is on the panel: Detail Focus, `SEL + KNOB 4`.
+* **GLO settings built:** MIDI Channel, Local Control, Master Tune, Brightness, Button Glow, Focus Auto-Exit (section 2).
 * **A silent OSC 2 says so.** Turning OSC 2's detune, interval or wave (or Sync's depth) while the mix is 0, so OSC 2
   can't be heard, shows "OSC2 SILENT: SEL+PRESETS" (spoken too), instead of a change nobody hears.
 * Measured on a unit: six voices of F09 with the FX at **45%** of core 0. One core stays.
@@ -60,11 +61,16 @@ Transform the M-VAVE FM-1 from a 6-operator FM pocket synth into a **dedicated s
    * `HOME` again cycles **View A** (Split Scope + Spectrum, default) and **View B** (Signal Chain).
 2. **Guided Lessons (`SEL + HOME` → Lessons):** step-by-step exercises with dotted yellow "ghost" targets, and unrelated knobs soft-locked. See the Curriculum.
 3. **Ear Trainer (`SEL + HOME` → Ear Trainer):** visuals hidden behind a lock card; `PLAY/STOP` to listen, `OCT+` to check the match.
-4. **Global Settings (`SEL + GLO`):** saved to flash when you leave.
-   * **MIDI:** channel (`1–16` / `Omni`), Local Control.
-   * **Keys:** Velocity (`Off` default / `On` with Velo) and Velocity Curve. Master Tune (`440 Hz` ± 50 c).
-   * **Accessibility & UI:** High-Contrast Zoom (`Off/On`), Low-Motion (`Off/On`), Musical Earcons (`Off` / `Detents Only` / `Full`), Curve Sonification (`Off/On`).
-   * **Hardware:** Screen Brightness, Screen Clock (`Fast` / `Safe 12 MHz`, for newer panels showing wrong colours), Key LEDs (`Off` / `State` / `State + Lessons`). A Second Core setting appears only if Phase 2 adds the core-1 job.
+4. **Global Settings (`SEL + GLO`):** `SELECT` picks a setting, `KNOB 1` changes it, `HOME` leaves; saved to flash
+   when you leave, only if something changed. The keys keep playing. Each setting is spoken.
+   * **Built (v2.3):** MIDI Channel (`Omni` / `1–16`: in, and out on that channel), Local Control (`On/Off`), Master
+     Tune (± 50 c, shown as A in Hz), Brightness (`25/50/75/100 %`, fm1-base's backlight), Button Glow (`Off` / `Low`
+     / `High`: the buttons in use, REC never), Focus Auto-Exit (`Off` / `8 s`).
+   * **Added with their features:** Velocity (`Off` default / `On` with Velo) and Velocity Curve; High-Contrast Zoom,
+     Low-Motion, Musical Earcons (`Off` / `Detents Only` / `Full`), Curve Sonification; Key LEDs (`Off` / `State` /
+     `State + Lessons`). A setting appears when what it switches exists, never before.
+   * **Not a setting:** the screen clock. fm1-base sets the newer panels' 12 MHz at build time; there is nothing to
+     switch while running.
 
 ---
 

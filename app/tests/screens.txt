@@ -48,3 +48,13 @@ wait 300
 shot screen-save.png
 tap HOME
 wait 100
+# the GLO settings page, on Master Tune
+press SEL
+tap GLO
+release SEL
+wait 100
+turn SELECT 2
+wait 1500
+shot screen-glo.png
+tap HOME
+wait 100

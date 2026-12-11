@@ -162,8 +162,11 @@ typedef struct {
    SAVE again stores it (`EV_SAVED`). The badge `B` goes; the SAVE light goes out.
 8. `OBSERVE` **Reading the screen:** the top line names what you last changed; two large cards show PRESETS and
    ALGORITHM, four cards KNOB 1–4, the lit card is the one you turned; the mode line, the scope, and the status line
-   (octave, voices, load). GLO holds the accessibility settings: High-Contrast Zoom (also GLO held 1.5 s), Low-Motion,
-   earcons, curve sonification (SEQ held 1 s), key-light hints.
+   (octave, voices, load).
+9. `OBSERVE` **Settings:** SEL + GLO opens them: SELECT picks, KNOB 1 changes, HOME keeps them. MIDI channel and Local
+   Control (for playing with a computer), Master Tune (to match another instrument), Brightness, Button Glow (how
+   brightly the buttons in use glow), Focus Auto-Exit. Accessibility switches join them as they arrive: High-Contrast
+   Zoom (also GLO held 1.5 s), Low-Motion, earcons, curve sonification (SEQ held 1 s), key-light hints.
 
 #### Chapter 1: The Raw Wave (PRESETS)
 *Start:* `F01`, OSC 1 Wave `0` (Sine), Mix `0`, cutoff `127`, FX off. *Allowed:* OSC 1 Wave.
@@ -417,7 +420,7 @@ A row with no chapter is a bug in this document. Steps are `chapter.step`; "EAR"
 | ENV | ENV Focus Amp → Filter → off | Retrigger | 7, 8.1, 11.4 |
 | LFO | Destination | Wave | 9, 10 |
 | EDIT | Osc Mode | Poly / Mono | 4, 11.2 |
-| GLO | hold 1.5 s: Zoom | Global settings | 0.8 |
+| GLO | hold 1.5 s: Zoom | Global settings | 0.8, 0.9 |
 | HOME | home; closes Focus, releases SEL | Learning Hub | 0.4; §1 |
 | SAVE | save flow | Init patch | 0.7, 13.5 |
 | ARP | Note Latch | — (reserved) | 0.5, 1.1 |
@@ -434,7 +437,8 @@ A row with no chapter is a bug in this document. Steps are `chapter.step`; "EAR"
 | Spectrum, ghost curves, View A / B | 1.1 (spectrum), every TARGET step (ghosts); 0.8 |
 | `OSC2 SILENT` hint, `NOT IN THIS VIEW`, `Locked in this step` | 2.1; §2.1 |
 | Screen reader (spoken changes, step text, SEL + PLAY/STOP) | 0.1; §1 |
-| High-Contrast Zoom, Low-Motion, earcons, curve sonification, key-light hints | 0.8; 6.2 (key hint) |
+| GLO settings: MIDI Channel, Local Control, Master Tune, Brightness, Button Glow, Focus Auto-Exit | 0.9 |
+| High-Contrast Zoom, Low-Motion, earcons, curve sonification, key-light hints | 0.9; 6.2 (key hint) |
 | Speaker below ~250 Hz (headphones flag) | 3.5, 4.4, 4.5, 14.1 |
 | MIDI in (USB, TRS) and out (USB) | not a lesson (needs other gear): the Guide's MIDI section |
 | Saving, the U bank, Init, A/B | 0.6, 0.7, 13.5 |

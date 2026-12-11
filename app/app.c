@@ -1,7 +1,7 @@
 /* Subtract 101: the app. Controls per docs/design/master-design.md section 3: direct knobs plus the SEL layer, three
  * Focus views (ENV, FX, Detail), A/B compare, the save flow, note latch. Part of fm1-base's unity build
  * (device/unity.c, host/plat_host.c), after the platform: gfx.c and announce.c are in scope.
- * Not in this build yet (later phases): looper, arpeggiator, GLO settings, lessons, earcons, Zoom, View B. */
+ * GLO settings (SEL + GLO). Not in this build yet: lessons, earcons, Zoom, View B. */
 #include "fastmath.h"
 #include "sub_engine.h"
 
@@ -14,6 +14,7 @@ static PLAT_POOL sub_fxmem_t fxmem;      /* delay and reverb lines, chorus: ~91 
 static sub_engine_t eng;
 static float ren_l[APP_BLOCK], ren_r[APP_BLOCK];
 static float gain_now;
+static volatile uint8_t midi_ch_in;      /* GLO MIDI channel: 0 = omni, 1..16 (read in the render) */
 
 void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
 {
@@ -21,7 +22,9 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
     int port;
     float gain = (float)master_q12 * (1.0f / 4096.0f) * 8300000.0f;
     while (plat_midi_in(&pkt, &port)) {      /* MIDI in, straight into the engine (this is its context) */
-        uint32_t st = (pkt >> 8) & 0xFFu, d1 = (pkt >> 16) & 0x7Fu, d2 = pkt >> 24;
+        uint32_t st = (pkt >> 8) & 0xFFu, d1 = (pkt >> 16) & 0x7Fu, d2 = pkt >> 24, ch = midi_ch_in;
+        if (ch && st >= 0x80u && st < 0xF0u && (st & 0x0Fu) != ch - 1u)
+            continue;                    /* another channel's */
         if ((st & 0xF0u) == 0x90u && d2)
             sub_note_on(&eng, (int32_t)d1, (int32_t)d2);
         else if ((st & 0xF0u) == 0x80u || (st & 0xF0u) == 0x90u)
@@ -52,7 +55,14 @@ typedef struct {
     int8_t transpose;                    /* -12..+12 */
     uint8_t retrigger;
     uint8_t slot;                        /* the last patch played */
-    uint8_t rsv[7];
+    /* GLO (v2.3; zero in an older record is each one's default) */
+    uint8_t midi_ch;                     /* 0 = omni, 1..16: MIDI in heard on, and MIDI out sent on (omni: 1) */
+    uint8_t local_off;                   /* 1: the keys only send MIDI, the synth plays only MIDI in */
+    int8_t tune;                         /* Master Tune, cents -50..+50 (440 Hz +/-) */
+    uint8_t dim;                         /* screen: 0 = 100 %, 1 = 75 %, 2 = 50 %, 3 = 25 % */
+    uint8_t glow;                        /* unlit buttons: 0 = low, 1 = high, 2 = off */
+    uint8_t focus_exit;                  /* 1: a Focus closes after 8 s with no turn or press */
+    uint8_t rsv[1];
 } settings_t;
 static settings_t set;
 static Patch_t user[16];                 /* U01-U16 (OBJ_USER, 1,024 bytes) */
@@ -68,13 +78,21 @@ static void settings_defaults(void)
     set.transpose = 0;
     set.retrigger = 1;
     set.slot = 0;
+    set.midi_ch = 0;
+    set.local_off = 0;
+    set.tune = 0;
+    set.dim = 0;
+    set.glow = 0;
+    set.focus_exit = 0;
 }
 
 static void storage_load(void)
 {
     uint32_t i;
     if (plat_store_load(OBJ_SETTINGS, &set, sizeof set) != (int)sizeof set || set.magic != SET_MAGIC
-        || set.octave < -2 || set.octave > 2 || set.transpose < -12 || set.transpose > 12 || set.slot >= NSLOTS)
+        || set.octave < -2 || set.octave > 2 || set.transpose < -12 || set.transpose > 12 || set.slot >= NSLOTS
+        || set.midi_ch > 16u || set.local_off > 1u || set.tune < -50 || set.tune > 50 || set.dim > 3u
+        || set.glow > 2u || set.focus_exit > 1u)
         settings_defaults();
     if (plat_store_load(OBJ_USER, user, sizeof user) != (int)sizeof user)
         for (i = 0; i < 16u; i++)
@@ -108,11 +126,19 @@ static int edited(void)                  /* the edit differs from the slot as sa
     return 0;
 }
 
+static void apply_settings(void)         /* GLO's settings, into the engine and the platform */
+{
+    midi_ch_in = set.midi_ch;
+    eng.tune = (float)set.tune * 0.01f;
+    eng.retrigger = set.retrigger;
+    plat_backlight(PLAT_BACKLIGHT_FULL - 4u * set.dim);
+}
+
 void app_init(void)
 {
     sub_init(&eng, &fxmem, SR);
     storage_load();
-    eng.retrigger = set.retrigger;
+    apply_settings();
     slot_patch(set.slot, &stored);
     engine_load(&stored);
 }
@@ -137,6 +163,9 @@ static struct {
     int32_t touched_enc;                 /* the last encoder turned, and when: its card lit */
     uint32_t touched_at;
     uint32_t glo_down;
+    uint8_t glo, glo_item;               /* the GLO settings page (SEL + GLO), and the setting picked */
+    settings_t glo_was;                  /* the settings as the page opened: saved on leaving only if changed */
+    uint32_t last_input;                 /* the last turn or press (Focus auto-exit) */
     uint8_t redraw;
 } ui;
 
@@ -328,12 +357,130 @@ static int osc2_silent(uint32_t id)
     return id == P_DETUNE || id == P_SEMI || id == P_OSC2_WAVE || (id == P_MOD_DEPTH && cur.osc_mode == OSC_MODE_SYNC);
 }
 
+/* --------------------------------------------------------- GLO settings --- */
+/* SEL + GLO opens the page; SELECT picks a setting, KNOB 1 changes it, HOME (or SEL + GLO) leaves and saves them,
+ * only if something changed (one flash write). The keys keep playing, so Master Tune can be heard as it moves. */
+enum { G_MIDI_CH, G_LOCAL, G_TUNE, G_BRIGHT, G_GLOW, G_FOCUS_EXIT, G_N };
+static const char *const G_NAME[G_N] = {"MIDI CHANNEL", "LOCAL CONTROL", "MASTER TUNE", "BRIGHTNESS", "BUTTON GLOW",
+                                         "FOCUS AUTO-EXIT"};
+
+static void int_text(char *t, int32_t v, int plus)   /* appended */
+{
+    char d[8];
+    uint32_t n = 0, u = (uint32_t)(v < 0 ? -v : v);
+    while (*t)
+        t++;
+    if (v < 0)
+        *t++ = '-';
+    else if (plus && v > 0)
+        *t++ = '+';
+    do {
+        d[n++] = (char)('0' + u % 10u);
+        u /= 10u;
+    } while (u && n < 7u);
+    while (n)
+        *t++ = d[--n];
+    *t = 0;
+}
+
+static void glo_text(uint32_t i, char *t)          /* the setting's value, in words */
+{
+    static const char *const GLOW[3] = {"LOW", "HIGH", "OFF"};
+    t[0] = 0;
+    switch (i) {
+    case G_MIDI_CH:
+        if (set.midi_ch)
+            int_text(t, set.midi_ch, 0);
+        else
+            text_cat(t, "OMNI");
+        break;
+    case G_LOCAL: text_cat(t, set.local_off ? "OFF" : "ON"); break;
+    case G_TUNE: {
+        int32_t hz10 = (int32_t)(4400.0f * fm_exp2f((float)set.tune * (1.0f / 1200.0f)) + 0.5f);
+        int_text(t, set.tune, 1);
+        text_cat(t, " c  ");
+        int_text(t, hz10 / 10, 0);
+        text_cat(t, ".");
+        int_text(t, hz10 % 10, 0);
+        text_cat(t, " Hz");
+        break;
+    }
+    case G_BRIGHT: int_text(t, 100 - 25 * (int32_t)set.dim, 0); text_cat(t, " %"); break;
+    case G_GLOW: text_cat(t, GLOW[set.glow % 3u]); break;
+    default: text_cat(t, set.focus_exit ? "AFTER 8 S" : "OFF"); break;
+    }
+}
+
+static void glo_say(void)
+{
+    char t[24];
+    glo_text(ui.glo_item, t);
+    app_say(G_NAME[ui.glo_item], t);
+}
+
+static void glo_open(void)
+{
+    ui.glo = 1;
+    ui.glo_was = set;
+    ui.focus = F_NONE;
+    ui.saving = 0;
+    ui.sel_latched = 0;
+    app_say("SETTINGS", "SELECT: PICK  KNOB 1: CHANGE");
+}
+
+static void glo_close(void)
+{
+    ui.glo = 0;
+    if (memcmp(&set, &ui.glo_was, sizeof set)) {
+        (void)plat_store_save(OBJ_SETTINGS, &set, sizeof set);
+        app_say("SETTINGS", "SAVED");
+    } else {
+        app_say("SETTINGS", "CLOSED");
+    }
+}
+
+static void glo_change(int32_t e)                 /* KNOB 1 on the page */
+{
+    int32_t d = e > 0 ? 1 : -1;
+    if (ui.glo_item == G_LOCAL && d > 0 && !set.local_off) {   /* the notes the keys started, released first */
+        uint32_t k, n;
+        for (k = 0; k < NKEYS; k++)
+            if (ui.keys >> k & 1u)
+                sub_post_note(&eng, ui.held_note[k], 0);
+        for (n = 0; n < 128u; n++)
+            if (ui.latched[n >> 5] >> (n & 31u) & 1u)
+                sub_post_note(&eng, (int32_t)n, 0);
+    }
+    switch (ui.glo_item) {
+    case G_MIDI_CH: set.midi_ch = (uint8_t)clamp((int32_t)set.midi_ch + d, 0, 16); break;
+    case G_LOCAL: set.local_off = (uint8_t)(d > 0); break;
+    case G_TUNE: set.tune = (int8_t)clamp((int32_t)set.tune + e, -50, 50); break;
+    case G_BRIGHT: set.dim = (uint8_t)clamp((int32_t)set.dim - d, 0, 3); break;
+    case G_GLOW: {                       /* shown OFF, LOW, HIGH: stored 2, 0, 1 */
+        static const uint8_t ORDER[3] = {2, 0, 1}, POS[3] = {1, 2, 0};
+        set.glow = ORDER[clamp((int32_t)POS[set.glow % 3u] + d, 0, 2)];
+        break;
+    }
+    default: set.focus_exit = (uint8_t)(d > 0); break;
+    }
+    apply_settings();
+    glo_say();
+}
+
 static void turn(uint32_t enc, int32_t e)
 {
     int32_t id = knob_param(enc, shift()), v, step;
     char t[20];
     if (shift())
         ui.sel_used = 1;
+    ui.last_input = plat_ms();
+    if (ui.glo) {
+        if (enc == EN_K1)
+            glo_change(e);
+        else
+            app_say("SETTINGS", "KNOB 1 CHANGES, HOME LEAVES");
+        return;
+    }
     ui.touched_enc = (int32_t)enc;
     ui.touched_at = plat_ms();
     ui.redraw = 1;
@@ -381,11 +528,13 @@ static void turn(uint32_t enc, int32_t e)
 /* ------------------------------------------------------------------ notes --- */
 static void note_send(int32_t note, int32_t vel)
 {
-    sub_post_note(&eng, note, vel);
+    uint32_t ch = set.midi_ch ? set.midi_ch - 1u : 0u;
+    if (!set.local_off)                  /* Local Control off: the keys only send MIDI */
+        sub_post_note(&eng, note, vel);
     if (vel)
-        plat_midi_send(0x09u | 0x90u << 8 | (uint32_t)note << 16 | (uint32_t)vel << 24, TO_USB);
+        plat_midi_send(0x09u | (0x90u | ch) << 8 | (uint32_t)note << 16 | (uint32_t)vel << 24, TO_USB);
     else
-        plat_midi_send(0x08u | 0x80u << 8 | (uint32_t)note << 16, TO_USB);
+        plat_midi_send(0x08u | (0x80u | ch) << 8 | (uint32_t)note << 16, TO_USB);
 }
 
 static void latch_release(uint32_t keep_keys)   /* let go of latched notes no key holds */
@@ -473,6 +622,14 @@ static void press(uint32_t b, uint32_t btn)
     int sh = shift();
     if (b != B_SEL && sh)
         ui.sel_used = 1;
+    ui.last_input = plat_ms();
+    if (ui.glo && b != B_SEL) {          /* the settings page: HOME or SEL + GLO leaves; the rest wait */
+        if (b == B_HOME || (b == B_GLO && sh))
+            glo_close();
+        else
+            app_say("SETTINGS", "HOME LEAVES");
+        return;
+    }
     switch (b) {
     case B_SEL:
         ui.sel_down = 1;
@@ -554,7 +711,7 @@ static void press(uint32_t b, uint32_t btn)
         break;
     case B_GLO:
         if (sh)
-            app_say("SETTINGS", "IN A LATER BUILD");
+            glo_open();
         else
             ui.glo_down = plat_ms();
         break;
@@ -577,7 +734,7 @@ static void press(uint32_t b, uint32_t btn)
         break;
     case B_ARP:
         if (sh) {
-            app_say("ARPEGGIATOR", "IN A LATER BUILD");
+            app_say("SEL + ARP", "NOT USED");
         } else {
             ui.latch = (uint8_t)!ui.latch;
             if (!ui.latch)
@@ -586,8 +743,10 @@ static void press(uint32_t b, uint32_t btn)
         }
         break;
     case B_PLAY:
+        app_say("PLAY/STOP", "FOR LESSONS (LATER BUILD)");
+        break;
     case B_REC:
-        app_say("LOOPER", "IN A LATER BUILD");
+        app_say("REC", "NOT USED");
         break;
     default:
         break;
@@ -633,6 +792,13 @@ static void input(void)
         if ((e = plat_enc((int)k)) == 0)
             continue;
         if (k == EN_SELECT) {
+            ui.last_input = plat_ms();
+            if (ui.glo) {
+                ui.glo_item = (uint8_t)clamp((int32_t)ui.glo_item + (e > 0 ? 1 : -1), 0, G_N - 1);
+                glo_say();
+                ui.redraw = 1;
+                continue;
+            }
             if (ui.saving) {
                 char t[24] = "SAVE TO ";
                 ui.save_slot = (uint8_t)clamp((int32_t)ui.save_slot + e, 0, 15);
@@ -650,8 +816,10 @@ static void input(void)
         ui.redraw = 1;
     ui.keys = keys;
     ui.btn = btn;
-    plat_glow(1);
-    {   /* lights: the open Focus's button, SEL latched, latch, SAVE while edited or saving */
+    if (set.focus_exit && ui.focus && plat_ms() - ui.last_input >= 8000u)   /* GLO: Focus auto-exit */
+        focus_set(F_NONE);
+    {   /* lights: the open Focus's button, SEL latched, latch, SAVE while edited or saving; the buttons in use
+         * glow (GLO: low, high or off), REC not (it does nothing) */
         uint32_t lit = btn;
         if (ui.focus == F_ENV_AMP || ui.focus == F_ENV_FLT)
             lit |= 1u << B_ENV;
@@ -665,7 +833,10 @@ static void input(void)
             lit |= 1u << B_ARP;
         if (ui.saving || edited())
             lit |= 1u << B_SAVE;
-        plat_leds(lit, keys);
+        if (ui.glo)
+            lit |= 1u << B_GLO;
+        plat_lights(lit, keys, set.glow == 2u ? 0u : (((1u << NB) - 1u) & ~(1u << B_REC)) & ~lit, 0u,
+                    set.glow == 1u ? 2 : 1);
     }
 }
 
@@ -745,7 +916,19 @@ static void draw(void)
 
     /* main: save screen, or PRESETS / ALGORITHM and the four knobs for the layer and Focus in force */
     cv_begin(240, 144, C_BLACK);
-    if (ui.saving) {
+    if (ui.glo) {
+        cv_text(6, 0, &FONT_T, "SETTINGS", C_HI);
+        for (i = 0; i < G_N; i++) {
+            int32_t y = 14 + (int32_t)i * 20;
+            int on = i == ui.glo_item;
+            if (on)
+                cv_rect(2, y - 1, 236, 19, C_DIM);
+            cv_text(8, y + 1, &FONT_XS, G_NAME[i], on ? C_WHITE : C_GRAY);
+            glo_text(i, t);
+            cv_text(232 - text_w(&FONT_XS, t), y + 1, &FONT_XS, t, on ? C_WHITE : C_HI);
+        }
+        cv_text(8, 136, &FONT_T, "SELECT: PICK   KNOB 1: CHANGE   HOME: DONE", C_GRAY);
+    } else if (ui.saving) {
         char s[8];
         slot_name(16u + ui.save_slot, s);
         cv_text(8, 8, &FONT_XS, "SAVE TO", C_GRAY);
@@ -929,6 +1112,24 @@ int app_expect(const char *what, int *got)
         *got = !strcmp(ui.msg[1], "OSC2 SILENT: SEL+PRESETS");
     else if (!strcmp(what, "gain"))
         *got = cur.master_gain;
+    else if (!strcmp(what, "glo"))
+        *got = ui.glo;
+    else if (!strcmp(what, "glo_item"))
+        *got = ui.glo_item;
+    else if (!strcmp(what, "midi_ch"))
+        *got = set.midi_ch;
+    else if (!strcmp(what, "local_off"))
+        *got = set.local_off;
+    else if (!strcmp(what, "tune"))
+        *got = set.tune;
+    else if (!strcmp(what, "eng_tune_c"))
+        *got = (int)(eng.tune * 100.0f + (eng.tune < 0.0f ? -0.5f : 0.5f));
+    else if (!strcmp(what, "dim"))
+        *got = set.dim;
+    else if (!strcmp(what, "glow"))
+        *got = set.glow;
+    else if (!strcmp(what, "focus_exit"))
+        *got = set.focus_exit;
     else
         return 0;
     return 1;
