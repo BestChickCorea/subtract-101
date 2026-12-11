@@ -21,9 +21,11 @@ PACKAGE: a release build (identity FM-1_101XXYYZZ: version X.Y.Z) or a developme
 app.h's APP_VERSION). ./build.sh runs this after every package build.
 """
 import base64
+import datetime
 import hashlib
 import json
 import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -179,8 +181,21 @@ def main():
         html = html.replace("{{" + key + "}}", val)
     for mark, val in (("/*LIB*/", lib), ("/*META*/", meta), ("/*APP*/", "null")):
         html = one(html, "web/installer.html", mark, val)
+    commit = subprocess.run(["git", "-C", str(ROOT), "rev-parse", "--short", "HEAD"], capture_output=True,
+                            text=True).stdout.strip() or "?"
+    built = datetime.datetime.now(datetime.timezone.utc).strftime("%-d %b %Y, %H:%M UTC")
+    sha = hashlib.sha256(raw).hexdigest()
+    fwbox = (f'<div class="fwbox" role="note" aria-label="The firmware in this page">'
+             f'<p class="fwname">{name} {version}</p>'
+             f'<p class="small">The firmware inside this page: built {built} from commit {commit}. Identity {product}, '
+             f'{len(raw):,} bytes, SHA-256 <code>{sha[:16]}</code>…</p></div>')
     html = one(html, "web/installer.html", "<h1>Install {{NAME}}</h1>".replace("{{NAME}}", name),
-               f"<h1>Back up and install {name}</h1>")
+               f"<h1>Back up and install {name}</h1>\n  {fwbox}")
+    html = one(html, "web/installer.html", "</style>", """  .fwbox { border: 2px solid var(--accent); border-radius: 10px; padding: 10px 14px; margin: 0 0 20px; }
+  .fwbox p { margin: 0; }
+  .fwbox .fwname { font-weight: 600; font-size: 18px; }
+  .fwbox code { font-size: 12px; }
+</style>""")
     html = one(html, "web/installer.html", f"<title>Install · {name}</title>", f"<title>Back up and install · {name}</title>")
     html = one(html, "web/installer.html", 'href="../"', f'href="{GUIDE}"')
     html = one(html, "web/installer.html", "<head>", "<head>\n" + embed_fetch({pkg_name: raw, boot_name: boot.read_bytes()}))
