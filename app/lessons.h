@@ -77,7 +77,7 @@ static const lstep_t CH0[] = {
     {.type = L_OBSERVE, .title = "READING THE SCREEN",
      .text = "Top: what you changed. Cards: PRESETS, ALGORITHM, KNOB 1-4. Below: the scope, octave, voices, load."},
     {.type = L_OBSERVE, .title = "SETTINGS",
-     .text = "SEL + GLO opens the settings: MIDI channel, Local Control, tune, brightness, button glow, Focus exit."},
+     .text = "SEL + GLO opens the settings: MIDI channel, Local Control, Master Tune, button glow, Focus exit."},
 };
 
 /* ---- 1 The Raw Wave ----------------------------------------------------------------------------------------- */

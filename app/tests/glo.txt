@@ -1,4 +1,5 @@
-# GLO settings (SEL + GLO): SELECT picks, KNOB 1 changes, HOME leaves and saves; every setting does what it says
+# GLO settings (SEL + GLO): SELECT picks, KNOB 1 changes, HOME leaves and saves; every setting does what it says.
+# The screen stays at full brightness (no Brightness setting: dimming upset the knobs on a unit)
 wait 600
 expect backlight 16
 press SEL
@@ -24,12 +25,6 @@ turn K1 12
 wait 30
 expect tune 12
 expect eng_tune_c 12
-# Brightness 50 %
-turn SELECT 1
-turn K1 -2
-wait 30
-expect dim 2
-expect backlight 8
 # Button glow: LOW -> HIGH
 turn SELECT 1
 turn K1 1
@@ -68,8 +63,7 @@ expect midi_ch 2
 expect local_off 1
 expect tune 12
 expect eng_tune_c 12
-expect dim 2
-expect backlight 8
+expect backlight 16
 expect glow 1
 expect focus_exit 1
 # Focus auto-exit: a Focus closes after 8 s untouched

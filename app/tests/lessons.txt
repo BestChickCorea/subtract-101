@@ -109,3 +109,27 @@ reboot
 wait 600
 expect progress1 3
 expect progress0 31
+# FX in a lesson compares with the chapter's start: chapter 1 began on the sine
+press SEL
+tap HOME
+release SEL
+wait 30
+turn SELECT -20
+turn SELECT 1
+tap OCT+
+wait 100
+expect les_step 2
+tap OCT+
+wait 100
+expect les_step 3
+turn PRESET 127
+wait 100
+tap FX
+wait 100
+expect eng_osc1 0
+tap FX
+wait 100
+expect eng_osc1 127
+tap HOME
+tap HOME
+wait 30

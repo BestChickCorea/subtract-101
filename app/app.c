@@ -142,7 +142,6 @@ static void apply_settings(void)         /* GLO's settings, into the engine and 
     midi_ch_in = set.midi_ch;
     eng.tune = (float)set.tune * 0.01f;
     eng.retrigger = set.retrigger;
-    plat_backlight(PLAT_BACKLIGHT_FULL - 4u * set.dim);
 }
 
 void app_init(void)
@@ -372,9 +371,11 @@ static int osc2_silent(uint32_t id)
 /* --------------------------------------------------------- GLO settings --- */
 /* SEL + GLO opens the page; SELECT picks a setting, KNOB 1 changes it, HOME (or SEL + GLO) leaves and saves them,
  * only if something changed (one flash write). The keys keep playing, so Master Tune can be heard as it moves. */
-enum { G_MIDI_CH, G_LOCAL, G_TUNE, G_BRIGHT, G_GLOW, G_FOCUS_EXIT, G_N };
-static const char *const G_NAME[G_N] = {"MIDI CHANNEL", "LOCAL CONTROL", "MASTER TUNE", "BRIGHTNESS", "BUTTON GLOW",
-                                         "FOCUS AUTO-EXIT"};
+enum { G_MIDI_CH, G_LOCAL, G_TUNE, G_GLOW, G_FOCUS_EXIT, G_N };
+/* (no Brightness: the FM-1 dims its backlight by switching PA2, which also enables the key and knob matrix, so a
+ * dimmed screen made the knobs miss steps on a unit, 2026-12-11; fm1-base's plat_backlight. Until that is solved there,
+ * the screen stays full; set.dim is kept, unused) */
+static const char *const G_NAME[G_N] = {"MIDI CHANNEL", "LOCAL CONTROL", "MASTER TUNE", "BUTTON GLOW", "FOCUS AUTO-EXIT"};
 
 static void int_text(char *t, int32_t v, int plus)   /* appended */
 {
@@ -417,7 +418,6 @@ static void glo_text(uint32_t i, char *t)          /* the setting's value, in wo
         text_cat(t, " Hz");
         break;
     }
-    case G_BRIGHT: int_text(t, 100 - 25 * (int32_t)set.dim, 0); text_cat(t, " %"); break;
     case G_GLOW: text_cat(t, GLOW[set.glow % 3u]); break;
     default: text_cat(t, set.focus_exit ? "AFTER 8 S" : "OFF"); break;
     }
@@ -467,7 +467,6 @@ static void glo_change(int32_t e)                 /* KNOB 1 on the page */
     case G_MIDI_CH: set.midi_ch = (uint8_t)clamp((int32_t)set.midi_ch + d, 0, 16); break;
     case G_LOCAL: set.local_off = (uint8_t)(d > 0); break;
     case G_TUNE: set.tune = (int8_t)clamp((int32_t)set.tune + e, -50, 50); break;
-    case G_BRIGHT: set.dim = (uint8_t)clamp((int32_t)set.dim - d, 0, 3); break;
     case G_GLOW: {                       /* shown OFF, LOW, HIGH: stored 2, 0, 1 */
         static const uint8_t ORDER[3] = {2, 0, 1}, POS[3] = {1, 2, 0};
         set.glow = ORDER[clamp((int32_t)POS[set.glow % 3u] + d, 0, 2)];
@@ -495,6 +494,7 @@ static struct {
     uint8_t said_on;                     /* "on target" said for this stage */
     uint8_t score;                       /* the last challenge score */
     Patch_t keep, keep_stored;           /* the patch, and the slot as saved, before the Hub */
+    Patch_t start;                       /* the chapter's starting sound: FX compares with it (A) */
     uint8_t keep_slot;
     uint16_t prog_was[16];               /* progress as the Hub opened: saved on leaving only if changed */
     uint32_t ref_t0;                     /* the reference phrase: started at (0: not playing) */
@@ -618,7 +618,7 @@ static void les_step_start(void)
     for (i = 0; i < st->no; i++)
         sub_param_set(&cur, st->o[i].p, st->o[i].v);
     engine_load(&cur);
-    stored = cur;                        /* FX compares with the step's start */
+    stored = st->type == L_CHALLENGE ? cur : les.start;   /* FX compares with the chapter's start (a challenge: Init) */
     if (st->open)
         focus_set((uint8_t)(st->open - 1u));
     t[0] = 0;
@@ -644,6 +644,7 @@ static void les_chapter_start(uint32_t ch)
     for (i = 0; i < c->no; i++)
         sub_param_set(&p, c->o[i].p, c->o[i].v);
     cur = p;
+    les.start = p;
     focus_set(c->open ? (uint8_t)(c->open - 1u) : F_NONE);
     while (first + 1u < c->ns && (set.progress[ch] >> first & 1u))   /* on from the first step not done */
         first++;
@@ -1299,7 +1300,7 @@ static void press(uint32_t b, uint32_t btn)
             ui.compare = 1;
             cur = stored;
             sub_post_patch(&eng, &cur);
-            app_say("COMPARE", les.mode == HUB_LESSON ? "A: THE STEP'S START" : "A: STORED");
+            app_say("COMPARE", les.mode == HUB_LESSON ? "A: THE CHAPTER'S START" : "A: STORED");
             if (les.mode == HUB_LESSON && les_step()->type == L_COMPARE && !les.done_at)
                 les_step_done();
         }
@@ -1802,6 +1803,10 @@ int app_expect(const char *what, int *got)
         *got = set.progress[14];
     else if (!strcmp(what, "osc1"))
         *got = cur.osc1_morph;
+    else if (!strcmp(what, "eng_osc1"))
+        *got = eng.patch.osc1_morph;
+    else if (!strcmp(what, "stored_osc1"))
+        *got = stored.osc1_morph;
     else
         return 0;
     return 1;

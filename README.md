@@ -88,7 +88,7 @@ Working, and checked on the computer:
   A/B compare, patch browse, save to U01-U16 (kept across power-off), note latch, octave and transpose, MIDI in
   (USB, TRS) and out (USB), a scope, the load meter, screen-reader messages.
 
-GLO settings (MIDI channel, Local Control, Master Tune, brightness, button glow, Focus auto-exit).
+GLO settings (MIDI channel, Local Control, Master Tune, button glow, Focus auto-exit).
 
 The Learning Hub (SEL + HOME): all 15 chapters of Curriculum v3.0, 77 steps, progress kept.
 

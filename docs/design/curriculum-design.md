@@ -49,7 +49,7 @@ when playing**, so what you learn carries straight over to Free Synth mode and t
 | Focus buttons (ENV, SEQ, SEL + FX) | Open and close as in Free Synth; locked knobs stay locked |
 | **OCT+** | Next step (observe steps) / skip step (target steps) |
 | **OCT−** | Previous step |
-| **FX** | A/B compare: the step's starting state (A) ↔ your edit (B) |
+| **FX** | A/B compare: the chapter's starting sound (A) ↔ your edit (B); in a challenge, Init (A) |
 | **PLAY/STOP** | Plays the step's **reference**: a 2 s phrase on the target sound (lit while it plays) |
 | **SEL + PLAY/STOP** | Says the step's text again (screen reader) |
 | **HOME** | Closes an open Focus, latched SEL or the save screen first (`EV_HOME`); otherwise back to the Hub. HOME in the Hub leaves it, and the patch from before comes back |
@@ -164,7 +164,7 @@ typedef struct {
    ALGORITHM, four cards KNOB 1–4, the lit card is the one you turned; the mode line, the scope, and the status line
    (octave, voices, load).
 9. `OBSERVE` **Settings:** SEL + GLO opens them: SELECT picks, KNOB 1 changes, HOME keeps them. MIDI channel and Local
-   Control (for playing with a computer), Master Tune (to match another instrument), Brightness, Button Glow (how
+   Control (for playing with a computer), Master Tune (to match another instrument), Button Glow (how
    brightly the buttons in use glow), Focus Auto-Exit. Accessibility switches join them as they arrive: High-Contrast
    Zoom (also GLO held 1.5 s), Low-Motion, earcons, curve sonification (SEQ held 1 s), key-light hints.
 
@@ -437,7 +437,7 @@ A row with no chapter is a bug in this document. Steps are `chapter.step`; "EAR"
 | Spectrum, ghost curves, View A / B | 1.1 (spectrum), every TARGET step (ghosts); 0.8 |
 | `OSC2 SILENT` hint, `NOT IN THIS VIEW`, `Locked in this step` | 2.1; §2.1 |
 | Screen reader (spoken changes, step text, SEL + PLAY/STOP) | 0.1; §1 |
-| GLO settings: MIDI Channel, Local Control, Master Tune, Brightness, Button Glow, Focus Auto-Exit | 0.9 |
+| GLO settings: MIDI Channel, Local Control, Master Tune, Button Glow, Focus Auto-Exit | 0.9 |
 | High-Contrast Zoom, Low-Motion, earcons, curve sonification, key-light hints | 0.9; 6.2 (key hint) |
 | Speaker below ~250 Hz (headphones flag) | 3.5, 4.4, 4.5, 14.1 |
 | MIDI in (USB, TRS) and out (USB) | not a lesson (needs other gear): the Guide's MIDI section |

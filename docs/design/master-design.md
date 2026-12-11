@@ -12,7 +12,8 @@ Document set: Master Design v2.3, Curriculum v3.0, Patch Spec v2.3, Engineering 
   metronome and MIDI clock. Note Latch stays on `ARP`: it lets you hear a sound without holding the keys. `REC` and
   `SEL + ARP` are reserved; `PLAY/STOP` belongs to the lessons and the Ear Trainer.
 * **Patch Level** (the patch's loudness trim, ±dB) is on the panel: Detail Focus, `SEL + KNOB 4`.
-* **GLO settings built:** MIDI Channel, Local Control, Master Tune, Brightness, Button Glow, Focus Auto-Exit (section 2).
+* **GLO settings built:** MIDI Channel, Local Control, Master Tune, Button Glow, Focus Auto-Exit (section 2). Brightness
+  was built and withdrawn: dimming the backlight upset the knobs (section 2).
 * **A silent OSC 2 says so.** Turning OSC 2's detune, interval or wave (or Sync's depth) while the mix is 0, so OSC 2
   can't be heard, shows "OSC2 SILENT: SEL+PRESETS" (spoken too), instead of a change nobody hears.
 * Measured on a unit: six voices of F09 with the FX at **45%** of core 0. One core stays.
@@ -64,8 +65,12 @@ Transform the M-VAVE FM-1 from a 6-operator FM pocket synth into a **dedicated s
 4. **Global Settings (`SEL + GLO`):** `SELECT` picks a setting, `KNOB 1` changes it, `HOME` leaves; saved to flash
    when you leave, only if something changed. The keys keep playing. Each setting is spoken.
    * **Built (v2.3):** MIDI Channel (`Omni` / `1–16`: in, and out on that channel), Local Control (`On/Off`), Master
-     Tune (± 50 c, shown as A in Hz), Brightness (`25/50/75/100 %`, fm1-base's backlight), Button Glow (`Off` / `Low`
-     / `High`: the buttons in use, REC never), Focus Auto-Exit (`Off` / `8 s`).
+     Tune (± 50 c, shown as A in Hz), Button Glow (`Off` / `Low` / `High`: the buttons in use, REC never), Focus
+     Auto-Exit (`Off` / `8 s`).
+   * **Brightness: withdrawn.** The FM-1's backlight pin (PA2) is also the key and knob matrix's enable, so
+     fm1-base's dimming (PA2 switched on 16-tick cycles) blanks the matrix while dark: at 25 % the knobs missed steps
+     on a unit (2026-12-11), and every dimmed level blanks it some of the time. The screen stays full until dimming
+     that keeps the matrix lit during its reads exists in fm1-base.
    * **Added with their features:** Velocity (`Off` default / `On` with Velo) and Velocity Curve; High-Contrast Zoom,
      Low-Motion, Musical Earcons (`Off` / `Detents Only` / `Full`), Curve Sonification; Key LEDs (`Off` / `State` /
      `State + Lessons`). A setting appears when what it switches exists, never before.
