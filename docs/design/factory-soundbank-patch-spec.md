@@ -1,7 +1,7 @@
 # Subtract 101 — M-VAVE FM-1 Subtractive Synthesizer Firmware
 ## Factory Sound Bank & Patch Binary Format Specification (v2.3)
 
-**v2.3:** the four glides are audible and musical. On the cubic glide curve the earlier bytes (15, 38, 28, 22) gave
+**v2.3:** the cross-reference (section 5) follows Curriculum v3.0. The four glides are audible and musical. On the cubic glide curve the earlier bytes (15, 38, 28, 22) gave
 1–13 ms, too short to hear; now F02 `57` (45 ms, a subtle slide), F03 `63` (61 ms, a 303's slide), F05 `70` (84 ms),
 F07 `79` (120 ms, an expressive portamento). Glide sounds only between overlapping notes in these mono patches.
 
@@ -213,10 +213,11 @@ Lessons and the Ear Trainer reuse `factory_patches[16]`. They add no patch data 
 
 | Where | Starts from / evaluates against |
 | :--- | :--- |
-| Ch. 1–4 | `F01` with overrides (see the Curriculum) |
-| Ch. 8 Challenge 1 | `F02 SUB BASS 80`, FX masked |
-| Ch. 8 Challenge 2 | `F09 WARM PAD`, FX masked |
-| Ch. 8 Challenge 3 | `F05 SYNC LEAD`, FX masked |
-| Ch. 9 | starts `F15` dry; step 3 = `F15`'s delay |
-| Ch. 10 | starts `F09` dry; step 2 = `F09`'s reverb; step 3 = `F09`'s chorus |
+| Ch. 0–8 | `F01` (Ch. 0: `F09`) with overrides; targets matched to `F02`, `F03`, `F05`–`F13`, `F16` (see the Curriculum) |
+| Ch. 9 | `F01` with overrides; step 4 = `F14`'s S&H |
+| Ch. 10 | `F09` dry; shape steps match `F08`, `F10` |
+| Ch. 11 | `F07` set to Poly, glide 0 |
+| Ch. 12 | starts `F15` dry; step 3 = `F15`'s delay |
+| Ch. 13 | starts `F09` dry; `F09`'s reverb and chorus I, `F08`'s chorus II |
+| Ch. 14 Challenges 1–5 | `F02`, `F09`, `F05`, `F14`, `F16`, FX masked |
 | Ear Trainer Tier 3 | any F-patch, with FX |
