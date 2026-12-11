@@ -949,6 +949,220 @@ static int les_press(uint32_t b, int sh)
     }
 }
 
+/* ---------------------------------------------------------- ghost curves --- */
+/* In a lesson with targets, the footer draws the part of the sound the step is about: the target as a dotted ghost
+ * (the patch with the step's targets reached), your sound as a solid line over it (Curriculum 2.3 "ghost curves",
+ * drawn from the patch values, nothing rendered). */
+#define C_GHOST RGB(70, 205, 245)       /* the target, and only the target: cyan, a hue the amber theme never uses */
+enum { GH_NONE, GH_WAVE, GH_FILTER, GH_AMP, GH_FLT, GH_LFO, GH_TAIL, GH_GLIDE, GH_LEVEL };
+
+static uint32_t ghost_kind(uint32_t p)
+{
+    switch (p) {
+    case P_OSC1_WAVE: case P_MIX: case P_OSC2_WAVE: case P_SEMI: case P_DETUNE: case P_MODE: case P_MOD_DEPTH:
+    case P_SUB_OCT:
+        return GH_WAVE;
+    case P_FMODE: case P_CUTOFF: case P_RES: case P_KEYTRACK: case P_DRIVE: case P_SLOPE: case P_FTYPE:
+        return GH_FILTER;
+    case P_AMP_A: case P_AMP_D: case P_AMP_S: case P_AMP_R:
+        return GH_AMP;
+    case P_FLT_A: case P_FLT_D: case P_FLT_S: case P_FLT_R: case P_ENV_AMT:
+        return GH_FLT;
+    case P_LFO_WAVE: case P_LFO_DEST: case P_LFO_RATE: case P_LFO_DEPTH:
+        return GH_LFO;
+    case P_DLY_TIME: case P_DLY_MIX: case P_REV_SIZE: case P_REV_MIX: case P_CHORUS:
+        return GH_TAIL;
+    case P_MONO: case P_GLIDE:
+        return GH_GLIDE;
+    case P_GAIN:
+        return GH_LEVEL;
+    default:
+        return GH_NONE;
+    }
+}
+
+static float gh_shape(uint32_t w, float ph)          /* one of the waves at phase 0..1, -1..1 (OSC2 / LFO order) */
+{
+    ph -= fm_floorf(ph);
+    switch (w) {
+    case 0: return fm_sin_turns(ph);
+    case 1: return ph < 0.5f ? 4.0f * ph - 1.0f : 3.0f - 4.0f * ph;
+    case 2: return 2.0f * ph - 1.0f;
+    case 3: return ph < 0.5f ? 1.0f : -1.0f;
+    default: {                                       /* noise: a fixed scatter, so it doesn't crawl */
+        uint32_t h = (uint32_t)(ph * 997.0f) * 2654435761u;
+        return (float)(h >> 16 & 0xFFFFu) * (2.0f / 65535.0f) - 1.0f;
+    }
+    }
+}
+
+static float gh_osc1(const Patch_t *p, float ph)     /* OSC 1's morph: sine 0, tri 42, saw 85, square 127 */
+{
+    static const uint8_t AT[4] = {0, 42, 85, 127}, W[4] = {0, 1, 2, 3};
+    uint32_t i = 0;
+    float f;
+    while (i < 2u && p->osc1_morph > AT[i + 1])
+        i++;
+    f = (float)(p->osc1_morph - AT[i]) / (float)(AT[i + 1] - AT[i]);
+    return (1.0f - f) * gh_shape(W[i], ph) + f * gh_shape(W[i + 1], ph);
+}
+
+static float gh_wave(const Patch_t *p, float x)      /* one cycle of OSC 1 (two for the sub), as the mode makes it */
+{
+    float r2 = fm_exp2f(((float)p->osc2_semi + (float)p->osc2_detune * 0.01f) * (1.0f / 12.0f)), mix = p->osc_mix / 127.0f;
+    float mod = p->osc_mod_depth / 127.0f, o1, o2, y;
+    if (p->osc_mode == OSC_MODE_SYNC) {
+        r2 *= fm_exp2f(mod * 3.0f);                  /* up to +36 semitones, restarted each OSC 1 cycle */
+        o2 = gh_shape(p->osc2_wave, x * r2);
+    } else {
+        o2 = gh_shape(p->osc2_wave, x * r2);
+    }
+    if (p->osc_mode == OSC_MODE_XFM)
+        o1 = gh_osc1(p, x + mod * o2);
+    else
+        o1 = gh_osc1(p, x);
+    y = (1.0f - mix) * o1 + mix * o2;
+    if (p->osc_mode == OSC_MODE_SUB)
+        y = (y + mod * gh_shape(3, x * (p->sub_octave ? 0.25f : 0.5f))) / (1.0f + mod);
+    return y;
+}
+
+static float gh_filter_db(const Patch_t *p, float x)  /* the filter's gain in dB at 20 Hz * 1000^x */
+{
+    float f = 20.0f * fm_exp2f(x * 9.9657842f), w = f / sub_cutoff_hz((float)p->filter_cutoff);
+    float k = 2.0f - 1.97f * (float)p->filter_res / 127.0f, a = 1.0f - w * w, d2 = a * a + k * k * w * w, g2;
+    switch (p->filter_mode) {
+    case FILTER_BPF: g2 = k * k * w * w / d2; break;
+    case FILTER_HPF: g2 = w * w * w * w / d2; break;
+    default:
+        g2 = 1.0f / d2;
+        if (p->filter_slope)                         /* 24 dB: a plain stage before the resonant one */
+            g2 /= a * a + 4.0f * w * w;
+        break;
+    }
+    return 10.0f * fm_log2f(g2 + 1e-9f) * 0.30103f;
+}
+
+static float gh_env_ms(const Patch_t *p, int flt, float hold)   /* the contour's length */
+{
+    const uint8_t *e = flt ? &p->flt_attack : &p->amp_attack;
+    return sub_env_ms(e[0]) + sub_env_ms(e[1]) + hold + sub_env_ms(e[3]);
+}
+
+static float gh_env(const Patch_t *p, int flt, float t, float hold)   /* the ADSR at t ms, the key held for hold */
+{
+    const uint8_t *e = flt ? &p->flt_attack : &p->amp_attack;
+    float a = sub_env_ms(e[0]), d = sub_env_ms(e[1]), s = e[2] / 127.0f, r = sub_env_ms(e[3]), on = a + d + hold, lv;
+    if (t < a)
+        return t / a;
+    if (t < on) {
+        lv = s + (1.0f - s) * fm_expf(-4.6f * (t - a) / d);   /* 99 % of the way in the decay time */
+        return lv;
+    }
+    lv = s + (1.0f - s) * fm_expf(-4.6f * (on - a) / d);
+    return lv * fm_expf(-4.6f * (t - on) / r);
+}
+
+static float gh_lfo(const Patch_t *p, float x)       /* one second of the LFO, scaled by its depth */
+{
+    float cyc = fm_minf(sub_lfo_hz((float)p->lfo_rate), 12.0f), ph = x * cyc, v;
+    if (p->lfo_wave == LFO_SH) {                     /* a fixed random step each cycle */
+        uint32_t h = ((uint32_t)ph + 7u) * 2654435761u;
+        v = (float)(h >> 16 & 0xFFFFu) * (2.0f / 65535.0f) - 1.0f;
+    } else {
+        static const uint8_t W[3] = {0, 1, 3};
+        v = gh_shape(W[p->lfo_wave % 3u], ph);
+    }
+    return v * (float)p->lfo_depth / 127.0f;
+}
+
+static float gh_tail(const Patch_t *p, float t)      /* the echoes and the reverb over 1.5 s after a short note */
+{
+    float dt = sub_delay_ms((float)p->delay_time), wet = 0.6f * p->delay_mix_fb / 127.0f, fb = 0.65f * p->delay_mix_fb / 127.0f;
+    float rv = 0.6f * p->reverb_mix / 127.0f * fm_expf(-t / (200.0f + 12.0f * (float)p->reverb_size)), y = 0.0f;
+    float n = t / dt;
+    if (n >= 1.0f && n - fm_floorf(n) < 0.12f)       /* an echo: a bar at each repeat */
+        y = wet * fm_powf(fb, fm_floorf(n) - 1.0f);
+    return fm_maxf(y, rv);
+}
+
+static float gh_glide(const Patch_t *p, float t)     /* a fifth up, legato, over 400 ms: where the pitch is */
+{
+    float g = sub_glide_ms((float)p->glide_time);
+    if (t < 100.0f)
+        return 0.0f;
+    if (g < 1.0f)
+        return 1.0f;
+    return 1.0f - fm_expf(-4.6f * (t - 100.0f) / g);
+}
+
+static float gh_value(uint32_t kind, const Patch_t *p, float x, float scale)   /* -1..1 (or 0..1) at x 0..1 */
+{
+    switch (kind) {
+    case GH_WAVE: return gh_wave(p, x);
+    case GH_FILTER: return fm_clampf((gh_filter_db(p, x) + 24.0f) / 36.0f, 0.0f, 1.0f);
+    case GH_AMP: return gh_env(p, 0, x * scale, 0.25f * scale);
+    case GH_FLT: {
+        float e = gh_env(p, 1, x * scale, 0.25f * scale) * (float)p->filter_env_amt / 64.0f;
+        return 0.5f + 0.5f * e;
+    }
+    case GH_LFO: return gh_lfo(p, x);
+    case GH_TAIL: {                                  /* in dB (-48 .. 0), so every echo shows, as it is heard */
+        float v = gh_tail(p, x * 1500.0f);
+        return v > 0.004f ? 1.0f + fm_log2f(v * (1.0f / 0.6f)) * 6.0206f / 48.0f : 0.0f;
+    }
+    case GH_GLIDE: return gh_glide(p, x * 400.0f);
+    default: return 0.0f;
+    }
+}
+
+static void gh_plot(uint32_t kind, const Patch_t *p, float scale, uint16_t col, int dotted)
+{
+    int bip = kind == GH_WAVE || kind == GH_LFO;     /* around the middle, or up from the floor */
+    int32_t x, prev = -1;
+    for (x = 0; x < 232; x++) {
+        float v = gh_value(kind, p, (float)x / 231.0f, scale);
+        int32_t y = bip ? 20 - (int32_t)(fm_clampf(v, -1.0f, 1.0f) * 17.0f) : 38 - (int32_t)(fm_clampf(v, 0.0f, 1.0f) * 35.0f);
+        if (prev >= 0 && (!dotted || (x & 3) < 2))
+            cv_line(3 + x, prev, 4 + x, y, col);
+        prev = y;
+    }
+}
+
+static int les_draw_ghost(void)                       /* the footer's curve: 1 if drawn */
+{
+    const lstep_t *st;
+    Patch_t g;
+    uint32_t kind, i;
+    float scale = 1.0f;
+    if (les.mode != HUB_LESSON)
+        return 0;
+    st = les_step();
+    if (st->type != L_TARGET || !st->n)
+        return 0;
+    kind = ghost_kind(st->t[(st->flags & LF_SEQ) ? les.stage : 0].p);
+    if (kind == GH_NONE)
+        return 0;
+    g = cur;                                         /* the ghost: your sound with the step's targets reached */
+    for (i = 0; i < st->n; i++)
+        if (!(st->flags & LF_SEQ) || i == les.stage)
+            sub_param_set(&g, st->t[i].p, st->t[i].v);
+    if (kind == GH_AMP || kind == GH_FLT)            /* one time scale for both, the longer one */
+        scale = fm_maxf(gh_env_ms(&g, kind == GH_FLT, 0.0f), gh_env_ms(&cur, kind == GH_FLT, 0.0f)) * 1.33f;
+    if (kind == GH_LEVEL) {                          /* the level: two bars, the target's dotted */
+        int32_t wg = 4 + (int32_t)g.master_gain * 228 / 127, wc = 4 + (int32_t)cur.master_gain * 228 / 127, x;
+        for (x = 4; x < wg; x += 4)
+            cv_rect(x, 8, 2, 10, C_GHOST);
+        cv_rect(4, 24, wc - 4, 10, C_WHITE);
+        return 1;
+    }
+    if (kind == GH_WAVE || kind == GH_LFO)
+        cv_line(3, 20, 235, 20, C_LINE);
+    gh_plot(kind, &g, scale, C_GHOST, 1);
+    gh_plot(kind, &cur, scale, C_WHITE, 0);
+    return 1;
+}
+
 static void wrap_draw(int32_t x, int32_t y, int32_t w, const felucca_font_t *f, int32_t lh, uint32_t maxl,
                       const char *s, uint16_t col)   /* words wrapped to width w */
 {
@@ -1029,7 +1243,7 @@ static void les_draw_step(void)
     wrap_draw(6, 32, 228, &FONT_XS, 15, 4, st->text, C_GRAY);
     if (st->type == L_TARGET) {
         for (i = 0; i < st->n; i++) {
-            int32_t y = 94 + (int32_t)i * 12;
+            int32_t y = 95 + (int32_t)i * 12;
             const lt_t *tg = &st->t[i];
             int ok = les_target_ok(tg), now_stage = !(st->flags & LF_SEQ) || i == les.stage;
             if ((st->flags & LF_SEQ) && i > les.stage)
@@ -1039,11 +1253,13 @@ static void les_draw_step(void)
             t[0] = 0;
             text_cat(t, sub_param(tg->p)->name);
             cv_text(8, y, &FONT_T, t, now_stage ? C_GRAY : C_DIM);
-            t[0] = 0;
-            text_cat(t, a);
-            text_cat(t, tg->kind == T_MAX ? "  MAX " : tg->kind == T_MIN ? "  MIN " : "  > ");
-            text_cat(t, b);
-            cv_text(100, y, &FONT_T, t, ok ? C_HI : C_AMB);
+            {                            /* yours, then the target in the ghost's colour */
+                int32_t xx = cv_text(100, y, &FONT_T, a, C_WHITE);
+                t[0] = 0;
+                text_cat(t, tg->kind == T_MAX ? "  MAX " : tg->kind == T_MIN ? "  MIN " : "  > ");
+                text_cat(t, b);
+                cv_text(xx, y, &FONT_T, t, C_GHOST);
+            }
             if (ok)
                 cv_text(226, y, &FONT_T, "OK", C_HI);
         }
@@ -1060,7 +1276,6 @@ static void les_draw_step(void)
         }
         cv_text(8, 100, &FONT_XS, les.done_at ? "DONE" : h, les.done_at ? C_HI : C_AMB);
     }
-    cv_text(8, 131, &FONT_T, "OCT+ NEXT  OCT- BACK  PLAY: HEAR  HOME: HUB", C_GRAY);
 }
 
 static void turn(uint32_t enc, int32_t e)
@@ -1614,7 +1829,7 @@ static void draw(void)
 
     /* footer: a scope of the voices (before FX), and the status line */
     cv_begin(240, 60, C_BLACK);
-    {
+    if (!les_draw_ghost()) {
         uint32_t w = eng.tap_w, x;
         int32_t prev = 20;
         for (x = 0; x < 236u; x++) {
@@ -1650,6 +1865,11 @@ static void draw(void)
         }
         if (ui.latch)
             text_cat(t, "  LATCH");
+        if (les.mode == HUB_LESSON) {        /* in a lesson: what the buttons do, instead */
+            t[0] = 0;
+            text_cat(t, les_step()->type == L_CHALLENGE ? "OCT+ SCORE" : "OCT+ NEXT");
+            text_cat(t, "  OCT- BACK  PLAY: HEAR  HOME: HUB");
+        }
         cv_text(6, 44, &FONT_T, t, C_GRAY);
     }
     cv_blit(0, 180);

@@ -60,7 +60,7 @@ Transform the M-VAVE FM-1 from a 6-operator FM pocket synth into a **dedicated s
 1. **Free Synth Mode (default):** the 6-voice engine, Chorus/Delay/Reverb, patch browser (`SELECT`) and Note Latch (`ARP`).
    * `HOME` returns here from anywhere.
    * `HOME` again cycles **View A** (Split Scope + Spectrum, default) and **View B** (Signal Chain).
-2. **Guided Lessons (`SEL + HOME` → Lessons):** step-by-step exercises with dotted yellow "ghost" targets, and unrelated knobs soft-locked. See the Curriculum.
+2. **Guided Lessons (`SEL + HOME` → Lessons):** step-by-step exercises with dotted cyan "ghost" targets (your sound in white over them), and unrelated knobs soft-locked. See the Curriculum.
 3. **Ear Trainer (`SEL + HOME` → Ear Trainer):** visuals hidden behind a lock card; `PLAY/STOP` to listen, `OCT+` to check the match.
 4. **Global Settings (`SEL + GLO`):** `SELECT` picks a setting, `KNOB 1` changes it, `HOME` leaves; saved to flash
    when you leave, only if something changed. The keys keep playing. Each setting is spoken.
