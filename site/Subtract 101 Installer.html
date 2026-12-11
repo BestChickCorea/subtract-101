@@ -73,6 +73,10 @@
   dialog .row { display: flex; gap: 12px; justify-content: flex-end; margin: 24px 0 0; }
   button.plain { background: none; color: var(--fg); border: 1px solid var(--dim); }
   @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+  .fwbox { border: 2px solid var(--accent); border-radius: 10px; padding: 10px 14px; margin: 0 0 20px; }
+  .fwbox p { margin: 0; }
+  .fwbox .fwname { font-weight: 600; font-size: 18px; }
+  .fwbox code { font-size: 12px; }
 
   /* the backup section (fm1-base's backup page, inside the installer): in the installer's colours and type */
   #bk { margin: 8px 0 32px; }
@@ -107,6 +111,7 @@
 <main>
   <button type="button" class="lang" id="lang" lang="ja">日本語</button>
   <h1>Back up and install Subtract 101</h1>
+  <div class="fwbox" role="note" aria-label="The firmware in this page"><p class="fwname">Subtract 101 0.1-dev (development build)</p><p class="small">The firmware inside this page: built 11 Dec 2026, 20:52 UTC from commit 68e0a59. Identity FM-1_10100, 616,895 bytes, SHA-256 <code>87b1984acd3da8b7</code>…</p></div>
   <p data-t="intro">Connect the FM-1 by USB, then press Install. It works in Chrome or Edge; the browser asks once to allow MIDI: allow it.</p>
   <p data-t="warn">Do not unplug the USB cable while writing.</p>
   <p class="small" data-t="direct"></p>
