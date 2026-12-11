@@ -19,7 +19,6 @@ Built on [fm1-base](https://github.com/charlesvestal/fm1-base) (MPL-2.0), on fel
 | `app/site/landing.md` | The web site's front page |
 | `tools/make_site.sh`, `publish_site.sh` | The web site from a release package (front page, installer, backup page, emulator, guide, package), and its push to GitHub Pages |
 | `.github/workflows/release.yml` | A release: built and attested on GitHub by the shared FM-1 builder when a `vX.Y` tag is pushed |
-| `fmhub.json`, `firmware.json` | The firmware described for The Firmware Hub, and for hubs that read fm1-base's format (written by the build) |
 | `web/emulator.html` | The emulator page's template (`tools/make_emulator.py` puts the firmware inside) |
 | `docs/guide.html`, `docs/img/` | The guide's source and its screenshots (`app/tests/screens.txt`) |
 | `tools/build_web.sh` | The emulator and the guide as single files that open from disk, in `site/` |
@@ -41,23 +40,21 @@ Emscripten when it is installed, else `tools/wasi/emcc` (clang, wasm-ld, a WASI 
 builtins: on Debian/Ubuntu `apt install clang lld wasi-libc libclang-rt-18-dev-wasm32`). The page around it follows
 the FM-1's layout; it needs no server.
 
-## Release, site and hubs
+## Release and site
 
 The way fm1-base's firmwares do it (CTL-1, X0X, LOOM-8):
 
 1. **Release.** `git tag v0.1 && git push origin v0.1`. `.github/workflows/release.yml` builds the package on
    GitHub with the shared FM-1 builder (`zvenson/fm1-build`, which brings the JieLi toolchain and SDK), runs
    `tests/run_tests.sh` against it, signs where it came from and publishes the release with `subtract-101-0.1.fwsc`,
-   the app, the `.rfm1` and `firmware.json`. The package says `FM-1_101000100` (fm1.toml `id_prefix` + 00 01 00).
+   the app and the `.rfm1`. The package says `FM-1_101000100` (fm1.toml `id_prefix` + 00 01 00).
 2. **Site.** `gh release download v0.1 -p '*.fwsc' -D build/rel && tools/publish_site.sh 0.1
    build/rel/subtract-101-0.1.fwsc` makes the site and pushes it to `gh-pages`; GitHub Pages serves it at
    https://bestchickcorea.github.io/subtract-101/ with `install/` (fm1-base's Web MIDI installer, Chrome or Edge:
    checks the package, writes it, resumes a cut-off install), `backup/`, `emu/`, `manual/` and `firmware/`.
    `tools/make_site.sh 0.1 PACKAGE /tmp/site` builds it without pushing.
-3. **The Firmware Hub.** After testing on a real FM-1 (installed from stock V15 and from another firmware, and left
-   again), submit at https://thefirmwarehub.com/submit/, open the link in its mail and add the code it gives to
-   `fmhub.json` as `"verify": "hub-…"`. It then mirrors each release's package with its source and lists it. The
-   repository has to be public for that, and for Pages on a free plan.
+
+The site on GitHub Pages needs the repository public, or a plan with Pages for private repositories.
 
 The firmware build needs JieLi's toolchain and three AC79 SDK files: see fm1-base's README
 (`base/tools/setup_toolchain.sh` pins and checks them). Back up your unit with M-Flasher before the first install.

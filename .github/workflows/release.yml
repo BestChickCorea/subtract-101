@@ -1,12 +1,11 @@
 # SPDX-License-Identifier: MPL-2.0
 # Subtract 101's release: built from source on GitHub by the shared FM-1 builder, its packages signed with build
-# provenance, so the FM-1 Firmware Hub shows them as built from source. From fm1-base's template, as LOOM-8's;
+# provenance, so anyone can check they were built from this source. From fm1-base's template, as LOOM-8's;
 # after X0X's (charlesvestal/fm1-x0x#25, by Kerem Kilic) and Melodee's (keremimo/melodee 4f5fb6d).
 # From fm1-base's template (base/template/.github/workflows/release.yml), as it is at the base/ submodule's commit.
 #
 # To release X.Y: git tag vX.Y && git push origin vX.Y. A tag with a suffix (v0.2-beta) makes a pre-release.
-# The Firmware Hub picks up a new release within three hours (thefirmwarehub.com/submit); the site's packages come
-# from the release (tools/publish_site.sh X.Y the-release.fwsc).
+# The site's packages come from the release (tools/publish_site.sh X.Y the-release.fwsc).
 #
 # For a firmware laid out as fm1-base's template expects (the app in app/, fm1-base in base/ with felucca-bsp in
 # base/bsp/, ./build.sh running base/tools/build.py app, tests/run_tests.sh). Move this file to the repository's
@@ -59,7 +58,6 @@ jobs:
 
   firmware:
     needs: prepare
-    # The Firmware Hub recognises attestations from this reviewed builder tag.
     uses: zvenson/fm1-build/.github/workflows/build.yml@v1
     permissions:
       contents: write
@@ -103,7 +101,7 @@ jobs:
           ./build.sh --rfm1
           cp app/build/rfm1/"$pkg"-dev+*.rfm1 "build/release-assets/$pkg.rfm1"
         fi
-        # the firmware described for hubs (base/docs/FIRMWARE-JSON.md), from the build with Bluetooth
+        # the build's description of the firmware (base/docs/FIRMWARE-JSON.md)
         cp app/build/firmware.json build/release-assets/
         # <- yours: any other assets, into build/release-assets/
       test: |

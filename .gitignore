@@ -4,3 +4,4 @@ app/web/
 /site/
 firmware-usb.json
 node_modules/
+firmware.json

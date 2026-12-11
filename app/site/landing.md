@@ -9,7 +9,7 @@ main control is one knob away, sixteen factory patches show what it can do, and 
 
 This is version {{VERSION}}. It is unofficial firmware, not made or endorsed by M-VAVE, and you install it at your
 own risk. Back up your FM-1 with [M-Flasher](https://github.com/jvitkauskas/m-flasher) first. The install page can
-put M-VAVE's own firmware back, and so can [The Firmware Hub](https://thefirmwarehub.com).
+put M-VAVE's own firmware back.
 
 - [Try it in the browser](emu/). Play it right here, with sound. It runs the same code as the FM-1, so you don't
   need one.
