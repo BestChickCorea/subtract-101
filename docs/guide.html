@@ -55,6 +55,7 @@ footer { margin-top: 48px; color: var(--dim); font-size: 13px; border-top: 1px s
     <li><a href="#focus">Focus views</a></li>
     <li><a href="#save">Compare and save</a></li>
     <li><a href="#playing">Playing</a></li>
+    <li><a href="#hub">Learning Hub</a></li>
     <li><a href="#settings">Settings</a></li>
     <li><a href="#flow">Signal flow</a></li>
     <li><a href="#midi">MIDI</a></li>
@@ -106,11 +107,11 @@ footer { margin-top: 48px; color: var(--dim); font-size: 13px; border-top: 1px s
     <tr><td><b>LFO</b></td><td>LFO destination: Pitch → Cutoff → Shape</td><td>LFO wave: Sine → Triangle → Square → Sample &amp; hold</td></tr>
     <tr><td><b>EDIT</b></td><td>Oscillator mode: Mix → Sync → X-FM → Sub</td><td>Poly (6 voices) or Mono</td></tr>
     <tr><td><b>GLO</b></td><td><span class="tag">coming</span> Hold 1.5 s: Zoom</td><td><a href="#settings">Settings</a></td></tr>
-    <tr><td><b>HOME</b></td><td>Back to the home screen from anywhere: closes a Focus, releases SEL, cancels a save</td><td><span class="tag">coming</span> The Learning Hub</td></tr>
+    <tr><td><b>HOME</b></td><td>Back to the home screen from anywhere: closes a Focus, releases SEL, cancels a save</td><td><a href="#hub">The Learning Hub</a></td></tr>
     <tr><td><b>SAVE</b></td><td>The save screen; press again to store</td><td>Load the Init patch (nothing is written)</td></tr>
     <tr><td><b>ARP</b></td><td>Note latch on/off: hear a sound without holding the keys</td><td>—</td></tr>
     <tr><td><b>SEQ</b></td><td>Detail Focus: OSC 2 wave, mod depth, keytrack, drive</td><td>—</td></tr>
-    <tr><td><b>PLAY/STOP</b></td><td><span class="tag">coming</span> In lessons: play the step's reference sound. In the Ear Trainer: listen</td><td><span class="tag">coming</span> In lessons: say the step again</td></tr>
+    <tr><td><b>PLAY/STOP</b></td><td>In lessons: play the step's sound</td><td>In lessons: say the step again</td></tr>
     <tr><td><b>REC</b></td><td>— (not used)</td><td>—</td></tr>
   </tbody>
 </table>
@@ -246,6 +247,34 @@ SUB (−1/−2 oct)    X-FM, Sub)     │      │      │     ▼
                          FILTER ENV ─────┘    AMP ENV   CHORUS → PING-PONG DELAY → REVERB → LEVEL → OUT
                          LFO → pitch / cutoff / shape</div>
 
+<h2 id="hub">The Learning Hub (SEL + HOME)</h2>
+<p>Fifteen short chapters on sound design, on the same knobs you play with. Every parameter and every option of the synth is taught in one of them. Each step is shown and spoken, and tells you what to do; most ask you to reach a sound, and the screen shows where you are against where to go.</p>
+<figure>
+  <img src="img/screen-hub.png" alt="The Learning Hub: chapters 0 to 5 with their progress, chapter 3 picked">
+  <img src="img/screen-lesson.png" alt="A lesson step: chapter 1, step 2 of 5, TRIANGLE, OSC 1 wave on its way to TRI">
+</figure>
+<table>
+  <thead><tr><th>Control</th><th>In the Hub</th><th>In a lesson</th></tr></thead>
+  <tbody>
+    <tr><td><b>SELECT</b></td><td>Pick a chapter</td><td>Only when the step is about browsing</td></tr>
+    <tr><td><b>OCT+</b></td><td>Start the chapter (at the first step not done)</td><td>Next step, or skip this one; in a challenge, check your score</td></tr>
+    <tr><td><b>OCT−</b></td><td>—</td><td>The step before</td></tr>
+    <tr><td><b>PLAY/STOP</b></td><td>—</td><td>Hear the step's sound: where the targets lead, or the patch to rebuild</td></tr>
+    <tr><td><b>SEL + PLAY/STOP</b></td><td>—</td><td>Say the step again</td></tr>
+    <tr><td><b>FX</b></td><td>—</td><td>Compare with the step's start (A) and your edit (B)</td></tr>
+    <tr><td><b>HOME</b></td><td>Leave the Hub: your patch from before comes back</td><td>Close a Focus or SEL first; otherwise back to the Hub</td></tr>
+    <tr><td>Keys, MASTER, ARP</td><td colspan="2">Always play</td></tr>
+  </tbody>
+</table>
+<ul>
+  <li>A target is reached when every value is within reach of it for a second and a half: the screen says <i>ON TARGET</i>, then <i>DONE</i>, and the next step begins.</li>
+  <li>Knobs a step doesn't use are locked: the screen says <i>LOCKED IN THIS STEP</i>. Focus buttons always work.</li>
+  <li>Steps marked <b>HEADPHONES</b> have low notes the speaker can't play.</li>
+  <li>Your progress is kept (saved when you leave the Hub). A chapter you finished shows <b>DONE</b>.</li>
+  <li>The challenges (chapter 14) start from Init each time; press OCT+ for your score. 85 % passes.</li>
+</ul>
+<ol start="0" class="small"><li>Getting Around</li><li>The Raw Wave</li><li>The Second Oscillator</li><li>Tuning Two Oscillators</li><li>Oscillator Modes</li><li>The Filter</li><li>Filter Character</li><li>The Amp Envelope</li><li>The Filter Envelope</li><li>LFO Waves</li><li>LFO Destinations</li><li>Playing Styles</li><li>Delay</li><li>Chorus and Reverb</li><li>Patch Design Challenge</li></ol>
+
 <h2 id="settings">Settings (SEL + GLO)</h2>
 <figure>
   <img src="img/screen-glo.png" alt="The settings page: MIDI channel Omni, Local Control On, Master Tune 0 c 440.0 Hz, Brightness 100 %, Button glow Low, Focus auto-exit Off">
@@ -327,7 +356,8 @@ SUB (−1/−2 oct)    X-FM, Sub)     │      │      │     ▼
 
 <h2 id="next">Coming next</h2>
 <ul>
-  <li><b>The Learning Hub</b> (SEL + HOME): fifteen short chapters, from finding your way around the panel to designing a patch by ear. Every parameter and every option of the synth is taught in one of them, sample &amp; hold and noise included. Ghost targets on the screen, spoken steps, and an Ear Trainer.</li>
+  <li><b>The Ear Trainer</b> in the Learning Hub: hear a sound, rebuild it by ear, get a score.</li>
+  <li><b>Lessons you can see more of:</b> ghost curves of the target on the screen, a spectrum, and earcons (sounds that mark a target reached).</li>
   <li><b>More settings:</b> velocity (with the Velo mod), and the accessibility switches as they arrive.</li>
   <li><b>A clearer screen:</b> a spectrum beside the scope, ghost curves for the lessons, and View B (the signal chain).</li>
   <li><b>Accessibility:</b> High-Contrast Zoom, Low-Motion, earcons, curve sonification.</li>

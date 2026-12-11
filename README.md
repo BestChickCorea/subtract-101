@@ -90,7 +90,9 @@ Working, and checked on the computer:
 
 GLO settings (MIDI channel, Local Control, Master Tune, brightness, button glow, Focus auto-exit).
 
-Not yet: the Learning Hub (Curriculum v3.0: 15 chapters, Ear Trainer), earcons and sonification, Zoom, Low-Motion,
+The Learning Hub (SEL + HOME): all 15 chapters of Curriculum v3.0, 77 steps, progress kept.
+
+Not yet: the Ear Trainer, ghost curves and the spectrum, earcons and sonification, Zoom, Low-Motion,
 View B, key-LED hints.
 
 On an FM-1 (2026-12-11): installs and runs; six voices of F09 with the FX at 45% of core 0; saving survives power-off.

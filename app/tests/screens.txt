@@ -58,3 +58,24 @@ wait 1500
 shot screen-glo.png
 tap HOME
 wait 100
+# the Learning Hub, and a lesson step part way to its target
+press SEL
+tap HOME
+release SEL
+wait 100
+turn SELECT 3
+wait 1500
+shot screen-hub.png
+turn SELECT -2
+wait 100
+tap OCT+
+wait 100
+tap OCT+
+wait 100
+turn PRESET 30
+wait 1500
+shot screen-lesson.png
+tap HOME
+wait 100
+tap HOME
+wait 100

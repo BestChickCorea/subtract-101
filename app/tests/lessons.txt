@@ -1,0 +1,111 @@
+# The Learning Hub (SEL + HOME): the menu, a target step, locking, the reference, DO steps, a challenge, progress
+# kept, and the patch from before back on leaving.
+wait 600
+expect osc1 85
+press SEL
+tap HOME
+release SEL
+wait 30
+expect hub 1
+expect hub_item 0
+turn SELECT 1
+wait 30
+expect hub_item 1
+# chapter 1: THE RAW WAVE
+tap OCT+
+wait 100
+expect hub 2
+expect les_ch 1
+expect les_step 0
+expect osc1 0
+tap OCT+
+wait 100
+expect les_step 1
+# a locked knob changes nothing
+turn K1 -20
+wait 30
+expect cutoff 127
+# the target: OSC 1 wave TRI (42), held 1.5 s, then on to the next step
+turn PRESET 42
+wait 300
+expect osc1 42
+expect les_done 0
+wait 1400
+expect les_done 1
+wait 900
+expect les_step 2
+expect progress1 3
+# the reference plays, then stops
+tap PLAY
+wait 100
+expect les_ref 1
+wait 3300
+expect les_ref 0
+# HOME: the Hub; HOME again: Free Synth, the patch from before
+tap HOME
+wait 30
+expect hub 1
+tap HOME
+wait 30
+expect hub 0
+expect osc1 85
+# chapter 0's DO steps: browse, latch SEL, HOME, octave
+press SEL
+tap HOME
+release SEL
+wait 30
+turn SELECT -5
+wait 30
+expect hub_item 0
+tap OCT+
+wait 100
+expect les_ch 0
+tap OCT+
+wait 100
+expect les_step 1
+turn SELECT 1
+wait 1000
+expect les_step 2
+tap SEL
+wait 100
+tap SEL
+wait 1000
+expect latched_sel 1
+expect les_step 3
+tap HOME
+wait 1000
+expect latched_sel 0
+expect les_step 4
+tap OCT+
+wait 50
+expect octave 1
+press OCT-
+press OCT+
+wait 50
+release OCT-
+release OCT+
+wait 1000
+expect octave 0
+expect les_step 5
+tap HOME
+wait 30
+# chapter 14: a challenge from Init is far from SUB BASS 80
+turn SELECT 20
+wait 30
+expect hub_item 14
+tap OCT+
+wait 100
+expect les_ch 14
+tap OCT+
+wait 100
+expect les_done 0
+tap HOME
+wait 30
+tap HOME
+wait 30
+expect hub 0
+# progress kept through a power cycle
+reboot
+wait 600
+expect progress1 3
+expect progress0 31

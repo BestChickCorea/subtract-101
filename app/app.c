@@ -1,9 +1,11 @@
 /* Subtract 101: the app. Controls per docs/design/master-design.md section 3: direct knobs plus the SEL layer, three
  * Focus views (ENV, FX, Detail), A/B compare, the save flow, note latch. Part of fm1-base's unity build
  * (device/unity.c, host/plat_host.c), after the platform: gfx.c and announce.c are in scope.
- * GLO settings (SEL + GLO). Not in this build yet: lessons, earcons, Zoom, View B. */
+ * GLO settings (SEL + GLO), the Learning Hub (SEL + HOME). Not in this build yet: the Ear Trainer, ghost curves,
+ * the spectrum, earcons, Zoom, View B. */
 #include "fastmath.h"
 #include "sub_engine.h"
+#include "lessons.h"
 
 #define SR 44117.647f                    /* the FM-1's measured rate (fm1-dev wiki: Audio Output) */
 #define NSLOTS 32u                       /* F01-F16, then U01-U16 */
@@ -63,7 +65,10 @@ typedef struct {
     uint8_t glow;                        /* unlit buttons: 0 = low, 1 = high, 2 = off */
     uint8_t focus_exit;                  /* 1: a Focus closes after 8 s with no turn or press */
     uint8_t rsv[1];
+    /* v2: the Learning Hub's progress, a word a chapter: bit n = step n done, bit 15 = the chapter done */
+    uint16_t progress[16];
 } settings_t;
+#define SET_V1_SIZE 16u                  /* a v1 record (no progress): loaded, the progress zero */
 static settings_t set;
 static Patch_t user[16];                 /* U01-U16 (OBJ_USER, 1,024 bytes) */
 
@@ -73,7 +78,7 @@ static Patch_t cur;                      /* what plays and is edited: B (mirrors
 static void settings_defaults(void)
 {
     set.magic = SET_MAGIC;
-    set.version = 1;
+    set.version = 2;
     set.octave = 0;
     set.transpose = 0;
     set.retrigger = 1;
@@ -84,12 +89,18 @@ static void settings_defaults(void)
     set.dim = 0;
     set.glow = 0;
     set.focus_exit = 0;
+    memset(set.progress, 0, sizeof set.progress);
 }
 
 static void storage_load(void)
 {
     uint32_t i;
-    if (plat_store_load(OBJ_SETTINGS, &set, sizeof set) != (int)sizeof set || set.magic != SET_MAGIC
+    int n = plat_store_load(OBJ_SETTINGS, &set, sizeof set);
+    if (n == (int)SET_V1_SIZE) {         /* v1: no progress yet */
+        memset(set.progress, 0, sizeof set.progress);
+        set.version = 2;
+    }
+    if ((n != (int)sizeof set && n != (int)SET_V1_SIZE) || set.magic != SET_MAGIC
         || set.octave < -2 || set.octave > 2 || set.transpose < -12 || set.transpose > 12 || set.slot >= NSLOTS
         || set.midi_ch > 16u || set.local_off > 1u || set.tune < -50 || set.tune > 50 || set.dim > 3u
         || set.glow > 2u || set.focus_exit > 1u)
@@ -170,6 +181,7 @@ static struct {
 } ui;
 
 static int shift(void) { return ui.sel_down || ui.sel_latched; }
+static void les_event(uint32_t ev);      /* the Learning Hub (below): something a lesson step may wait for */
 
 static void text_cat(char *d, const char *s)
 {
@@ -467,6 +479,582 @@ static void glo_change(int32_t e)                 /* KNOB 1 on the page */
     glo_say();
 }
 
+/* -------------------------------------------------------- Learning Hub --- */
+/* SEL + HOME opens the Hub (docs/design/curriculum-design.md): SELECT picks a chapter, OCT+ starts it, HOME leaves.
+ * In a lesson: OCT+ next (or skip), OCT- back, PLAY/STOP the step's reference sound, SEL + PLAY/STOP the step again,
+ * FX compares with the step's start, HOME closes a Focus or SEL first and otherwise goes back to the Hub. Knobs the
+ * step doesn't use are locked. Progress is saved when you leave the Hub, never during a step (a flash write is an
+ * audible gap). The patch you had before is back when you leave. */
+enum { HUB_OFF, HUB_MENU, HUB_LESSON };
+static void focus_set(uint8_t f);
+
+static struct {
+    uint8_t mode, item;                  /* HUB_*, the chapter picked in the menu */
+    uint8_t ch, step, stage;             /* the lesson: chapter, step, target stage (LF_SEQ) */
+    uint32_t hit_at, done_at;            /* on target since; step done at (0: not) */
+    uint8_t said_on;                     /* "on target" said for this stage */
+    uint8_t score;                       /* the last challenge score */
+    Patch_t keep, keep_stored;           /* the patch, and the slot as saved, before the Hub */
+    uint8_t keep_slot;
+    uint16_t prog_was[16];               /* progress as the Hub opened: saved on leaving only if changed */
+    uint32_t ref_t0;                     /* the reference phrase: started at (0: not playing) */
+    uint8_t ref_notes[3], ref_n, ref_off;
+    Patch_t ref;
+} les;
+
+static const lstep_t *les_step(void) { return &CHAPTERS[les.ch].s[les.step]; }
+
+static int les_allowed(int32_t id)       /* may the step change this (a P_* or a macro)? */
+{
+    uint64_t a = les_step()->allow;
+    if (id == MACRO_AR)
+        return (a & LA_AR) != 0;
+    if (id == MACRO_DS)
+        return (a & LA_DS) != 0;
+    return id >= 0 && id < 40 && (a >> id & 1u);
+}
+
+static uint32_t les_done_steps(uint32_t ch)
+{
+    uint32_t i, n = 0;
+    for (i = 0; i < CHAPTERS[ch].ns; i++)
+        n += set.progress[ch] >> i & 1u;
+    return n;
+}
+
+static void les_say_long(const char *pre, const char *a, const char *b)   /* a step: shown, and spoken whole */
+{
+    char t[240];
+    app_say(a, "");
+    ui.msg_until = 0;                    /* (the lesson page shows the text itself) */
+    if (ann_on()) {
+        t[0] = 0;
+        text_cat(t, pre);
+        text_cat(t, a);
+        text_cat(t, ". ");
+        if (strlen(b) < sizeof t - strlen(t) - 1u)
+            text_cat(t, b);
+        ann_say(t, 0, ANN_NOW);
+    }
+}
+
+static int les_target_ok(const lt_t *t)
+{
+    int32_t v = sub_param_get(&cur, t->p), d = v - t->v;
+    switch (t->kind) {
+    case T_EXACT: return d == 0;
+    case T_MAX: return v <= t->v;
+    case T_MIN: return v >= t->v;
+    default: return (d < 0 ? -d : d) <= t->tol;
+    }
+}
+
+/* the Ear Trainer's score (Curriculum 4.3), the patch against a factory patch, the FX left out */
+static uint32_t les_score(const Patch_t *me, const Patch_t *tg)
+{
+    static const struct { uint8_t p, w, discrete; } S[] = {
+        {P_OSC1_WAVE, 3, 0}, {P_OSC2_WAVE, 3, 1}, {P_MODE, 3, 1}, {P_FTYPE, 3, 1},
+        {P_CUTOFF, 2, 0}, {P_RES, 2, 0}, {P_ENV_AMT, 2, 0},
+        {P_MIX, 1, 0}, {P_SEMI, 1, 1}, {P_DETUNE, 1, 0}, {P_MOD_DEPTH, 1, 0}, {P_SUB_OCT, 1, 1},
+        {P_KEYTRACK, 1, 0}, {P_DRIVE, 1, 0},
+        {P_AMP_A, 1, 0}, {P_AMP_D, 1, 0}, {P_AMP_S, 1, 0}, {P_AMP_R, 1, 0},
+        {P_FLT_A, 1, 0}, {P_FLT_D, 1, 0}, {P_FLT_S, 1, 0}, {P_FLT_R, 1, 0},
+        {P_LFO_WAVE, 1, 1}, {P_LFO_DEST, 1, 1}, {P_LFO_RATE, 1, 0}, {P_LFO_DEPTH, 1, 0},
+        {P_MONO, 1, 1}, {P_GLIDE, 1, 0},
+    };
+    float sw = 0.0f, sd = 0.0f;
+    uint32_t i;
+    int osc2_heard = tg->osc_mix || tg->osc_mode == OSC_MODE_XFM;
+    for (i = 0; i < sizeof S / sizeof S[0]; i++) {
+        uint32_t p = S[i].p;
+        const sub_param_t *d = sub_param(p);
+        int32_t a = sub_param_get(me, p), b = sub_param_get(tg, p);
+        float di;
+        if ((p == P_MOD_DEPTH && tg->osc_mode == OSC_MODE_MIX) || (p == P_SUB_OCT && tg->osc_mode != OSC_MODE_SUB)
+            || ((p == P_OSC2_WAVE || p == P_SEMI || p == P_DETUNE) && !osc2_heard)
+            || ((p == P_LFO_WAVE || p == P_LFO_DEST || p == P_LFO_RATE) && !tg->lfo_depth)
+            || (p == P_GLIDE && !tg->voice_mono))
+            continue;                    /* what the target doesn't use */
+        if (S[i].discrete)
+            di = a == b ? 0.0f : 1.0f;
+        else
+            di = fm_clampf((float)(a > b ? a - b : b - a) / (float)(d->max - d->min), 0.0f, 1.0f);
+        sw += (float)S[i].w;
+        sd += (float)S[i].w * di;
+    }
+    return sw > 0.0f ? (uint32_t)(100.0f * (1.0f - sd / sw) + 0.5f) : 100u;
+}
+
+static void les_mask_fx(Patch_t *p)
+{
+    p->delay_mix_fb = 0;
+    p->reverb_mix = 0;
+    p->chorus_mode = CHORUS_OFF;
+}
+
+static void les_step_start(void)
+{
+    const lchap_t *c = &CHAPTERS[les.ch];
+    const lstep_t *st = les_step();
+    char t[24];
+    uint32_t i;
+    les.stage = 0;
+    les.hit_at = les.done_at = 0;
+    les.said_on = 0;
+    les.score = 0;
+    ui.compare = 0;
+    if (st->type == L_CHALLENGE) {       /* each challenge starts from Init */
+        Patch_t init;
+        sub_patch_factory(0, &init);
+        cur = init;
+    }
+    for (i = 0; i < st->no; i++)
+        sub_param_set(&cur, st->o[i].p, st->o[i].v);
+    engine_load(&cur);
+    stored = cur;                        /* FX compares with the step's start */
+    if (st->open)
+        focus_set((uint8_t)(st->open - 1u));
+    t[0] = 0;
+    text_cat(t, "STEP ");
+    int_text(t, les.step + 1, 0);
+    text_cat(t, " OF ");
+    int_text(t, c->ns, 0);
+    text_cat(t, ". ");
+    les_say_long(t, st->title, st->text);
+    if (st->flags & LF_PHONES)
+        app_say("USE HEADPHONES", "THE SPEAKER LOSES THE LOW END");
+    ui.redraw = 1;
+}
+
+static void les_chapter_start(uint32_t ch)
+{
+    const lchap_t *c = &CHAPTERS[ch];
+    Patch_t p;
+    uint32_t i, first = 0;
+    les.ch = (uint8_t)ch;
+    les.mode = HUB_LESSON;
+    sub_patch_factory(c->patch, &p);
+    for (i = 0; i < c->no; i++)
+        sub_param_set(&p, c->o[i].p, c->o[i].v);
+    cur = p;
+    focus_set(c->open ? (uint8_t)(c->open - 1u) : F_NONE);
+    while (first + 1u < c->ns && (set.progress[ch] >> first & 1u))   /* on from the first step not done */
+        first++;
+    if (set.progress[ch] >> 15 & 1u)
+        first = 0;
+    les.step = (uint8_t)first;
+    les_step_start();
+}
+
+static void les_menu_say(void)
+{
+    char a[40], b[24];
+    a[0] = 0;
+    text_cat(a, "CHAPTER ");
+    int_text(a, les.item, 0);
+    text_cat(a, " ");
+    text_cat(a, CHAPTERS[les.item].title);
+    b[0] = 0;
+    if (set.progress[les.item] >> 15 & 1u) {
+        text_cat(b, "DONE");
+    } else {
+        int_text(b, (int32_t)les_done_steps(les.item), 0);
+        text_cat(b, " OF ");
+        int_text(b, CHAPTERS[les.item].ns, 0);
+        text_cat(b, " DONE");
+    }
+    app_say(a, b);
+}
+
+static void les_open(void)
+{
+    les.keep = cur;
+    les.keep_stored = stored;
+    les.keep_slot = set.slot;
+    memcpy(les.prog_was, set.progress, sizeof les.prog_was);
+    les.mode = HUB_MENU;
+    ui.focus = F_NONE;
+    ui.sel_latched = 0;
+    ui.saving = 0;
+    if (ui.compare) {
+        cur = ui.keep;
+        ui.compare = 0;
+    }
+    les.keep = cur;
+    app_say("LEARNING HUB", "SELECT: CHAPTER  OCT+: START");
+    ui.redraw = 1;
+}
+
+static void les_ref_stop(void)
+{
+    uint32_t i;
+    if (!les.ref_t0)
+        return;
+    for (i = 0; i < les.ref_n; i++)
+        sub_post_note(&eng, les.ref_notes[i], 0);
+    les.ref_t0 = 0;
+    sub_post_patch(&eng, &cur);
+}
+
+static void les_close(void)              /* back to Free Synth: the patch from before, progress saved */
+{
+    les_ref_stop();
+    les.mode = HUB_OFF;
+    ui.focus = F_NONE;
+    ui.compare = 0;
+    cur = les.keep;
+    stored = les.keep_stored;
+    set.slot = les.keep_slot;
+    sub_post_patch(&eng, &cur);
+    if (memcmp(set.progress, les.prog_was, sizeof les.prog_was))
+        (void)plat_store_save(OBJ_SETTINGS, &set, sizeof set);
+    app_say("LEARNING HUB", "CLOSED");
+    ui.redraw = 1;
+}
+
+static void les_back_to_menu(void)
+{
+    les_ref_stop();
+    les.mode = HUB_MENU;
+    les.item = les.ch;
+    ui.focus = F_NONE;
+    ui.compare = 0;
+    les_menu_say();
+    ui.redraw = 1;
+}
+
+static void les_step_done(void)
+{
+    les.done_at = plat_ms();
+    set.progress[les.ch] |= (uint16_t)(1u << les.step);
+    app_say("DONE", "");
+    ui.redraw = 1;
+}
+
+static void les_next(int dir)            /* OCT+ / OCT-: a step on or back */
+{
+    const lchap_t *c = &CHAPTERS[les.ch];
+    les_ref_stop();
+    if (dir > 0 && les_step()->type == L_OBSERVE)   /* an observe step is done when you move on */
+        set.progress[les.ch] |= (uint16_t)(1u << les.step);
+    if (dir < 0) {
+        if (les.step)
+            les.step--;
+        les_step_start();
+        return;
+    }
+    if (les.step + 1u < c->ns) {
+        les.step++;
+        les_step_start();
+        return;
+    }
+    if (les_done_steps(les.ch) == c->ns)
+        set.progress[les.ch] |= 0x8000u;
+    les_back_to_menu();
+    app_say(set.progress[les.ch] & 0x8000u ? "CHAPTER DONE" : "END OF CHAPTER", CHAPTERS[les.ch].title);
+}
+
+static void les_event(uint32_t ev)       /* something happened that a DO step may be waiting for */
+{
+    const lstep_t *st;
+    if (les.mode != HUB_LESSON || les.done_at)
+        return;
+    st = les_step();
+    if (st->type == L_DO && st->event == ev)
+        les_step_done();
+}
+
+static void les_ref_play(void)           /* PLAY/STOP: the step's sound, a short phrase */
+{
+    const lstep_t *st = les_step();
+    uint32_t i, base = st->flags & LF_PHONES ? 48u : 60u;
+    les_ref_stop();
+    les.ref = stored;                    /* the step's start, with its targets reached */
+    if (st->type == L_CHALLENGE) {
+        sub_patch_factory(st->ref, &les.ref);
+        les_mask_fx(&les.ref);
+    } else if (st->type == L_TARGET) {
+        for (i = 0; i < st->n; i++)
+            sub_param_set(&les.ref, st->t[i].p, st->t[i].v);
+    } else {
+        les.ref = cur;
+    }
+    sub_post_patch(&eng, &les.ref);
+    les.ref_n = les.ref.voice_mono ? 1u : 3u;
+    les.ref_notes[0] = (uint8_t)base;
+    les.ref_notes[1] = (uint8_t)(base + 4u);
+    les.ref_notes[2] = (uint8_t)(base + 7u);
+    for (i = 0; i < les.ref_n; i++)
+        sub_post_note(&eng, les.ref_notes[i], 100);
+    les.ref_t0 = plat_ms();
+    les.ref_off = 0;
+    app_say(st->type == L_CHALLENGE ? "TARGET SOUND" : "REFERENCE", "");
+}
+
+static void les_tick(uint32_t now)
+{
+    const lstep_t *st;
+    if (les.ref_t0) {                    /* the reference: a mono patch slides up a fifth; then off, then back */
+        uint32_t t = now - les.ref_t0, i;
+        if (les.ref_n == 1u && t >= 700u && les.ref_off == 0) {
+            sub_post_note(&eng, (int32_t)les.ref_notes[2], 100);   /* (overlapping: it glides) */
+            sub_post_note(&eng, (int32_t)les.ref_notes[0], 0);
+            les.ref_notes[0] = les.ref_notes[2];
+            les.ref_off = 1;
+        }
+        if (t >= 1600u && les.ref_off < 2u) {
+            for (i = 0; i < les.ref_n; i++)
+                sub_post_note(&eng, les.ref_notes[i], 0);
+            les.ref_off = 2;
+        }
+        if (t >= 3200u) {
+            les.ref_t0 = 0;
+            sub_post_patch(&eng, &cur);
+        }
+    }
+    if (les.mode != HUB_LESSON)
+        return;
+    st = les_step();
+    if (les.done_at) {
+        if (now - les.done_at >= 800u)
+            les_next(1);
+        return;
+    }
+    if (st->type == L_FOCUS && ui.focus == st->focus)
+        les_step_done();
+    else if (st->type == L_TARGET) {
+        int ok = 1;
+        uint32_t i;
+        if (st->flags & LF_SEQ)
+            ok = les_target_ok(&st->t[les.stage]);
+        else
+            for (i = 0; i < st->n; i++)
+                ok &= les_target_ok(&st->t[i]);
+        if (!ok) {
+            les.hit_at = 0;
+            les.said_on = 0;
+        } else if (!les.hit_at) {
+            les.hit_at = now;
+            if (!les.said_on) {
+                app_say("ON TARGET", "HOLD IT");
+                les.said_on = 1;
+            }
+            ui.redraw = 1;
+        } else if (now - les.hit_at >= ((st->flags & LF_SEQ) && les.stage + 1u < st->n ? 600u : 1500u)) {
+            if ((st->flags & LF_SEQ) && les.stage + 1u < st->n) {
+                les.stage++;
+                les.hit_at = 0;
+                les.said_on = 0;
+                app_say("GOOD", "NOW THE NEXT ONE");
+            } else {
+                les_step_done();
+            }
+        }
+    }
+}
+
+/* a button in the Hub or a lesson: 1 = handled here */
+static int les_press(uint32_t b, int sh)
+{
+    const lstep_t *st;
+    if (les.mode == HUB_MENU) {
+        if (b == B_OCTUP)
+            les_chapter_start(les.item);
+        else if (b == B_HOME)
+            les_close();
+        else if (b != B_SEL && b != B_ARP)
+            app_say("LEARNING HUB", "OCT+ STARTS, HOME LEAVES");
+        else
+            return 0;
+        return 1;
+    }
+    st = les_step();
+    switch (b) {
+    case B_HOME:
+        if (ui.focus || ui.sel_latched || ui.saving) {   /* HOME closes what is open first */
+            ui.focus = F_NONE;
+            ui.sel_latched = 0;
+            ui.saving = 0;
+            app_say("HOME", "");
+            les_event(EV_HOME);
+        } else {
+            les_back_to_menu();
+        }
+        return 1;
+    case B_OCTDN:
+    case B_OCTUP:
+        if (st->event == EV_OCTAVE || st->event == EV_OCTAVE_RESET || st->event == EV_TRANSPOSE)
+            return 0;                    /* this step is about the octave: the buttons do their own job */
+        if (b == B_OCTUP && st->type == L_CHALLENGE && !les.done_at) {
+            char t[24];
+            Patch_t tg;
+            sub_patch_factory(st->ref, &tg);
+            les.score = (uint8_t)les_score(&cur, &tg);
+            t[0] = 0;
+            text_cat(t, "SCORE ");
+            int_text(t, les.score, 0);
+            text_cat(t, " %");
+            if (les.score >= 85u) {
+                les_step_done();
+                app_say(t, "PASSED");
+            } else {
+                app_say(t, "85 % PASSES. KEEP GOING");
+                ui.redraw = 1;
+            }
+            return 1;
+        }
+        les_next(b == B_OCTUP ? 1 : -1);
+        return 1;
+    case B_PLAY:
+        if (sh) {
+            les_say_long("", st->title, st->text);
+            les_event(EV_READER);
+        } else if (les.ref_t0) {
+            les_ref_stop();
+        } else {
+            les_ref_play();
+        }
+        return 1;
+    case B_GLO:
+        app_say("SETTINGS", "NOT IN A LESSON");
+        return 1;
+    case B_SAVE:
+        if (!(st->allow & LA_SAVE)) {
+            app_say("LOCKED IN THIS STEP", "");
+            return 1;
+        }
+        return 0;
+    case B_LFO:
+        if (!les_allowed(sh ? P_LFO_WAVE : P_LFO_DEST)) {
+            app_say("LOCKED IN THIS STEP", sh ? "LFO WAVE" : "LFO DEST");
+            return 1;
+        }
+        return 0;
+    case B_EDIT:
+        if (!les_allowed(sh ? P_MONO : P_MODE)) {
+            app_say("LOCKED IN THIS STEP", sh ? "VOICE" : "OSC MODE");
+            return 1;
+        }
+        return 0;
+    default:
+        return 0;
+    }
+}
+
+static void wrap_draw(int32_t x, int32_t y, int32_t w, const felucca_font_t *f, int32_t lh, uint32_t maxl,
+                      const char *s, uint16_t col)   /* words wrapped to width w */
+{
+    char line[64];
+    uint32_t n = 0, lines = 0;
+    while (*s && lines < maxl) {
+        const char *e = s;
+        uint32_t m = n, k;
+        while (*e == ' ')
+            e++;
+        if (n)
+            line[m++] = ' ';
+        for (k = 0; e[k] && e[k] != ' ' && m < sizeof line - 1u; k++)
+            line[m++] = e[k];
+        line[m] = 0;
+        if (n && text_w(f, line) > w) {  /* the word goes on the next line */
+            line[n] = 0;
+            cv_text(x, y + (int32_t)lines * lh, f, line, col);
+            lines++;
+            n = 0;
+            continue;
+        }
+        n = m;
+        s = e + k;
+    }
+    if (n && lines < maxl) {
+        line[n] = 0;
+        cv_text(x, y + (int32_t)lines * lh, f, line, col);
+    }
+}
+
+static void les_draw_menu(void)
+{
+    uint32_t i, top = les.item > 3u ? les.item - 3u : 0u;
+    char t[24];
+    cv_text(6, 0, &FONT_T, "CHAPTERS", C_HI);
+    if (top + 6u > NCHAPTERS)
+        top = NCHAPTERS > 6u ? NCHAPTERS - 6u : 0u;
+    for (i = top; i < top + 6u && i < NCHAPTERS; i++) {
+        int32_t y = 14 + (int32_t)(i - top) * 20;
+        int on = i == les.item;
+        if (on)
+            cv_rect(2, y - 1, 236, 19, C_DIM);
+        t[0] = 0;
+        int_text(t, (int32_t)i, 0);
+        cv_text(8, y + 1, &FONT_XS, t, on ? C_WHITE : C_GRAY);
+        cv_text(30, y + 1, &FONT_XS, CHAPTERS[i].title, on ? C_WHITE : C_GRAY);
+        t[0] = 0;
+        if (set.progress[i] >> 15 & 1u) {
+            text_cat(t, "DONE");
+        } else {
+            int_text(t, (int32_t)les_done_steps(i), 0);
+            text_cat(t, "/");
+            int_text(t, CHAPTERS[i].ns, 0);
+        }
+        cv_text(232 - text_w(&FONT_XS, t), y + 1, &FONT_XS, t, on ? C_WHITE : (set.progress[i] >> 15 & 1u) ? C_HI : C_DIM);
+    }
+    cv_text(8, 131, &FONT_T, "SELECT: CHAPTER   OCT+: START   HOME: LEAVE", C_GRAY);
+}
+
+static void les_draw_step(void)
+{
+    const lchap_t *c = &CHAPTERS[les.ch];
+    const lstep_t *st = les_step();
+    char t[40], a[20], b[20];
+    uint32_t i;
+    t[0] = 0;
+    text_cat(t, "CH ");
+    int_text(t, les.ch, 0);
+    text_cat(t, "  STEP ");
+    int_text(t, les.step + 1, 0);
+    text_cat(t, "/");
+    int_text(t, c->ns, 0);
+    cv_text(6, 0, &FONT_T, t, C_HI);
+    if (st->flags & LF_PHONES)
+        cv_text(232 - text_w(&FONT_T, "HEADPHONES"), 0, &FONT_T, "HEADPHONES", C_AMB);
+    cv_text(6, 12, &FONT_B, st->title, les.done_at ? C_HI : C_WHITE);
+    wrap_draw(6, 32, 228, &FONT_XS, 15, 4, st->text, C_GRAY);
+    if (st->type == L_TARGET) {
+        for (i = 0; i < st->n; i++) {
+            int32_t y = 94 + (int32_t)i * 12;
+            const lt_t *tg = &st->t[i];
+            int ok = les_target_ok(tg), now_stage = !(st->flags & LF_SEQ) || i == les.stage;
+            if ((st->flags & LF_SEQ) && i > les.stage)
+                break;
+            sub_param_text(tg->p, sub_param_get(&cur, tg->p), a, sizeof a);
+            sub_param_text(tg->p, tg->v, b, sizeof b);
+            t[0] = 0;
+            text_cat(t, sub_param(tg->p)->name);
+            cv_text(8, y, &FONT_T, t, now_stage ? C_GRAY : C_DIM);
+            t[0] = 0;
+            text_cat(t, a);
+            text_cat(t, tg->kind == T_MAX ? "  MAX " : tg->kind == T_MIN ? "  MIN " : "  > ");
+            text_cat(t, b);
+            cv_text(100, y, &FONT_T, t, ok ? C_HI : C_AMB);
+            if (ok)
+                cv_text(226, y, &FONT_T, "OK", C_HI);
+        }
+    } else {
+        static const char *const HINT[6] = {"OCT+: ON", "", "OPEN THE FOCUS", "PRESS FX TO COMPARE", "DO IT",
+                                           "OCT+: CHECK MY SCORE"};
+        const char *h = HINT[st->type];
+        if (st->type == L_CHALLENGE && les.score) {
+            t[0] = 0;
+            text_cat(t, "LAST SCORE ");
+            int_text(t, les.score, 0);
+            text_cat(t, " %  (85 % PASSES)");
+            h = t;
+        }
+        cv_text(8, 100, &FONT_XS, les.done_at ? "DONE" : h, les.done_at ? C_HI : C_AMB);
+    }
+    cv_text(8, 131, &FONT_T, "OCT+ NEXT  OCT- BACK  PLAY: HEAR  HOME: HUB", C_GRAY);
+}
+
 static void turn(uint32_t enc, int32_t e)
 {
     int32_t id = knob_param(enc, shift()), v, step;
@@ -481,11 +1069,19 @@ static void turn(uint32_t enc, int32_t e)
             app_say("SETTINGS", "KNOB 1 CHANGES, HOME LEAVES");
         return;
     }
+    if (les.mode == HUB_MENU) {
+        app_say("LEARNING HUB", "SELECT: CHAPTER  OCT+: START");
+        return;
+    }
     ui.touched_enc = (int32_t)enc;
     ui.touched_at = plat_ms();
     ui.redraw = 1;
     if (id == NONE) {
         app_say("NOT IN THIS VIEW", "");
+        return;
+    }
+    if (les.mode == HUB_LESSON && !les_allowed(id)) {
+        app_say("LOCKED IN THIS STEP", id == MACRO_AR ? "A/R" : id == MACRO_DS ? "D/S" : sub_param((uint32_t)id)->name);
         return;
     }
     leave_compare();
@@ -564,6 +1160,15 @@ static void keys_in(uint32_t keys)
                 latch_release(0);
             ui.held_note[k] = (int8_t)note;
             note_send(note, 100);
+            {
+                uint32_t held = keys & ((1u << NKEYS) - 1u), n = 0;
+                while (held) {
+                    n += held & 1u;
+                    held >>= 1;
+                }
+                if (n > SUB_VOICES)      /* a seventh note: it takes a voice */
+                    les_event(EV_VOICES_FULL);
+            }
             if (ui.latch)
                 ui.latched[note >> 5] |= 1u << (note & 31);
         } else if (!(keys & bit) && (ui.keys & bit)) {
@@ -615,6 +1220,7 @@ static void store_now(void)
     ui.saving = 0;
     slot_name(set.slot, t);
     app_say("STORED", t);
+    les_event(EV_SAVED);
 }
 
 static void press(uint32_t b, uint32_t btn)
@@ -630,6 +1236,8 @@ static void press(uint32_t b, uint32_t btn)
             app_say("SETTINGS", "HOME LEAVES");
         return;
     }
+    if (les.mode && les_press(b, sh))    /* the Learning Hub's own buttons */
+        return;
     switch (b) {
     case B_SEL:
         ui.sel_down = 1;
@@ -642,7 +1250,7 @@ static void press(uint32_t b, uint32_t btn)
         break;
     case B_HOME:
         if (sh) {
-            app_say("LEARNING HUB", "IN A LATER BUILD");
+            les_open();
             break;
         }
         ui.focus = F_NONE;
@@ -656,11 +1264,13 @@ static void press(uint32_t b, uint32_t btn)
             set.octave = 0;
             set.transpose = 0;
             app_say("OCTAVE", "RESET");
+            les_event(EV_OCTAVE_RESET);
         } else if (sh) {
             char t[8];
             set.transpose = (int8_t)clamp(set.transpose + (b == B_OCTUP ? 1 : -1), -12, 12);
             sub_param_text(P_SEMI, set.transpose, t, sizeof t);
             app_say("TRANSPOSE", t);
+            les_event(EV_TRANSPOSE);
         } else {
             char t[4];
             set.octave = (int8_t)clamp(set.octave + (b == B_OCTUP ? 1 : -1), -2, 2);
@@ -668,6 +1278,7 @@ static void press(uint32_t b, uint32_t btn)
             t[1] = (char)('0' + (set.octave < 0 ? -set.octave : set.octave));
             t[2] = 0;
             app_say("OCTAVE", t);
+            les_event(EV_OCTAVE);
         }
         break;
     case B_FX:
@@ -681,7 +1292,9 @@ static void press(uint32_t b, uint32_t btn)
             ui.compare = 1;
             cur = stored;
             sub_post_patch(&eng, &cur);
-            app_say("COMPARE", "A: STORED");
+            app_say("COMPARE", les.mode == HUB_LESSON ? "A: THE STEP'S START" : "A: STORED");
+            if (les.mode == HUB_LESSON && les_step()->type == L_COMPARE && !les.done_at)
+                les_step_done();
         }
         break;
     case B_ENV:
@@ -689,6 +1302,7 @@ static void press(uint32_t b, uint32_t btn)
             set.retrigger = (uint8_t)!set.retrigger;
             eng.retrigger = set.retrigger;
             app_say("RETRIGGER", set.retrigger ? "ON" : "OFF");
+            les_event(EV_RETRIGGER);
         } else {
             focus_set(ui.focus == F_ENV_AMP ? F_ENV_FLT : ui.focus == F_ENV_FLT ? F_NONE : F_ENV_AMP);
         }
@@ -722,6 +1336,7 @@ static void press(uint32_t b, uint32_t btn)
             ui.compare = 0;
             engine_load(&init);
             app_say("INIT PATCH", "LOADED");
+            les_event(EV_INIT);
         } else if (ui.saving) {
             store_now();
         } else {
@@ -740,10 +1355,12 @@ static void press(uint32_t b, uint32_t btn)
             if (!ui.latch)
                 latch_release(ui.keys);
             app_say("LATCH", ui.latch ? "ON" : "OFF");
+            if (ui.latch)
+                les_event(EV_LATCH_ON);
         }
         break;
     case B_PLAY:
-        app_say("PLAY/STOP", "FOR LESSONS (LATER BUILD)");
+        app_say("PLAY/STOP", "PLAYS A LESSON'S SOUND");
         break;
     case B_REC:
         app_say("REC", "NOT USED");
@@ -763,6 +1380,7 @@ static void release_btn(uint32_t b)
                 ui.sel_latched = 1;
                 ui.sel_tap_t = 0;
                 app_say("SEL", "LATCHED");
+                les_event(EV_SEL_LATCHED);
                 return;
             }
             ui.sel_tap_t = now;
@@ -799,6 +1417,16 @@ static void input(void)
                 ui.redraw = 1;
                 continue;
             }
+            if (les.mode == HUB_MENU) {
+                les.item = (uint8_t)clamp((int32_t)les.item + (e > 0 ? 1 : -1), 0, (int32_t)NCHAPTERS - 1);
+                les_menu_say();
+                ui.redraw = 1;
+                continue;
+            }
+            if (les.mode == HUB_LESSON && !ui.saving && !(les_step()->allow & LA_BROWSE)) {
+                app_say("LOCKED IN THIS STEP", "SELECT");
+                continue;
+            }
             if (ui.saving) {
                 char t[24] = "SAVE TO ";
                 ui.save_slot = (uint8_t)clamp((int32_t)ui.save_slot + e, 0, 15);
@@ -806,6 +1434,7 @@ static void input(void)
                 app_say(t, user[ui.save_slot].name);
             } else {
                 load_slot((uint32_t)clamp((int32_t)set.slot + e, 0, (int32_t)NSLOTS - 1));
+                les_event(EV_BROWSE);
             }
             ui.redraw = 1;
             continue;
@@ -835,8 +1464,13 @@ static void input(void)
             lit |= 1u << B_SAVE;
         if (ui.glo)
             lit |= 1u << B_GLO;
-        plat_lights(lit, keys, set.glow == 2u ? 0u : (((1u << NB) - 1u) & ~(1u << B_REC)) & ~lit, 0u,
-                    set.glow == 1u ? 2 : 1);
+        if (les.ref_t0)
+            lit |= 1u << B_PLAY;
+        {
+            uint32_t hint = les.mode == HUB_LESSON && (les_step()->flags & LF_KEYHINT) ? (1u | 1u << 26) : 0u;
+            plat_lights(lit, keys, set.glow == 2u ? 0u : (((1u << NB) - 1u) & ~(1u << B_REC)) & ~lit, hint & ~keys,
+                        set.glow == 1u ? 2 : 1);
+        }
     }
 }
 
@@ -893,6 +1527,8 @@ static void draw(void)
         int32_t x = cv_text(6, 2, &FONT_XS, ui.msg[0], C_WHITE);
         (void)x;
         cv_text(6, 17, &FONT_XS, ui.msg[1], C_HI);
+    } else if (les.mode) {
+        cv_text(6, 8, &FONT_B, les.mode == HUB_MENU ? "LEARNING HUB" : CHAPTERS[les.ch].title, C_WHITE);
     } else {
         slot_name(set.slot, t);
         cv_text(6, 8, &FONT_B, t, C_GRAY);
@@ -900,7 +1536,7 @@ static void draw(void)
     }
     {
         int32_t x = 236;
-        if (ui.compare || edited()) {
+        if (les.mode != HUB_MENU && (ui.compare || edited())) {
             const char *ab = ui.compare ? "A" : "B";
             x -= text_w(&FONT_XS, ab) + 6;
             cv_rect(x - 2, 8, text_w(&FONT_XS, ab) + 6, 16, ui.compare ? C_HI : C_DIM);
@@ -916,7 +1552,11 @@ static void draw(void)
 
     /* main: save screen, or PRESETS / ALGORITHM and the four knobs for the layer and Focus in force */
     cv_begin(240, 144, C_BLACK);
-    if (ui.glo) {
+    if (les.mode == HUB_MENU) {
+        les_draw_menu();
+    } else if (les.mode == HUB_LESSON) {
+        les_draw_step();
+    } else if (ui.glo) {
         cv_text(6, 0, &FONT_T, "SETTINGS", C_HI);
         for (i = 0; i < G_N; i++) {
             int32_t y = 14 + (int32_t)i * 20;
@@ -927,7 +1567,7 @@ static void draw(void)
             glo_text(i, t);
             cv_text(232 - text_w(&FONT_XS, t), y + 1, &FONT_XS, t, on ? C_WHITE : C_HI);
         }
-        cv_text(8, 136, &FONT_T, "SELECT: PICK   KNOB 1: CHANGE   HOME: DONE", C_GRAY);
+        cv_text(8, 131, &FONT_T, "SELECT: PICK   KNOB 1: CHANGE   HOME: DONE", C_GRAY);
     } else if (ui.saving) {
         char s[8];
         slot_name(16u + ui.save_slot, s);
@@ -1049,6 +1689,7 @@ void app_frame(void)
     static uint32_t last_draw;
     uint32_t now = plat_ms();
     input();
+    les_tick(now);
     speak();
     if (ui.msg_until && now >= ui.msg_until) {
         ui.msg_until = 0;
@@ -1130,6 +1771,30 @@ int app_expect(const char *what, int *got)
         *got = set.glow;
     else if (!strcmp(what, "focus_exit"))
         *got = set.focus_exit;
+    else if (!strcmp(what, "hub"))
+        *got = les.mode;
+    else if (!strcmp(what, "hub_item"))
+        *got = les.item;
+    else if (!strcmp(what, "les_ch"))
+        *got = les.ch;
+    else if (!strcmp(what, "les_step"))
+        *got = les.step;
+    else if (!strcmp(what, "les_stage"))
+        *got = les.stage;
+    else if (!strcmp(what, "les_done"))
+        *got = les.done_at != 0;
+    else if (!strcmp(what, "les_score"))
+        *got = les.score;
+    else if (!strcmp(what, "les_ref"))
+        *got = les.ref_t0 != 0;
+    else if (!strcmp(what, "progress0"))
+        *got = set.progress[0];
+    else if (!strcmp(what, "progress1"))
+        *got = set.progress[1];
+    else if (!strcmp(what, "progress14"))
+        *got = set.progress[14];
+    else if (!strcmp(what, "osc1"))
+        *got = cur.osc1_morph;
     else
         return 0;
     return 1;

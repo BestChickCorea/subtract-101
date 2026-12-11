@@ -6,7 +6,10 @@ cd "$(dirname "$0")/.."
 tests/engine/run.sh build/engine
 python3 base/tools/build.py app --host >/dev/null
 python3 tests/coverage.py
-for t in basic backup osc2 glo; do
+F=$(dirname "$(find base -name fastmath.h | head -1)")
+cc -std=gnu99 -Wall -Werror -Iapp/dsp -I"$F" tests/lessons_check.c app/dsp/sub_patch.c -lm -o app/build/lessons_check
+app/build/lessons_check
+for t in basic backup osc2 glo lessons; do
     mkdir -p "app/build/host/$t"
     out=$(app/build/host/subtract-101_host "app/tests/$t.txt" "app/build/host/$t" 2>&1)
     echo "$out" | grep -E "^FAIL|^host:" || true

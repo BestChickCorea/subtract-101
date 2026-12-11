@@ -52,7 +52,7 @@ when playing**, so what you learn carries straight over to Free Synth mode and t
 | **FX** | A/B compare: the step's starting state (A) ↔ your edit (B) |
 | **PLAY/STOP** | Plays the step's **reference**: a 2 s phrase on the target sound (lit while it plays) |
 | **SEL + PLAY/STOP** | Says the step's text again (screen reader) |
-| **HOME** | Exit to Free Synth |
+| **HOME** | Closes an open Focus, latched SEL or the save screen first (`EV_HOME`); otherwise back to the Hub. HOME in the Hub leaves it, and the patch from before comes back |
 
 In Chapter 0 and Chapter 11, OCT− / OCT+ are the subject of a step: there the step's own `DO` event is checked first,
 and OCT+ moves on only once it has happened.
