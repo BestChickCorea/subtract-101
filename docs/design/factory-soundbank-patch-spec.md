@@ -1,4 +1,4 @@
-# M-VAVE FM-1 Custom Subtractive Synthesizer Firmware
+# Subtract 101 — M-VAVE FM-1 Subtractive Synthesizer Firmware
 ## Factory Sound Bank & Patch Binary Format Specification (v2.2)
 
 **v2.2:** `master_gain` is a level trim in dB, and the factory bank is levelled (section 4D). Modulation ranges and envelope shapes are defined (section 3), as implemented in `app/dsp/`.

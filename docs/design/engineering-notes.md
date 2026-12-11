@@ -1,4 +1,4 @@
-# M-VAVE FM-1 Subtractive Firmware
+# Subtract 101 — M-VAVE FM-1 Subtractive Firmware
 ## Engineering Notes (v1.2)
 
 The engineering rules for building this firmware on the FM-1: where code runs, how DSP is written, and what to measure.

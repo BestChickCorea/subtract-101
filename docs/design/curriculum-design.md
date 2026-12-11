@@ -1,4 +1,4 @@
-# M-VAVE FM-1 Custom Subtractive Synthesizer Firmware
+# Subtract 101 — M-VAVE FM-1 Subtractive Synthesizer Firmware
 ## Guided Curriculum, Lesson Engine & Ear Trainer (v2.2)
 
 **v2.2:**
