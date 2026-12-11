@@ -45,6 +45,9 @@ The engineering rules for building this firmware on the FM-1: where code runs, h
 
 At ~2 cycles an instruction on the FM-1 that is ~3,500 of ~8,160 cycles a frame: about 43 % of core 0, inside the estimate. The FX are ~600 instructions a frame, mostly the reverb's int16 conversions: the first thing to move to half rate or float if the device measures high. These are x86 counts; the device's load meter decides.
 
+**On the FM-1 (0.1-dev, 2026-12-11):** F09 WARM PAD, six voices, chorus I, delay and reverb: **45%** on the load
+meter. Under the 60% line, so **one core stays** (step 2 below is not needed).
+
 **Plan:**
 1. **Everything runs on core 0.** The firmware must sound complete on one core, because some units' core 1 misreads RAM [wiki: Second Core].
 2. **Core 1 is used only if the Phase 1–2 load test shows the busiest case over ~60% of a half.** Then core 1 takes the **space FX of the previous half** as a checked job:
@@ -165,3 +168,4 @@ Splitting a block at every event re-runs the setup for each piece. That made an 
 4. FX: delay with 16-bit vs float lines; reverb at half rate; chorus.
 5. Peak load with View A (scope + spectrum) on screen.
 6. **Decision:** if the busiest case is ≤ 60% of a half, ship on one core. If it's higher, add the core-1 FX job.
+   First result: 45% (F09, six voices, FX; §2). Still to measure: six voices in Sync and X-FM, which cost more.
