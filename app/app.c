@@ -7,6 +7,45 @@
 #include "sub_engine.h"
 #include "lessons.h"
 
+/* --------------------------------------------------------------- themes --- */
+/* GLO > THEME (Master Design v2.6): the screen's colours. Each theme pairs its values' hue with a target colour
+ * across the wheel from it (amber and cyan, yellow and aqua, frost and orange), so a lesson's target never blends in.
+ * The base's palette steps (C_LINE .. C_HI) are set here; the background and the bright accent are the app's own. */
+typedef struct {
+    const char *name;
+    uint16_t bg, c[5], fg, ghost;
+} theme_t;
+static const theme_t THEMES[] = {
+    {"AMBER", RGB(0, 0, 0), {RGB(34, 34, 40), RGB(74, 74, 82), RGB(150, 150, 158), RGB(232, 136, 30), RGB(255, 184, 70)},
+     RGB(255, 255, 255), RGB(70, 205, 245)},
+    {"HIGH CONTRAST", RGB(0, 0, 0), {RGB(64, 64, 64), RGB(120, 120, 120), RGB(235, 235, 235), RGB(255, 220, 0), RGB(255, 255, 60)},
+     RGB(255, 255, 255), RGB(70, 205, 245)},
+    {"GRUVBOX", RGB(29, 32, 33), {RGB(60, 56, 54), RGB(102, 92, 84), RGB(168, 153, 132), RGB(254, 128, 25), RGB(250, 189, 47)},
+     RGB(251, 241, 199), RGB(142, 192, 124)},
+    {"NORD", RGB(46, 52, 64), {RGB(59, 66, 82), RGB(76, 86, 106), RGB(170, 180, 196), RGB(129, 161, 193), RGB(136, 192, 208)},
+     RGB(236, 239, 244), RGB(235, 150, 100)},
+    {"SOLARIZED", RGB(0, 43, 54), {RGB(7, 54, 66), RGB(88, 110, 117), RGB(147, 161, 161), RGB(203, 75, 22), RGB(220, 170, 20)},
+     RGB(253, 246, 227), RGB(42, 161, 152)},
+    {"PHOSPHOR", RGB(0, 0, 0), {RGB(30, 40, 34), RGB(66, 86, 72), RGB(140, 160, 146), RGB(80, 220, 120), RGB(150, 255, 175)},
+     RGB(235, 255, 240), RGB(235, 110, 230)},
+};
+#define NTHEMES (sizeof THEMES / sizeof THEMES[0])
+static uint16_t th_bg, th_fg = 0xFFFFu, th_ghost = RGB(70, 205, 245);
+#undef C_BLACK
+#undef C_WHITE
+#define C_BLACK th_bg                    /* (the background: black in most themes) */
+#define C_WHITE th_fg                    /* (accent only: what is being touched / where we are) */
+static void theme_set(uint32_t i)
+{
+    uint32_t k;
+    const theme_t *t = &THEMES[i % NTHEMES];
+    for (k = 0; k < 5u; k++)
+        pal[k] = t->c[k];
+    th_bg = t->bg;
+    th_fg = t->fg;
+    th_ghost = t->ghost;
+}
+
 #define SR 44117.647f                    /* the FM-1's measured rate (fm1-dev wiki: Audio Output) */
 #define NSLOTS 32u                       /* F01-F16, then U01-U16 */
 #define SET_MAGIC 0x53314D46u            /* "FM1S" settings record */
@@ -67,8 +106,15 @@ typedef struct {
     uint8_t rsv[1];
     /* v2: the Learning Hub's progress, a word a chapter: bit n = step n done, bit 15 = the chapter done */
     uint16_t progress[16];
+    /* v3 (Master Design v2.6): the look, the ears, the rhythm generator */
+    uint8_t theme;                       /* THEMES[] */
+    uint8_t comfort;                     /* 1: ear comfort (softer top, no whistling resonance, -3 dB) */
+    uint8_t rest;                        /* rest reminder: 0 off, 1 / 2 / 3 = after 20 / 30 / 45 min of playing */
+    uint8_t tempo;                       /* the generator's tempo, BPM (40..240) */
+    uint8_t gen[24];                     /* the generator's pages: GEN_* (zero: each one's default) */
 } settings_t;
 #define SET_V1_SIZE 16u                  /* a v1 record (no progress): loaded, the progress zero */
+#define SET_V2_SIZE 48u                  /* a v2 record (no look or generator): loaded, those at their defaults */
 static settings_t set;
 static Patch_t user[16];                 /* U01-U16 (OBJ_USER, 1,024 bytes) */
 
@@ -78,7 +124,7 @@ static Patch_t cur;                      /* what plays and is edited: B (mirrors
 static void settings_defaults(void)
 {
     set.magic = SET_MAGIC;
-    set.version = 2;
+    set.version = 3;
     set.octave = 0;
     set.transpose = 0;
     set.retrigger = 1;
@@ -90,17 +136,26 @@ static void settings_defaults(void)
     set.glow = 0;
     set.focus_exit = 0;
     memset(set.progress, 0, sizeof set.progress);
+    set.theme = set.comfort = set.rest = 0;
+    set.tempo = 110;
+    memset(set.gen, 0, sizeof set.gen);
 }
 
 static void storage_load(void)
 {
     uint32_t i;
     int n = plat_store_load(OBJ_SETTINGS, &set, sizeof set);
-    if (n == (int)SET_V1_SIZE) {         /* v1: no progress yet */
+    if (n == (int)SET_V1_SIZE)           /* v1: no progress yet */
         memset(set.progress, 0, sizeof set.progress);
-        set.version = 2;
+    if (n == (int)SET_V1_SIZE || n == (int)SET_V2_SIZE) {   /* v1, v2: no look, comfort or generator yet */
+        set.theme = set.comfort = set.rest = 0;
+        set.tempo = 110;
+        memset(set.gen, 0, sizeof set.gen);
+        set.version = 3;
     }
-    if ((n != (int)sizeof set && n != (int)SET_V1_SIZE) || set.magic != SET_MAGIC
+    if (n > 0 && (set.theme >= NTHEMES || set.comfort > 1u || set.rest > 3u || set.tempo < 40u || set.tempo > 240u))
+        n = 0;                           /* (out of range: the defaults) */
+    if ((n != (int)sizeof set && n != (int)SET_V1_SIZE && n != (int)SET_V2_SIZE) || set.magic != SET_MAGIC
         || set.octave < -2 || set.octave > 2 || set.transpose < -12 || set.transpose > 12 || set.slot >= NSLOTS
         || set.midi_ch > 16u || set.local_off > 1u || set.tune < -50 || set.tune > 50 || set.dim > 3u
         || set.glow > 2u || set.focus_exit > 1u)
@@ -142,6 +197,8 @@ static void apply_settings(void)         /* GLO's settings, into the engine and 
     midi_ch_in = set.midi_ch;
     eng.tune = (float)set.tune * 0.01f;
     eng.retrigger = set.retrigger;
+    eng.comfort = set.comfort;
+    theme_set(set.theme);
 }
 
 void app_init(void)
@@ -245,6 +302,7 @@ static struct {
     int8_t held_note[NKEYS];             /* the note each key started (octave changes don't strand it) */
     int32_t touched_enc;                 /* the last encoder turned, and when: its card lit */
     int32_t touched_id;                  /* what it turned (the Home chain's block, the explanation) */
+    uint32_t played_ms, rest_t, quiet_ms; /* the rest reminder: time spent playing, the last look, quiet since */
     uint64_t explained;                  /* explanations the reader has said, once each (1 << id; bit 63 retrigger) */
     uint32_t touched_at;
     uint32_t glo_down;
@@ -351,11 +409,12 @@ static int osc2_silent(uint32_t id)
 /* --------------------------------------------------------- GLO settings --- */
 /* SEL + GLO opens the page; SELECT picks a setting, KNOB 1 changes it, HOME (or SEL + GLO) leaves and saves them,
  * only if something changed (one flash write). The keys keep playing, so Master Tune can be heard as it moves. */
-enum { G_MIDI_CH, G_LOCAL, G_TUNE, G_GLOW, G_FOCUS_EXIT, G_N };
+enum { G_MIDI_CH, G_LOCAL, G_TUNE, G_THEME, G_GLOW, G_FOCUS_EXIT, G_COMFORT, G_REST, G_N };
 /* (no Brightness: the FM-1 dims its backlight by switching PA2, which also enables the key and knob matrix, so a
  * dimmed screen made the knobs miss steps on a unit, 2026-12-11; fm1-base's plat_backlight. Until that is solved there,
  * the screen stays full; set.dim is kept, unused) */
-static const char *const G_NAME[G_N] = {"MIDI CHANNEL", "LOCAL CONTROL", "MASTER TUNE", "BUTTON GLOW", "PAGE AUTO-EXIT"};
+static const char *const G_NAME[G_N] = {"MIDI CHANNEL", "LOCAL CONTROL", "MASTER TUNE", "THEME", "BUTTON GLOW",
+                                        "PAGE AUTO-EXIT", "EAR COMFORT", "REST REMINDER"};
 
 static void int_text(char *t, int32_t v, int plus)   /* appended */
 {
@@ -399,6 +458,13 @@ static void glo_text(uint32_t i, char *t)          /* the setting's value, in wo
         break;
     }
     case G_GLOW: text_cat(t, GLOW[set.glow % 3u]); break;
+    case G_THEME: text_cat(t, THEMES[set.theme % NTHEMES].name); break;
+    case G_COMFORT: text_cat(t, set.comfort ? "ON" : "OFF"); break;
+    case G_REST: {
+        static const char *const R[4] = {"OFF", "AFTER 20 MIN", "AFTER 30 MIN", "AFTER 45 MIN"};
+        text_cat(t, R[set.rest & 3u]);
+        break;
+    }
     default: text_cat(t, set.focus_exit ? "AFTER 8 S" : "OFF"); break;
     }
 }
@@ -452,6 +518,9 @@ static void glo_change(int32_t e)                 /* KNOB 1 on the page */
         set.glow = ORDER[clamp((int32_t)POS[set.glow % 3u] + d, 0, 2)];
         break;
     }
+    case G_THEME: set.theme = (uint8_t)clamp((int32_t)set.theme + d, 0, (int32_t)NTHEMES - 1); break;
+    case G_COMFORT: set.comfort = (uint8_t)(d > 0); break;
+    case G_REST: set.rest = (uint8_t)clamp((int32_t)set.rest + d, 0, 3); break;
     default: set.focus_exit = (uint8_t)(d > 0); break;
     }
     apply_settings();
@@ -979,7 +1048,7 @@ static int les_press(uint32_t b, int sh)
 /* In a lesson with targets, the footer draws the part of the sound the step is about: the target as a dotted ghost
  * (the patch with the step's targets reached), your sound as a solid line over it (Curriculum 2.3 "ghost curves",
  * drawn from the patch values, nothing rendered). */
-#define C_GHOST RGB(70, 205, 245)       /* the target, and only the target: cyan, a hue the amber theme never uses */
+#define C_GHOST th_ghost                /* the target, and only the target: across the wheel from the theme's hue */
 enum { GH_NONE, GH_WAVE, GH_FILTER, GH_AMP, GH_FLT, GH_LFO, GH_TAIL, GH_GLIDE, GH_LEVEL };
 
 static uint32_t ghost_kind(uint32_t p)
@@ -2106,13 +2175,13 @@ static void press(uint32_t b, uint32_t btn)
             focus_set(ui.focus == F_DLY ? F_REV : F_DLY);   /* Delay and Chorus, Reverb, and round */
         } else if (ui.compare) {            /* SEL + FX: A/B compare */
             leave_compare();
-            app_say("COMPARE", "B: YOUR EDIT");
+            app_say("COMPARE", "B: YOURS");
         } else {
             ui.keep = cur;
             ui.compare = 1;
             cur = stored;
             sub_post_patch(&eng, &cur);
-            app_say("COMPARE", les.mode == HUB_LESSON ? "A: THE CHAPTER'S START" : "A: STORED");
+            app_say("COMPARE", les.mode == HUB_LESSON ? "A: THE CHAPTER'S START" : "A: BEFORE");
             if (les.mode == HUB_LESSON && les_step()->type == L_COMPARE && !les.done_at)
                 les_step_done();
         }
@@ -2257,6 +2326,27 @@ static void input(void)
     ui.btn = btn;
     if (set.focus_exit && ui.focus && plat_ms() - ui.last_input >= 8000u)   /* GLO: page auto-exit */
         focus_set(F_HOME);
+    {   /* GLO: the rest reminder. Time with notes sounding adds up; five quiet minutes count as a rest (it starts
+         * again). At the set time the screen and the reader suggest a short break, once, and it starts again. */
+        uint32_t now = plat_ms(), dt = now - ui.rest_t;
+        ui.rest_t = now;
+        if (dt > 1000u)
+            dt = 1000u;
+        if (sub_voices_active(&eng)) {
+            ui.played_ms += dt;
+            ui.quiet_ms = 0;
+        } else if ((ui.quiet_ms += dt) >= 300000u) {
+            ui.played_ms = 0;
+        }
+        if (set.rest) {
+            static const uint32_t MIN[4] = {0, 20, 30, 45};
+            if (ui.played_ms >= MIN[set.rest & 3u] * 60000u) {
+                ui.played_ms = 0;
+                app_say("EAR BREAK", "REST YOUR EARS A FEW MINUTES");
+                ui.msg_until = now + 6000u;
+            }
+        }
+    }
     {   /* lights: the open page's button, SEL latched, latch, SAVE while edited or saving; the buttons in use
          * glow (GLO: low, high or off), REC not (it does nothing) */
         uint32_t lit = btn;
@@ -2330,11 +2420,11 @@ static void draw(void)
             }
             x = 208;
         }
-        if (les.mode != HUB_MENU && (ui.compare || edited())) {
-            const char *ab = ui.compare ? "A" : "B";
-            x -= text_w(&FONT_XS, ab) + 6;
-            cv_rect(x - 2, 8, text_w(&FONT_XS, ab) + 6, 16, ui.compare ? C_HI : C_DIM);
-            cv_text(x + 1, 9, &FONT_XS, ab, C_BLACK);
+        if (les.mode != HUB_MENU && (ui.compare || edited())) {   /* EDITED; while comparing, A: BEFORE */
+            const char *ab = ui.compare ? "A: BEFORE" : "EDITED";
+            x -= text_w(&FONT_T, ab) + 8;
+            cv_rect(x - 3, 9, text_w(&FONT_T, ab) + 6, 13, ui.compare ? C_HI : C_DIM);
+            cv_text(x, 10, &FONT_T, ab, ui.compare ? C_BLACK : C_WHITE);
         }
         if (sh) {
             x -= text_w(&FONT_XS, "SEL") + 10;
@@ -2588,6 +2678,14 @@ int app_expect(const char *what, int *got)
         *got = set.glow;
     else if (!strcmp(what, "focus_exit"))
         *got = set.focus_exit;
+    else if (!strcmp(what, "theme"))
+        *got = set.theme;
+    else if (!strcmp(what, "comfort"))
+        *got = set.comfort;
+    else if (!strcmp(what, "eng_comfort"))
+        *got = eng.comfort;
+    else if (!strcmp(what, "rest"))
+        *got = set.rest;
     else if (!strcmp(what, "hub"))
         *got = les.mode;
     else if (!strcmp(what, "hub_item"))

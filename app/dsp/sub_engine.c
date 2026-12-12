@@ -343,7 +343,7 @@ static void step_setup(sub_engine_t *e, step_t *s, uint32_t len)
     s->base_oct = fm_log2f(sub_cutoff_hz((float)p->filter_cutoff));
     s->env_oct = (float)p->filter_env_amt * (6.0f / 64.0f);                      /* +-6 octaves at 100 % */
     s->kt = (float)p->filter_keytrack * (1.0f / 127.0f);
-    s->res_k = 2.0f - 1.97f * (float)p->filter_res * (1.0f / 127.0f);
+    s->res_k = 2.0f - 1.97f * (float)(e->comfort && p->filter_res > 108u ? 108u : p->filter_res) * (1.0f / 127.0f);
     s->drive_g = 1.0f + 7.0f * (float)p->filter_drive * (1.0f / 127.0f);
     s->drive_norm = p->filter_drive ? 1.0f / fm_tanhf(s->drive_g) : 1.0f;
     s->mix = (float)p->osc_mix * (1.0f / 127.0f);
@@ -548,6 +548,16 @@ void sub_render(sub_engine_t *e, float *l, float *r, uint32_t n)
         sub_fx_process(&e->fx, &e->patch, e->sr, acc, l + done, r + done, len);
         {   /* the patch's level trim, then a soft knee above -2.5 dBFS: the output never passes full scale */
             float gain = fm_db2lin(((float)e->patch.master_gain - 100.0f) * 0.5f), pk = e->peak * 0.995f;
+            if (e->comfort) {                         /* ear comfort: 6 dB/oct above ~6 kHz, 3 dB down */
+                const float c = 0.575f;
+                gain *= 0.708f;
+                for (i = 0; i < len; i++) {
+                    e->cf_l += c * (l[done + i] - e->cf_l);
+                    e->cf_r += c * (r[done + i] - e->cf_r);
+                    l[done + i] = e->cf_l;
+                    r[done + i] = e->cf_r;
+                }
+            }
             for (i = 0; i < len; i++) {
                 float a = soft_limit(l[done + i] * gain), b = soft_limit(r[done + i] * gain);
                 l[done + i] = a;

@@ -68,6 +68,9 @@ typedef struct {
     uint8_t retrigger;                  /* mono: 1 = each new note restarts the attack */
     float vel_amount;                   /* 0 = velocity ignored .. 1 = full */
     float tune;                         /* Master Tune, semitones (GLO: -0.5 .. +0.5) */
+    uint8_t comfort;                    /* GLO ear comfort: a softer top (6 dB/oct above ~6 kHz), resonance kept
+                                         * below a whistle (85 %), 3 dB down */
+    float cf_l, cf_r;                   /* (its low-pass) */
     volatile uint8_t shed;              /* overload: release the oldest voice at the next step */
     sub_fx_t fx;
     /* visualizers */
