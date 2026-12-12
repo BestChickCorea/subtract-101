@@ -67,7 +67,7 @@ static const lstep_t CH0[] = {
     {.type = L_DO, .event = EV_BROWSE, .allow = LA_BROWSE, .title = "BROWSE SOUNDS",
      .text = "Turn SELECT to another patch. F01-F16 are the factory sounds, U01-U16 your own."},
     {.type = L_DO, .event = EV_SEL_LATCHED, .title = "THE SHIFT KEY",
-     .text = "SEL is a shift for buttons: SEL + FX compares, SEL + SAVE starts from Init. Double-tap SEL to latch it."},
+     .text = "SEL with a button does more (SEL + FX compares). Tap SEL alone: the screen read aloud. Double-tap SEL to latch it."},
     {.type = L_DO, .event = EV_HOME, .title = "THE WAY HOME",
      .text = "Press HOME: SEL lets go. Home shows the whole synth, sound flowing left to right."},
     {.type = L_DO, .event = EV_OCTAVE_RESET, .title = "HANDS FREE, AND RANGE",
@@ -81,7 +81,7 @@ static const lstep_t CH0[] = {
     {.type = L_OBSERVE, .title = "PLAYING BY ITSELF",
      .text = "ARP has four pages: arp, chords, euclid, turing. Outside lessons PLAY runs one; SEL + PLAY taps tempo."},
     {.type = L_OBSERVE, .title = "SETTINGS",
-     .text = "SEL + GLO: MIDI, tune, tempo, theme, zoom, glow, page exit, ear comfort, rest reminder. Hold GLO: zoom."},
+     .text = "SEL + GLO: tune, tempo, theme, zoom, low-motion, earcons, sonify, glow, comfort, rest. Hold GLO: zoom."},
 };
 
 /* ---- 1 The Raw Wave ----------------------------------------------------------------------------------------- */

@@ -8,6 +8,7 @@
 #include "sub_engine.h"
 #include "lessons.h"
 #include "gen.h"
+#include "cue.h"
 
 /* --------------------------------------------------------------- themes --- */
 /* GLO > THEME (Master Design v2.6): the screen's colours. Each theme pairs its values' hue with a target colour
@@ -59,6 +60,7 @@ static float ren_l[APP_BLOCK], ren_r[APP_BLOCK];
 static float gain_now;
 static volatile uint8_t midi_ch_in;      /* GLO MIDI channel: 0 = omni, 1..16 (read in the render) */
 static gen_t gen;                        /* the rhythm generator (gen.h): its clock runs in the render */
+static cue_player_t cue;                 /* earcons and sonification (cue.h): mixed in after the synth */
 static uint8_t gen_p[GEN_NP];            /* its settings, as the render reads them (a copy of set.gen) */
 static volatile uint8_t gen_tempo = 110;
 
@@ -82,6 +84,7 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
         uint32_t len = n - done < APP_BLOCK ? n - done : APP_BLOCK;
         gen_audio(&gen, &eng, gen_p, gen_tempo, SR, len);
         sub_render(&eng, ren_l, ren_r, len);
+        cue_render(&cue, ren_l, ren_r, len, SR, 0.12f);
         for (i = 0; i < len; i++) {
             gain_now += (gain - gain_now) * 0.004f;   /* MASTER glides: no step at a block's edge */
             lr[2u * (done + i)] = (int32_t)(ren_l[i] * gain_now);
@@ -117,7 +120,10 @@ typedef struct {
     uint8_t comfort;                     /* 1: ear comfort (softer top, no whistling resonance, -3 dB) */
     uint8_t rest;                        /* rest reminder: 0 off, 1 / 2 / 3 = after 20 / 30 / 45 min of playing */
     uint8_t tempo;                       /* the generator's tempo, BPM (40..240) */
-    uint8_t gen[23];                     /* the generator's pages: GEN_* (zero: each one's default) */
+    uint8_t gen[20];                     /* the generator's pages: GEN_* (zero: each one's default) */
+    uint8_t lowmo;                       /* 1: Low-Motion (no live scope or spectrum, nothing pulses) */
+    uint8_t earcons;                     /* 0 off, 1 detents only, 2 full */
+    uint8_t sonify;                      /* 1: SEL held plays the page's curve as a pitch line */
     uint8_t zoom;                        /* 1: High-Contrast Zoom (large print) */
 } settings_t;
 #define SET_V1_SIZE 16u                  /* a v1 record (no progress): loaded, the progress zero */
@@ -127,6 +133,26 @@ static Patch_t user[16];                 /* U01-U16 (OBJ_USER, 1,024 bytes) */
 
 static Patch_t stored;                   /* the slot as saved: A */
 static Patch_t cur;                      /* what plays and is edited: B (mirrors the engine's patch) */
+
+/* earcons (GLO, Master Design 6): a tick at a knob's middle (DETENTS ONLY and FULL); with FULL a double tick at its
+ * ends, a step up opening a page (down going Home), and a rising triad when a lesson's target is reached */
+enum { EAR_DETENT, EAR_LIMIT, EAR_PAGE, EAR_HOME, EAR_DONE };
+static void ear(uint32_t kind)
+{
+    static const float DET[1] = {2093.0f}, DET_ON[1] = {0}, DET_D[1] = {14};
+    static const float LIM[2] = {1568.0f, 1568.0f}, LIM_ON[2] = {0, 70}, LIM_D[2] = {16, 16};
+    static const float PG[2] = {880.0f, 1175.0f}, HM[2] = {1175.0f, 880.0f}, PG_ON[2] = {0, 70}, PG_D[2] = {60, 70};
+    static const float DN[3] = {1047.0f, 1319.0f, 1568.0f}, DN_ON[3] = {0, 90, 180}, DN_D[3] = {110, 110, 220};
+    if (!set.earcons || (kind != EAR_DETENT && set.earcons < 2u))
+        return;
+    switch (kind) {
+    case EAR_DETENT: cue_notes(&cue, DET, DET_ON, DET_D, 1); break;
+    case EAR_LIMIT: cue_notes(&cue, LIM, LIM_ON, LIM_D, 2); break;
+    case EAR_PAGE: cue_notes(&cue, PG, PG_ON, PG_D, 2); break;
+    case EAR_HOME: cue_notes(&cue, HM, PG_ON, PG_D, 2); break;
+    default: cue_notes(&cue, DN, DN_ON, DN_D, 3); break;
+    }
+}
 
 static void settings_defaults(void)
 {
@@ -143,7 +169,7 @@ static void settings_defaults(void)
     set.glow = 0;
     set.focus_exit = 0;
     memset(set.progress, 0, sizeof set.progress);
-    set.theme = set.comfort = set.rest = set.zoom = 0;
+    set.theme = set.comfort = set.rest = set.zoom = set.lowmo = set.earcons = set.sonify = 0;
     set.tempo = 110;
     memset(set.gen, 0, sizeof set.gen);
     gen_defaults(set.gen);
@@ -156,7 +182,7 @@ static void storage_load(void)
     if (n == (int)SET_V1_SIZE)           /* v1: no progress yet */
         memset(set.progress, 0, sizeof set.progress);
     if (n == (int)SET_V1_SIZE || n == (int)SET_V2_SIZE) {   /* v1, v2: no look, comfort or generator yet */
-        set.theme = set.comfort = set.rest = set.zoom = 0;
+        set.theme = set.comfort = set.rest = set.zoom = set.lowmo = set.earcons = set.sonify = 0;
         set.tempo = 110;
         memset(set.gen, 0, sizeof set.gen);
         gen_defaults(set.gen);
@@ -164,7 +190,7 @@ static void storage_load(void)
     }
     if (n > 0 && !gen_valid(set.gen))
         gen_defaults(set.gen);
-    if (n > 0 && (set.theme >= NTHEMES || set.zoom > 1u || set.comfort > 1u || set.rest > 3u || set.tempo < 40u || set.tempo > 240u))
+    if (n > 0 && (set.theme >= NTHEMES || set.zoom > 1u || set.lowmo > 1u || set.earcons > 2u || set.sonify > 1u || set.comfort > 1u || set.rest > 3u || set.tempo < 40u || set.tempo > 240u))
         n = 0;                           /* (out of range: the defaults) */
     if ((n != (int)sizeof set && n != (int)SET_V1_SIZE && n != (int)SET_V2_SIZE) || set.magic != SET_MAGIC
         || set.octave < -2 || set.octave > 2 || set.transpose < -12 || set.transpose > 12 || set.slot >= NSLOTS
@@ -337,6 +363,8 @@ static struct {
     uint8_t focus;
     uint8_t sel_latched, sel_used, sel_down;
     uint32_t sel_tap_t;
+    uint32_t sel_down_at;                /* SEL pressed at (held 1 s alone: the curve as sound) */
+    uint32_t reads;                      /* the screen read aloud (tests) */
     uint8_t compare;                     /* 1: playing A (the stored patch); cur kept aside in keep */
     Patch_t keep;
     uint8_t saving, save_slot;
@@ -458,11 +486,13 @@ static int osc2_silent(uint32_t id)
 /* --------------------------------------------------------- GLO settings --- */
 /* SEL + GLO opens the page; SELECT picks a setting, KNOB 1 changes it, HOME (or SEL + GLO) leaves and saves them,
  * only if something changed (one flash write). The keys keep playing, so Master Tune can be heard as it moves. */
-enum { G_MIDI_CH, G_LOCAL, G_TUNE, G_TEMPO, G_THEME, G_ZOOM, G_GLOW, G_FOCUS_EXIT, G_COMFORT, G_REST, G_N };
+enum { G_MIDI_CH, G_LOCAL, G_TUNE, G_TEMPO, G_THEME, G_ZOOM, G_LOWMO, G_EARCONS, G_SONIFY, G_GLOW, G_FOCUS_EXIT,
+       G_COMFORT, G_REST, G_N };
 /* (no Brightness: the FM-1 dims its backlight by switching PA2, which also enables the key and knob matrix, so a
  * dimmed screen made the knobs miss steps on a unit, 2026-12-11; fm1-base's plat_backlight. Until that is solved there,
  * the screen stays full; set.dim is kept, unused) */
-static const char *const G_NAME[G_N] = {"MIDI CHANNEL", "LOCAL CONTROL", "MASTER TUNE", "TEMPO", "THEME", "ZOOM", "BUTTON GLOW",
+static const char *const G_NAME[G_N] = {"MIDI CHANNEL", "LOCAL CONTROL", "MASTER TUNE", "TEMPO", "THEME", "ZOOM",
+                                        "LOW-MOTION", "EARCONS", "SONIFY", "BUTTON GLOW",
                                         "PAGE AUTO-EXIT", "EAR COMFORT", "REST REMINDER"};
 
 static const char *const G_ABOUT[G_N] = {   /* what each setting does, in plain words (under the list) */
@@ -472,6 +502,9 @@ static const char *const G_ABOUT[G_N] = {   /* what each setting does, in plain 
     "The rhythm generator's speed. SEL + PLAY twice also taps it.",
     "The screen's colours. High Contrast is the easiest to read.",
     "Large print: a few things at a time. Holding GLO also turns it on or off.",
+    "Nothing moves by itself: no live wave or spectrum, no pulsing; the screen changes only when you do.",
+    "Short sounds: a tick at a knob's middle; with FULL also its ends, pages, and a lesson target reached.",
+    "On: hold SEL a second to hear the page's curve as a rising and falling pitch.",
     "How brightly the buttons you can use glow when they are not lit.",
     "On: a page goes back Home by itself after 8 seconds untouched.",
     "For long sessions: a softer top end, no whistling resonance, a little quieter.",
@@ -523,6 +556,13 @@ static void glo_text(uint32_t i, char *t)          /* the setting's value, in wo
     case G_TEMPO: int_text(t, set.tempo, 0); text_cat(t, " BPM"); break;
     case G_COMFORT: text_cat(t, set.comfort ? "ON" : "OFF"); break;
     case G_ZOOM: text_cat(t, set.zoom ? "ON" : "OFF"); break;
+    case G_LOWMO: text_cat(t, set.lowmo ? "ON" : "OFF"); break;
+    case G_SONIFY: text_cat(t, set.sonify ? "ON" : "OFF"); break;
+    case G_EARCONS: {
+        static const char *const E[3] = {"OFF", "DETENTS ONLY", "FULL"};
+        text_cat(t, E[set.earcons % 3u]);
+        break;
+    }
     case G_REST: {
         static const char *const R[4] = {"OFF", "AFTER 20 MIN", "AFTER 30 MIN", "AFTER 45 MIN"};
         text_cat(t, R[set.rest & 3u]);
@@ -585,6 +625,9 @@ static void glo_change(int32_t e)                 /* KNOB 1 on the page */
     case G_TEMPO: set.tempo = (uint8_t)clamp((int32_t)set.tempo + e, 40, 240); break;
     case G_COMFORT: set.comfort = (uint8_t)(d > 0); break;
     case G_ZOOM: set.zoom = (uint8_t)(d > 0); break;
+    case G_LOWMO: set.lowmo = (uint8_t)(d > 0); break;
+    case G_SONIFY: set.sonify = (uint8_t)(d > 0); break;
+    case G_EARCONS: set.earcons = (uint8_t)clamp((int32_t)set.earcons + d, 0, 2); break;
     case G_REST: set.rest = (uint8_t)clamp((int32_t)set.rest + d, 0, 3); break;
     default: set.focus_exit = (uint8_t)(d > 0); break;
     }
@@ -922,6 +965,7 @@ static void les_step_done(void)
 {
     les.done_at = plat_ms();
     set.progress[les.ch] |= (uint16_t)(1u << les.step);
+    ear(EAR_DONE);
     app_say("DONE", "");
     ui.redraw = 1;
 }
@@ -1801,8 +1845,12 @@ static void chain_draw(int32_t y, uint32_t now, int hide)
             flt = fm_maxf(flt, eng.v[i].aenv * (0.55f + 0.45f * eng.v[i].fenv));
         }
     osc = amp > 0.001f ? 1.0f : 0.0f;
+    if (set.lowmo) {                     /* Low-Motion: a block is lit or not; nothing fades or pulses */
+        amp = flt = osc;
+        out = osc;
+    }
     fx = cur.delay_mix_fb || cur.reverb_mix || cur.chorus_mode ? out : 0.0f;
-    lfo = cur.lfo_depth ? 0.5f + 0.5f * eng.lfo_val : 0.0f;
+    lfo = cur.lfo_depth ? (set.lowmo ? 1.0f : 0.5f + 0.5f * eng.lfo_val) : 0.0f;
 #define FR(b) (touched == (b) ? 1 : tgt[b] ? 2 : 0)
     block(4, y, 38, 21, "OSC 1", P_OSC1_WAVE, osc, FR(BK_OSC), hide);
     block(4, y + 24, 38, 21, "OSC 2", P_OSC2_WAVE, osc2_on ? osc : 0.0f, FR(BK_OSC), hide);
@@ -1886,7 +1934,7 @@ static void gen_draw(int32_t y, uint32_t f)
             }
             for (i = 0; i < n; i++) {
                 int32_t h = 6 + (int32_t)((l[i] - lo) * 32u / (hi > lo ? hi - lo : 1u));
-                int lit = run && gen_p[GA_PAT] != 3u && cur_step % n == i;
+                int lit = run && !set.lowmo && gen_p[GA_PAT] != 3u && cur_step % n == i;
                 cv_rect(6 + (int32_t)(i * w), y + 40 - h, (int32_t)w - 2, h, lit ? C_WHITE : C_HI);
             }
         }
@@ -1895,7 +1943,7 @@ static void gen_draw(int32_t y, uint32_t f)
         uint32_t prog = set.gen[GC_PROG] % 8u, len = GEN_PROG_LEN[prog], bar = run ? cur_step / 8u : 0u;
         uint32_t first = len > 4u ? (bar % len) / 4u * 4u : 0u, pos = cur_step % 8u, rhy = set.gen[GC_RHY] % 6u;
         for (i = 0; i < 4u && first + i < len; i++) {
-            uint32_t c = first + i, now = run && bar % len == c;
+            uint32_t c = first + i, now = run && !set.lowmo && bar % len == c;
             t[0] = 0;
             text_cat(t, GEN_NOTE[(set.gen[GC_KEY] + (uint32_t)(GEN_PROG_ROOT[prog][c] + 12)) % 12u]);
             if (GEN_PROG_MIN[prog][c])
@@ -1910,7 +1958,7 @@ static void gen_draw(int32_t y, uint32_t f)
         for (i = 0; i < 8u; i++) {       /* the bar's eighths: where the chords play */
             int on = GEN_RHY_MASK[rhy] >> i & 1u;
             int32_t x = 6 + (int32_t)i * 28;
-            cv_rect(x, y + 32, 24, 8, on ? (run && pos == i ? C_WHITE : C_HI) : C_LINE);
+            cv_rect(x, y + 32, 24, 8, on ? (run && !set.lowmo && pos == i ? C_WHITE : C_HI) : C_LINE);
         }
         break;
     }
@@ -1918,7 +1966,7 @@ static void gen_draw(int32_t y, uint32_t f)
         uint32_t st = set.gen[GE_STEPS], w = 228u / st;
         for (i = 0; i < st; i++) {
             int hit = gen_euclid_hit(i, st, set.gen[GE_HITS], set.gen[GE_ROT]);
-            int lit = run && cur_step % st == i;
+            int lit = run && !set.lowmo && cur_step % st == i;
             int32_t x = 6 + (int32_t)(i * w);
             cv_rect(x, y + 8, (int32_t)w - 3, 24, lit ? C_WHITE : hit ? C_HI : C_LINE);
         }
@@ -2374,7 +2422,16 @@ static void turn(uint32_t enc, int32_t e)
             step = d->max - d->min > 24 && (e > 2 || e < -2) ? 2 : 1;   /* a fast turn moves faster */
             v += e * step;
         }
-        set_both((uint32_t)id, v);
+        {   /* earcons: the middle reached (a detent), or an end turned against */
+            int32_t was = sub_param_get(&cur, (uint32_t)id), now_v;
+            set_both((uint32_t)id, v);
+            now_v = sub_param_get(&cur, (uint32_t)id);
+            if (now_v != was && ((id == P_DETUNE && now_v == 0) || (id == P_MIX && now_v == 64)
+                                 || (id == P_ENV_AMT && now_v == 0) || (id == P_GAIN && now_v == 100)))
+                ear(EAR_DETENT);
+            else if (now_v == was && (now_v == d->min || now_v == d->max))
+                ear(EAR_LIMIT);
+        }
         sub_param_text((uint32_t)id, sub_param_get(&cur, (uint32_t)id), t, sizeof t);
         if (osc2_silent((uint32_t)id)) {     /* a change nobody can hear: say why */
             char h[28];
@@ -2464,6 +2521,8 @@ static void keys_in(uint32_t keys)
 static void focus_set(uint8_t f)
 {
     char t[16];
+    if ((f % F_N) != ui.focus)
+        ear(f % F_N ? EAR_PAGE : EAR_HOME);
     ui.focus = f % F_N;
     t[0] = 0;
     text_cat(t, PAGE_BTN[ui.focus]);
@@ -2530,6 +2589,7 @@ static void press(uint32_t b, uint32_t btn)
     switch (b) {
     case B_SEL:
         ui.sel_down = 1;
+        ui.sel_down_at = plat_ms();
         ui.sel_used = 0;
         if (ui.sel_latched) {            /* a tap releases the latch */
             ui.sel_latched = 0;
@@ -2542,6 +2602,8 @@ static void press(uint32_t b, uint32_t btn)
             les_open();
             break;
         }
+        if (ui.focus)
+            ear(EAR_HOME);
         ui.focus = F_HOME;
         ui.sel_latched = 0;
         ui.saving = 0;
@@ -2712,6 +2774,108 @@ static void release_btn(uint32_t b)
     }
 }
 
+/* SEL alone (Master Design v2.7): a tap reads the screen aloud, the page and what is on it; held a second, the page's
+ * curve played as a pitch line (GLO > Sonify). Both for the screen reader's users, and for anyone's ears. */
+static void read_page(void)
+{
+    char t[240], v[24];
+    uint32_t i;
+    t[0] = 0;
+    if (ui.glo) {
+        text_cat(t, "SETTINGS. ");
+        text_cat(t, G_NAME[ui.glo_item]);
+        text_cat(t, " ");
+        glo_text(ui.glo_item, v);
+        text_cat(t, v);
+        text_cat(t, ". ");
+        text_cat(t, G_ABOUT[ui.glo_item]);
+    } else if (ui.saving) {
+        text_cat(t, "SAVE TO ");
+        slot_name(16u + ui.save_slot, v);
+        text_cat(t, v);
+        text_cat(t, ". NAME ");
+        text_cat(t, ui.save_name);
+        text_cat(t, ". KNOB 1 THE PLACE, KNOB 2 THE LETTER, KNOB 3 CLEARS. SAVE STORES, HOME CANCELS.");
+    } else if (les.mode == HUB_MENU) {
+        text_cat(t, "LEARNING HUB. ");
+        if (les.item < NCHAPTERS) {
+            text_cat(t, "CHAPTER ");
+            int_text(t, (int32_t)les.item, 0);
+            text_cat(t, ", ");
+            text_cat(t, CHAPTERS[les.item].title);
+        } else {
+            text_cat(t, TIER_NAME[les.item - NCHAPTERS]);
+        }
+        text_cat(t, ". SELECT PICKS, OCT+ STARTS, HOME LEAVES.");
+    } else {
+        if (les.mode == HUB_LESSON) {   /* the step, then its targets */
+            const lstep_t *st = les_step();
+            text_cat(t, "STEP ");
+            int_text(t, les.step + 1, 0);
+            text_cat(t, ". ");
+            text_cat(t, st->text);
+            text_cat(t, " ");
+        } else if (les.mode == HUB_TRAIN) {
+            text_cat(t, TIER_NAME[les.tier]);
+            text_cat(t, ". ");
+        }
+        text_cat(t, PAGE_NAME[ui.focus % F_N]);
+        text_cat(t, ". ");
+        for (i = 0; i < 4u; i++) {      /* the four knobs, and what each is at */
+            int32_t id = knob_param(EN_K1 + i, 0), x, lo, hi;
+            const char *name;
+            char w[8];
+            if (id == NONE)
+                continue;
+            zoom_param(id, &x, &lo, &hi, &name, v);
+            w[0] = 0;
+            text_cat(w, "K");
+            int_text(w, (int32_t)i + 1, 0);
+            text_cat(w, " ");
+            text_cat(t, w);
+            text_cat(t, name);
+            text_cat(t, " ");
+            text_cat(t, les.mode == HUB_TRAIN && !les.reveal ? "HIDDEN" : v);
+            text_cat(t, ". ");
+            {   /* (stop short of the reader's limit) */
+                uint32_t n = 0;
+                while (t[n])
+                    n++;
+                if (n > 190u)
+                    break;
+            }
+        }
+    }
+    ui.reads++;
+    app_say("READING THE SCREEN", "");
+    if (ann_on())
+        ann_say(t, 0, ANN_NOW);
+}
+
+static void sonify_page(void)
+{
+    float pts[CUE_PTS], scale = 1.0f;
+    uint32_t kind = ui.focus == F_HOME ? GH_WAVE : page_curve(), i;
+    int bip;
+    if (!set.sonify) {
+        app_say("SONIFY IS OFF", "SEL + GLO TURNS IT ON");
+        return;
+    }
+    if (kind == GH_NONE) {
+        app_say("NO CURVE ON THIS PAGE", "");
+        return;
+    }
+    if (kind == GH_AMP || kind == GH_FLT)
+        scale = gh_env_ms(&cur, kind == GH_FLT, 0.0f) * 1.33f;
+    bip = kind == GH_WAVE || kind == GH_LFO;
+    for (i = 0; i < CUE_PTS; i++) {
+        float v = gh_value(kind, &cur, (float)i / (float)(CUE_PTS - 1u), scale);
+        pts[i] = bip ? 0.5f + 0.5f * fm_clampf(v, -1.0f, 1.0f) : fm_clampf(v, 0.0f, 1.0f);
+    }
+    cue_line(&cue, pts, 1500.0f);
+    app_say("THE CURVE AS SOUND", PAGE_NAME[ui.focus % F_N]);
+}
+
 static void input(void)
 {
     uint32_t btn = plat_buttons(), keys = plat_keys(), k;
@@ -2723,6 +2887,17 @@ static void input(void)
             press(k, btn);
         else if (!(btn & bit) && (ui.btn & bit))
             release_btn(k);
+    }
+    {   /* SEL alone: a tap (once the double-tap window has passed) reads the screen; held a second, the curve */
+        uint32_t now = plat_ms();
+        if (ui.sel_down && !ui.sel_used && now - ui.sel_down_at >= 1000u) {
+            ui.sel_used = 1;
+            sonify_page();
+        }
+        if (ui.sel_tap_t && !ui.sel_down && !ui.sel_latched && now - ui.sel_tap_t >= 380u) {
+            ui.sel_tap_t = 0;
+            read_page();
+        }
     }
     if (ui.glo_down && plat_ms() - ui.glo_down >= 1500u) {   /* GLO held 1.5 s: Zoom on or off (kept) */
         ui.glo_down = 0;
@@ -2837,6 +3012,38 @@ static void input(void)
 void app_input_only(void) { input(); }
 
 /* ------------------------------------------------------------------- draw --- */
+
+/* the spectrum beside the scope: 16 bands from 80 Hz to 10 kHz (a third of an octave and more each), measured with
+ * Goertzel filters over the voices' last 512 samples (Hann window), in dB over 54 dB; bars fall slowly */
+static void spectrum_draw(int32_t x0, int32_t y0, int32_t w, int32_t h)
+{
+    static float win[SUB_TAP_LEN], bar[16];
+    static int ready;
+    uint32_t b, i, wpos = eng.tap_w;
+    if (!ready) {
+        for (i = 0; i < SUB_TAP_LEN; i++)
+            win[i] = 0.5f - 0.5f * fm_cosf(6.2831853f * (float)i / (float)(SUB_TAP_LEN - 1u));
+        ready = 1;
+    }
+    for (b = 0; b < 16u; b++) {
+        float hz = 80.0f * fm_exp2f((float)b * (6.966f / 15.0f));   /* 80 Hz .. 10 kHz */
+        float k = 2.0f * fm_cosf(6.2831853f * hz / SR), s1 = 0.0f, s2 = 0.0f, p, db, lv;
+        int32_t bh;
+        for (i = 0; i < SUB_TAP_LEN; i++) {
+            float s0 = eng.tap[(wpos + i) % SUB_TAP_LEN] * win[i] + k * s1 - s2;
+            s2 = s1;
+            s1 = s0;
+        }
+        p = s1 * s1 + s2 * s2 - k * s1 * s2;
+        db = 10.0f * fm_log2f(p * (4.0f / 65536.0f) + 1e-12f) * 0.30103f;   /* (0 dB: a full-scale sine) */
+        lv = fm_clampf((db + 54.0f) / 54.0f, 0.0f, 1.0f);
+        bar[b] = lv > bar[b] ? lv : bar[b] * 0.85f;
+        bh = (int32_t)(bar[b] * (float)h);
+        if (bh > 0)
+            cv_rect(x0 + (int32_t)b * (w / 16), y0 + h - bh, w / 16 - 1, bh, C_HI);
+        cv_rect(x0 + (int32_t)b * (w / 16), y0 + h, w / 16 - 1, 1, C_LINE);
+    }
+}
 
 static void draw(void)
 {
@@ -2971,11 +3178,14 @@ static void draw(void)
         } else {
             x = 0;
         }
-        for (; x < 236u; x++) {
-            float s = eng.tap[(w + SUB_TAP_LEN - 236u + x) % SUB_TAP_LEN];
-            int32_t y = 34 - (int32_t)(fm_clampf(s * 2.5f, -1.0f, 1.0f) * 8.0f);
-            cv_line(2 + (int32_t)x, prev, 3 + (int32_t)x, y, C_HI);
-            prev = y;
+        if (x < 236u && !set.lowmo) {    /* the wave at the left, its spectrum at the right (Low-Motion: neither) */
+            for (x = 0; x < 114u; x++) {
+                float s = eng.tap[(w + SUB_TAP_LEN - 114u + x) % SUB_TAP_LEN];
+                int32_t y = 34 - (int32_t)(fm_clampf(s * 2.5f, -1.0f, 1.0f) * 8.0f);
+                cv_line(2 + (int32_t)x, prev, 3 + (int32_t)x, y, C_HI);
+                prev = y;
+            }
+            spectrum_draw(122, 26, 114, 17);
         }
     }
     {
@@ -3104,7 +3314,8 @@ void app_frame(void)
         ui.msg_until = 0;
         ui.redraw = 1;
     }
-    if (ui.redraw || now - last_draw >= 33u) {   /* the scope moves at ~30 frames a second */
+    if (ui.redraw || now - last_draw >= (set.lowmo ? 250u : 33u)) {   /* ~30 frames a second (Low-Motion: 4, for
+                                                                       * what changes by itself: notes, the battery) */
         ui.redraw = 0;
         last_draw = now;
         draw();
@@ -3196,6 +3407,16 @@ int app_expect(const char *what, int *got)
         *got = set.gen[GC_KEY];
     else if (!strcmp(what, "tempo"))
         *got = set.tempo;
+    else if (!strcmp(what, "lowmo"))
+        *got = set.lowmo;
+    else if (!strcmp(what, "earcons"))
+        *got = set.earcons;
+    else if (!strcmp(what, "sonify"))
+        *got = set.sonify;
+    else if (!strcmp(what, "reads"))
+        *got = (int)ui.reads;
+    else if (!strcmp(what, "cue_seq"))
+        *got = (int)cue.seq;
     else if (!strcmp(what, "zoom"))
         *got = set.zoom;
     else if (!strcmp(what, "theme"))

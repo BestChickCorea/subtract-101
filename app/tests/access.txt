@@ -1,0 +1,95 @@
+# Accessibility: Low-Motion, earcons and Sonify in the settings; SEL tapped reads the screen, held plays the curve
+wait 600
+turn SELECT 8
+wait 300
+key 7 down
+key 11 down
+key 14 down
+wait 800
+shot a-home.png
+turn K3 -3
+wait 300
+shot a-turn.png
+key 7 up
+key 11 up
+key 14 up
+press SEL
+tap GLO
+release SEL
+wait 100
+turn SELECT 6
+turn K1 1
+turn SELECT 1
+turn K1 2
+turn SELECT 1
+turn K1 1
+wait 300
+shot a-glo.png
+expect lowmo 1
+expect earcons 2
+expect sonify 1
+tap HOME
+wait 300
+key 7 down
+wait 800
+shot a-lowmo.png
+key 7 up
+# SEL tapped once: the screen read aloud; SEL held a second: the curve as sound (one cue)
+tap SEL
+wait 600
+expect reads 1
+expect cue_seq 0
+press SEL
+wait 1200
+release SEL
+wait 600
+expect reads 1
+expect cue_seq 1
+# earcons (full): detune turned to its middle, 0 c, ticks
+turn K2 -1
+wait 20
+turn K2 -1
+wait 20
+turn K2 -1
+wait 20
+turn K2 -1
+wait 20
+turn K2 -1
+wait 20
+turn K2 -1
+wait 20
+turn K2 -1
+wait 20
+turn K2 -1
+wait 20
+turn K2 -1
+wait 20
+turn K2 -1
+wait 20
+turn K2 -1
+wait 20
+turn K2 -1
+wait 20
+turn K2 -1
+wait 20
+turn K2 -1
+wait 20
+turn K2 -1
+wait 20
+turn K2 -1
+wait 20
+turn K2 -1
+wait 20
+turn K2 -1
+wait 20
+expect detune 0
+expect cue_seq 2
+# a double tap still latches SEL, and reads nothing
+tap SEL
+wait 60
+tap SEL
+wait 600
+expect latched_sel 1
+expect reads 1
+tap SEL
+wait 600

@@ -8,6 +8,8 @@
 * Chapter 0 gains **Playing by itself** (step 9, an overview of ARP's four pages; not a rhythm course), and its
   latch step uses SEL + ARP, as does chapter 1's first step. 78 steps.
 * Optional Ear Comfort and Rest Reminder (GLO) are taught in chapter 0's settings step with the others.
+* (Master Design v2.7) Chapter 0's SEL step teaches SEL tapped alone (the screen read aloud); its settings step names
+  Low-Motion, Earcons and Sonify. With Earcons on Full, a target reached plays the rising triad (2.2).
 * **Every target step opens the page of its target** when it starts (43 steps), except where the step teaches the
   button itself ("Press EDIT for the Oscillators page"); steps over two pages say how to get between them. The page
   buttons always work in a lesson (EDIT and LFO were wrongly locked by a rule left from before pages).
@@ -466,7 +468,7 @@ A row with no chapter is a bug in this document. Steps are `chapter.step`; "EAR"
 | Item | Taught in |
 | :--- | :--- |
 | Header (what changed), badges A / B / SEL, the battery, Home's chain, the page's name and curve, cells, lit cell, the plain-language line, scope, status line (octave, voices, load) | 0.2, 0.3, 0.6, 0.8 |
-| Spectrum, ghost curves, View A / B | 1.1 (spectrum), every TARGET step (ghosts); 0.8 |
+| Spectrum (beside the scope), ghost curves, Home's chain | 1.1 (spectrum), every TARGET step (ghosts); 0.8 |
 | `OSC2 SILENT` hint, `NOT IN THIS VIEW`, `Locked in this step` | 2.1; §2.1 |
 | Screen reader (spoken changes, step text, SEL + PLAY/STOP) | 0.1; §1 |
 | GLO settings: MIDI Channel, Local Control, Master Tune, Tempo, Theme, Button Glow, Page Auto-Exit, Ear Comfort, Rest Reminder | 0.10 |

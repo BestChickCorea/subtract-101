@@ -1,11 +1,23 @@
 # Subtract 101 — M-VAVE FM-1 Subtractive Synthesizer Firmware
-## Master Design Document (v2.6)
+## Master Design Document (v2.7)
 
-Document set: Master Design v2.6, Curriculum v3.3, Patch Spec v2.3, Engineering Notes v1.3. Hardware reference: `knowledge-base.md` and the fm1-dev wiki snapshot (`fm1-wiki/`).
+Document set: Master Design v2.7, Curriculum v3.3, Patch Spec v2.3, Engineering Notes v1.3. Hardware reference: `knowledge-base.md` and the fm1-dev wiki snapshot (`fm1-wiki/`).
 
 ---
 
 ### 0. Revision notes
+
+**v2.7 (accessibility, all opt-in):**
+* **SEL alone:** a tap (after the 350 ms double-tap window) reads the screen aloud through the screen reader: the page
+  and its knobs, a lesson step and its targets, the setting, the save screen. Held 1 s alone: **Sonify**, the page's
+  curve (the same functions that draw it, 64 points) played as a pitch line, 330 Hz–1.32 kHz over 1.5 s.
+* **Earcons** (GLO: Off / Detents Only / Full): one sine voice mixed in before MASTER (`app/cue.h`), all above
+  400 Hz. Detents: detune 0, mix 50/50, env amount 0, level 0 dB. Full adds a knob's ends, page up/down tones and the
+  lesson-target triad (C6–E6–G6).
+* **Low-Motion** (GLO): no live scope or spectrum, Home's blocks on/off, no LFO pulse or generator step, the screen
+  redrawn 4 times a second at most (on change otherwise).
+* **The spectrum:** 16 Goertzel bands, 80 Hz–10 kHz, beside the scope in the bottom strip.
+* Settings record v3 keeps its 72 bytes: lowmo, earcons and sonify take three of the generator's spare bytes.
 
 **v2.6 (listening comfort, looks, the generator):**
 * **The rhythm generator (3G)** returns as a listening aid, not a performance tool: something musical to listen to
@@ -117,9 +129,9 @@ Transform the M-VAVE FM-1 from a 6-operator FM pocket synth into a **dedicated s
      fm1-base's dimming (PA2 switched on 16-tick cycles) blanks the matrix while dark: at 25 % the knobs missed steps
      on a unit (2026-12-11), and every dimmed level blanks it some of the time. The screen stays full until dimming
      that keeps the matrix lit during its reads exists in fm1-base.
-   * **Added with their features:** Velocity (`Off` default / `On` with Velo) and Velocity Curve; High-Contrast Zoom,
-     Low-Motion, Musical Earcons (`Off` / `Detents Only` / `Full`), Curve Sonification; Key LEDs (`Off` / `State` /
-     `State + Lessons`). A setting appears when what it switches exists, never before.
+   * **Built (v2.7):** Low-Motion, Earcons (`Off` / `Detents Only` / `Full`), Sonify. The list scrolls six at a time.
+   * **Added with their features:** Velocity (`Off` default / `On` with Velo) and Velocity Curve; Key LEDs (`Off` /
+     `State` / `State + Lessons`). A setting appears when what it switches exists, never before.
    * **Not a setting:** the screen clock. fm1-base sets the newer panels' 12 MHz at build time; there is nothing to
      switch while running.
 
@@ -270,14 +282,15 @@ REC, PLAY, OCT− and OCT− + OCT+ held at power-on belong to bootloaders and r
   * Triad when a lesson step is complete.
   * Distinct short tones opening and leaving a page.
   * All earcons sit above 400 Hz, so the built-in speaker (weak below ~250 Hz) reproduces them.
-* **Curve Sonification:** hold `SEQ` 1 s to hear the curve of what you last touched:
+* **Curve Sonification (built v2.7, on SEL held 1 s alone, not SEQ):** the page's curve as a pitch line;
+  originally planned per curve:
   * envelope as a pitch sweep;
   * filter as swept noise;
   * detune as slowed beating;
   * LFO shape.
 
   When disabled, holding does nothing.
-* **Guarded shortcuts only:** GLO hold 1.5 s (Zoom), SEQ hold 1 s (Sonify).
+* **Guarded shortcuts only:** GLO hold 1.5 s (Zoom), SEL hold 1 s alone (Sonify); SEL tap alone reads the screen.
 * **Landmarks:** the screen bezel, the OCT corner, the black-key groups.
 
 ---

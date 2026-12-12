@@ -94,7 +94,8 @@ Working: checked on the computer (host simulator, emulator, tests) and on an FM-
   pages, each a curve over KNOB 1-4 (EDIT oscillators; ENV filter, filter envelope, amp envelope; LFO; FX delay and
   chorus, reverb; SEQ voice); PRESETS and ALGORITHM the two waves; a plain-language line for every control; the
   battery; six colour themes; SEL a shift for buttons (hold, double-tap latch), A/B compare (SEL + FX), patch naming,
-  the rhythm generator (ARP: arpeggio, chords, euclid, turing; PLAY runs it), High-Contrast Zoom (GLO held),
+  the rhythm generator (ARP: arpeggio, chords, euclid, turing; PLAY runs it), High-Contrast Zoom (GLO held), the spectrum, SEL reading the screen, earcons,
+  sonification, Low-Motion,
   optional ear comfort and rest reminder, patch browse, save to U01-U16 (kept across power-off), note latch, octave and transpose, MIDI in
   (USB, TRS) and out (USB), a scope, the load meter, screen-reader messages.
 
@@ -106,7 +107,7 @@ you play with: each target dotted cyan on the page's curve and in cyan under its
 
 The Ear Trainer: three tiers in the Learning Hub, stars kept.
 
-Not yet: the spectrum, earcons and sonification, Low-Motion,
+Not yet:
 View B, key-LED hints.
 
 On an FM-1 (2026-12-11): installs and runs; six voices of F09 with the FX at 45% of core 0; saving survives power-off.

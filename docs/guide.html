@@ -99,7 +99,7 @@ footer { margin-top: 48px; color: var(--dim); font-size: 13px; border-top: 1px s
   <thead><tr><th>Button</th><th>Press</th><th>SEL + press</th></tr></thead>
   <tbody>
     <tr><td><b>OCT− / OCT+</b></td><td>Octave −2 to +2; both together: back to 0</td><td>Transpose a semitone</td></tr>
-    <tr><td><b>SEL</b></td><td>Hold: a shift for the buttons. Double-tap: latch it; tap again to release</td><td>—</td></tr>
+    <tr><td><b>SEL</b></td><td>With a button: its second job. Tap alone: <a href="#access">the screen read aloud</a>. Hold alone 1 s: the page's curve as sound (Sonify on). Double-tap: latch it; tap again to release</td><td>—</td></tr>
     <tr><td><b>HOME</b></td><td>Home, from anywhere: leaves a page, releases SEL, cancels a save</td><td><a href="#hub">The Learning Hub</a></td></tr>
     <tr><td><b>EDIT</b></td><td>The Oscillators page</td><td>—</td></tr>
     <tr><td><b>ENV</b></td><td>Filter (1/3) → Filter Envelope (2/3) → Amp Envelope (3/3) → Filter …</td><td>—</td></tr>
@@ -124,7 +124,7 @@ footer { margin-top: 48px; color: var(--dim); font-size: 13px; border-top: 1px s
     <li><b>Home's chain:</b> the oscillators, the mix, the filter, the amp, the effects, out. A block lights as sound passes through it: the oscillators while notes play, the filter and amp as their envelopes rise and fall, the effects while their tail rings. The block of the knob you turn gets a white frame. The LFO's dotted line pulses at its speed into what it moves. Under each block is its button.</li>
     <li><b>On the other pages,</b> a curve of what the page shapes: one cycle of the wave, the filter's response, an envelope, two seconds of the LFO, the echoes, the glide.</li>
     <li><b>Four cells:</b> KNOB 1–4, left to right, each with its value in real units and a bar for where it sits in its range. The cell you just turned lights up.</li>
-    <li><b>In plain words:</b> what the knob you turned does (or what the page is for), then the sound itself, live, and the status line: octave, voices, the processor's load.</li>
+    <li><b>In plain words:</b> what the knob you turned does (or what the page is for), then the sound itself, live: its wave at the left and its <b>spectrum</b> at the right, 16 bars from 80 Hz to 10 kHz, the harmonics you hear. Then the status line: octave, voices, the processor's load.</li>
   </ul></figcaption>
 </figure>
 <figure>
@@ -333,6 +333,9 @@ SUB (−1/−2 oct)    X-FM, Sub)     │      │      │     ▼
     <tr><td><b>Master Tune</b></td><td>−50 to +50 cents</td><td>Tunes everything, shown as A's pitch (440 Hz at 0) to match another instrument.</td></tr>
     <tr><td><b>Tempo</b></td><td>40–240 BPM</td><td>The rhythm generator's speed (SEL + PLAY taps it too).</td></tr>
     <tr><td><b>Zoom</b></td><td>Off, On</td><td>Large print (also GLO held 1.5 s): see <a href="#access">Accessibility</a>.</td></tr>
+    <tr><td><b>Low-Motion</b></td><td>Off, On</td><td>Nothing moves by itself: no live wave or spectrum, nothing pulses.</td></tr>
+    <tr><td><b>Earcons</b></td><td>Off, Detents only, Full</td><td>Short tones: a knob's middle; with Full also its ends, pages, and a lesson target reached.</td></tr>
+    <tr><td><b>Sonify</b></td><td>Off, On</td><td>Hold SEL alone a second: the page's curve as a rising and falling pitch.</td></tr>
     <tr><td><b>Theme</b></td><td>Amber, High Contrast, Gruvbox, Nord, Solarized, Phosphor</td><td>The screen's colours. Each pairs its colour with a lesson-target colour across the colour wheel from it (amber with cyan, green with magenta), so targets always stand out. <b>High Contrast</b> is the easiest to read: bright labels, yellow values, pure black.</td></tr>
     <tr><td><b>Button glow</b></td><td>Off, Low, High</td><td>How brightly the buttons in use glow when they are not lit. A lit button shows a state (a page open, SEL latched, latch on, unsaved changes); REC does nothing and never glows.</td></tr>
     <tr><td><b>Page auto-exit</b></td><td>Off, after 8 s</td><td>Goes back Home by itself when nothing has been turned or pressed for 8 seconds. Off: a page stays until you leave it.</td></tr>
@@ -354,6 +357,10 @@ SUB (−1/−2 oct)    X-FM, Sub)     │      │      │     ▼
   <li><b>In the emulator</b>, what the firmware says appears under the panel as live text (screen readers announce it), and <i>Speak the screen</i> says it aloud with the browser's voice. Every knob and button can be reached with Tab.</li>
   <li><b>Zoom</b> (hold GLO 1.5 s, or Settings): the same pages in large print, a few things at a time. Turn a knob and it fills the screen: its name, its value in large digits, a bar of 16 segments for where it sits, its target in a lesson, which knob it is, and what it does in plain words. Otherwise the page's four knobs, one per row. In a lesson the step's instruction fills the screen, in the largest letters it fits (up to 23 px), with yours and the target below; the Learning Hub's list, the Ear Trainer's hints and the settings' explanations grow the same way. It stays on until you turn it off, through power-off, and works in lessons and the Ear Trainer.
   <figure><img src="img/screen-zoom.png" alt="Zoom on Home: OSC MIX 50/50, DETUNE +18 C, CUTOFF 1.1 KHZ, RESONANCE 22% in large rows"><img src="img/screen-zoom-turn.png" alt="Zoom while turning cutoff: CUTOFF, 853 HZ in large digits, a 16-segment bar, KNOB 3, and what cutoff does"></figure></li>
+  <li><b>SEL reads the screen.</b> Tap SEL on its own and the screen reader says where you are and what is on it: the page and its four knobs with their values, a lesson's step and its targets, the setting picked, or the save screen.</li>
+  <li><b>Sonify</b> (Settings, off by default): hold SEL alone for a second and the page's curve plays as a pitch line, rising and falling with it, 330 Hz to 1.3 kHz: the envelope's shape, the filter's slope, the LFO's movement, one cycle of the wave.</li>
+  <li><b>Earcons</b> (Settings: Off, Detents only, Full): short tones above 400 Hz, so the speaker plays them. A tick when a knob reaches its middle (detune 0, mix 50/50, envelope amount 0, level 0 dB); with Full also a double tick at a knob's end, a step up opening a page and down going Home, and a rising triad when a lesson's target is reached.</li>
+  <li><b>Low-Motion</b> (Settings): nothing moves by itself. No live wave or spectrum, Home's blocks simply on or off, no pulsing LFO line or moving generator step; the screen changes when you do.</li>
   <li><b>Readable colours.</b> The High Contrast theme, and every theme's target colour set across the colour wheel from its own (Settings).</li>
   <li><b>Easy on the ears</b> (both optional): Ear comfort for long sessions, and a rest reminder. Lessons play short phrases rather than held drones.</li>
   <li><b>No accidental changes.</b> Keys only play notes, and the panel's only hold gestures are deliberate (SEL, GLO).</li>
@@ -407,7 +414,7 @@ SUB (−1/−2 oct)    X-FM, Sub)     │      │      │     ▼
 
 <h2 id="next">Coming next</h2>
 <ul>
-  <li><b>Accessibility:</b> Low-Motion, earcons, curve sonification, and new jobs for SEL alone.</li>
+  <li><b>Key lights in lessons:</b> the keys to play, lit (with GLO > Key LEDs).</li>
   <li><b>More settings:</b> velocity (with the Velo mod), and the accessibility switches as they arrive.</li>
   <li><b>A spectrum</b> beside the scope.</li>
 </ul>
