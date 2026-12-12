@@ -297,6 +297,8 @@ static struct {
     uint8_t compare;                     /* 1: playing A (the stored patch); cur kept aside in keep */
     Patch_t keep;
     uint8_t saving, save_slot;
+    char save_name[PATCH_NAME_LEN];       /* the name being given on the save screen (11 places, space-padded) */
+    uint8_t name_pos;                    /* its cursor */
     uint8_t latch;                       /* note latch (ARP) */
     uint32_t latched[4];                 /* MIDI notes latched, a bit each */
     int8_t held_note[NKEYS];             /* the note each key started (octave changes don't strand it) */
@@ -1947,6 +1949,33 @@ static void turn(uint32_t enc, int32_t e)
     if (shift())
         ui.sel_used = 1;
     ui.last_input = plat_ms();
+    if (ui.saving && enc >= EN_K1 && enc <= EN_K3) {   /* the name: KNOB 1 the place, KNOB 2 the letter, KNOB 3 clears */
+        static const char CH[] = " ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-+&./";
+        const int32_t nch = (int32_t)sizeof CH - 1;
+        char w[4];
+        if (enc == EN_K1) {
+            ui.name_pos = (uint8_t)clamp((int32_t)ui.name_pos + e, 0, (int32_t)PATCH_NAME_LEN - 2);
+        } else if (enc == EN_K2) {
+            int32_t i = 0;
+            while (i < nch && CH[i] != ui.save_name[ui.name_pos])
+                i++;
+            i = ((i + e) % nch + nch) % nch;
+            ui.save_name[ui.name_pos] = CH[i];
+        } else {
+            memset(ui.save_name, ' ', PATCH_NAME_LEN - 1u);
+            ui.name_pos = 0;
+            app_say("NAME", "CLEARED");
+            return;
+        }
+        w[0] = ui.save_name[ui.name_pos] == ' ' ? '_' : ui.save_name[ui.name_pos];
+        w[1] = 0;
+        {
+            char h[24] = "NAME, PLACE ";
+            int_text(h, ui.name_pos + 1, 0);
+            app_say(h, ui.save_name[ui.name_pos] == ' ' ? "SPACE" : w);
+        }
+        return;
+    }
     if (ui.glo) {
         if (enc == EN_K1)
             glo_change(e);
@@ -2097,6 +2126,17 @@ static void store_now(void)
         app_say("SAVE", "WAIT: BACKING UP");
         return;
     }
+    {   /* the name given, trailing spaces trimmed (none: UNTITLED) */
+        int32_t k, end = 0;
+        for (k = 0; k < (int32_t)PATCH_NAME_LEN - 1; k++)
+            if (ui.save_name[k] != ' ')
+                end = k + 1;
+        memset(cur.name, 0, sizeof cur.name);
+        if (end)
+            memcpy(cur.name, ui.save_name, (uint32_t)end);
+        else
+            memcpy(cur.name, "UNTITLED", 8);
+    }
     sub_patch_seal(&cur);
     user[ui.save_slot] = cur;
     if (plat_store_save(OBJ_USER, user, sizeof user) != 0) {
@@ -2216,10 +2256,19 @@ static void press(uint32_t b, uint32_t btn)
             store_now();
         } else {
             char t[24] = "SAVE TO ";
+            uint32_t k;
             ui.saving = 1;
             ui.save_slot = (uint8_t)(set.slot >= 16u ? set.slot - 16u : 0u);
+            for (k = 0; k < PATCH_NAME_LEN - 1u; k++)   /* the name starts as the patch's own */
+                ui.save_name[k] = cur.name[k] >= ' ' && cur.name[k] <= 'Z' ? cur.name[k] : ' ';
+            for (k = 0; k < PATCH_NAME_LEN - 1u && cur.name[k]; k++)
+                ;
+            for (; k < PATCH_NAME_LEN - 1u; k++)
+                ui.save_name[k] = ' ';
+            ui.save_name[PATCH_NAME_LEN - 1u] = 0;
+            ui.name_pos = 0;
             slot_name(16u + ui.save_slot, t + 8);
-            app_say(t, "SAVE AGAIN TO STORE");
+            app_say(t, "KNOB 1, 2: NAME  SAVE: STORE");
         }
         break;
     case B_ARP:
@@ -2452,14 +2501,25 @@ static void draw(void)
             cv_text(232 - text_w(&FONT_XS, t), y + 1, &FONT_XS, t, on ? C_WHITE : C_HI);
         }
         cv_text(8, 131, &FONT_T, "SELECT: PICK   KNOB 1: CHANGE   HOME: DONE", C_GRAY);
-    } else if (ui.saving) {
-        char s[8];
-        slot_name(16u + ui.save_slot, s);
-        cv_text(8, 8, &FONT_XS, "SAVE TO", C_GRAY);
-        cv_text(8, 26, &FONT_L, s, C_WHITE);
-        cv_text(8, 66, &FONT_XS, user[ui.save_slot].name, C_AMB);
-        cv_text(8, 96, &FONT_T, "SELECT: SLOT   SAVE: STORE", C_GRAY);
-        cv_text(8, 112, &FONT_T, "HOME: CANCEL", C_GRAY);
+    } else if (ui.saving) {               /* the slot, what is there now, and the name being given */
+        char sl[8];
+        uint32_t k;
+        slot_name(16u + ui.save_slot, sl);
+        cv_text(8, 0, &FONT_T, "SAVE TO", C_GRAY);
+        cv_text(8, 12, &FONT_L, sl, C_WHITE);
+        cv_text(80, 14, &FONT_T, "NOW HOLDS", C_GRAY);
+        cv_text(80, 26, &FONT_XS, user[ui.save_slot].name, C_AMB);
+        cv_text(8, 56, &FONT_T, "NAME", C_GRAY);
+        for (k = 0; k < PATCH_NAME_LEN - 1u; k++) {   /* eleven places; the cursor's boxed */
+            int32_t x = 8 + (int32_t)k * 20;
+            char c[2] = {ui.save_name[k], 0};
+            if (k == ui.name_pos)
+                cv_rect(x - 2, 68, 18, 22, C_DIM);
+            cv_rect(x, 88, 14, 1, k == ui.name_pos ? C_WHITE : C_GRAY);
+            cv_text(x + 2, 70, &FONT_XS, c, k == ui.name_pos ? C_WHITE : C_HI);
+        }
+        cv_text(8, 100, &FONT_T, "KNOB 1: PLACE   KNOB 2: LETTER   KNOB 3: CLEAR", C_GRAY);
+        cv_text(8, 114, &FONT_T, "SELECT: SLOT   SAVE: STORE   HOME: CANCEL", C_GRAY);
     } else {
         page_view(now, sh);
     }
@@ -2678,6 +2738,8 @@ int app_expect(const char *what, int *got)
         *got = set.glow;
     else if (!strcmp(what, "focus_exit"))
         *got = set.focus_exit;
+    else if (!strncmp(what, "name_c", 6))   /* the patch's name, a character: name_c0 .. name_c10 */
+        *got = (uint8_t)cur.name[(what[6] - '0') * (what[7] ? 10 : 1) + (what[7] ? what[7] - '0' : 0)];
     else if (!strcmp(what, "theme"))
         *got = set.theme;
     else if (!strcmp(what, "comfort"))

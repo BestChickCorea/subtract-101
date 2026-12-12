@@ -111,6 +111,12 @@ shot edit.png
 tap SAVE
 wait 30
 expect saving 1
+# a name: KNOB 3 clears, KNOB 2 picks the letter, KNOB 1 the place: "HI"
+turn K3 1
+turn K2 8
+turn K1 1
+turn K2 9
+wait 30
 shot save.png
 tap SAVE
 wait 30
@@ -122,6 +128,9 @@ wait 600
 expect slot 16
 expect mode 1
 expect cutoff 107
+expect name_c0 72
+expect name_c1 73
+expect name_c2 0
 # SELECT browses: back to F09 WARM PAD, a chord sounds through chorus and reverb
 turn SELECT -8
 wait 30
