@@ -76,7 +76,7 @@ footer { margin-top: 48px; color: var(--dim); font-size: 13px; border-top: 1px s
 <ol>
   <li><b>Try it first.</b> Open <a href="Subtract 101 Emulator.html">Subtract 101 Emulator.html</a> in Chrome or Edge and click the screen. The computer keyboard plays the keys (<kbd>A</kbd> to <kbd>'</kbd>); see <a href="#emulator">The emulator</a>.</li>
   <li><b>Play.</b> The keys play the current patch, six notes at a time. <b>MASTER</b> is the volume.</li>
-  <li><b>Choose a sound.</b> Turn <b>SELECT</b>: F01–F16 are the factory patches, U01–U16 are yours.</li>
+  <li><b>Choose a sound.</b> Turn <b>SELECT</b>: F01–F64 are the factory patches, U01–U64 are yours. SEL + SELECT jumps between the two.</li>
   <li><b>Look at Home.</b> It draws the whole synth as a chain, sound flowing left to right, lit as you play. Under each block is the button that opens it.</li>
   <li><b>Shape it.</b> <b>PRESETS</b> and <b>ALGORITHM</b> pick the two oscillators' waves. On Home, <b>KNOB 1</b> mixes them, <b>KNOB 2</b> detunes, <b>KNOB 3</b> opens and closes the filter, <b>KNOB 4</b> makes it ring. The screen names what you turned and says in plain words what it does.</li>
   <li><b>Go deeper.</b> The buttons open pages: <b>EDIT</b> oscillators, <b>ENV</b> the filter and the envelopes, <b>LFO</b>, <b>FX</b> effects, <b>SEQ</b> voice. Press a button again for its next page; <b>HOME</b> brings you back.</li>
@@ -89,7 +89,7 @@ footer { margin-top: 48px; color: var(--dim); font-size: 13px; border-top: 1px s
   <thead><tr><th>Control</th><th>Turn</th></tr></thead>
   <tbody>
     <tr><td><b>MASTER</b></td><td>Volume</td></tr>
-    <tr><td><b>SELECT</b></td><td>Patch: F01–F16, then U01–U16. On the save screen: the slot</td></tr>
+    <tr><td><b>SELECT</b></td><td>Patch: F01–F64, then U01–U64. SEL + SELECT: the other bank at the same number (F12 ↔ U12). On the save screen: the slot</td></tr>
     <tr><td><b>PRESETS</b></td><td>OSC 1's wave: Sine → Triangle → Saw → Square, with blends between</td></tr>
     <tr><td><b>ALGORITHM</b></td><td>OSC 2's wave: Sine, Triangle, Saw, Square, Noise</td></tr>
     <tr><td><b>KNOB 1–4</b></td><td>The open page's four settings: see <a href="#pages">The pages</a></td></tr>
@@ -134,7 +134,8 @@ footer { margin-top: 48px; color: var(--dim); font-size: 13px; border-top: 1px s
 <p>Text is kept small so the chain or curve and the four settings fit together. For large print, hold <b>GLO</b> for 1.5 seconds: <a href="#access">Zoom</a>.</p>
 
 <h2 id="sounds">Choosing sounds</h2>
-<p>Turn <b>SELECT</b>. The sixteen factory patches are levelled to the same loudness, so you can compare them fairly. They are a starting point to change.</p>
+<p>Turn <b>SELECT</b>. There are 64 factory patches (F01–F64) and 64 slots of your own (U01–U64). The factory patches are levelled to the same loudness, so you can compare them fairly. They are a starting point to change. Hold <b>SEL</b> and turn <b>SELECT</b> to jump to the other bank at the same number: F12 to U12 and back.</p>
+<p>F01–F16 are the patches the lessons use. F17–F64 are grouped: basses (F17–F24), leads (F25–F32), pads (F33–F40), keys (F41–F48), plucks for the arpeggiator (F49–F54), and drums and effects (F55–F64).</p>
 <table>
   <thead><tr><th>Slot</th><th>Name</th><th>What it is</th></tr></thead>
   <tbody>
@@ -154,9 +155,57 @@ footer { margin-top: 48px; color: var(--dim); font-size: 13px; border-top: 1px s
     <tr><td>F14</td><td>S&amp;H STEPPER</td><td>Resonant filter stepped at random by the LFO's sample and hold.</td></tr>
     <tr><td>F15</td><td>ARP SPARKLE</td><td>Triangle and sine an octave up, plucked, with a rhythmic ping-pong delay.</td></tr>
     <tr><td>F16</td><td>WIND &amp; SURF</td><td>Noise through a resonant band-pass, swept slowly: an effect pad.</td></tr>
+    <tr><td>F17</td><td>REESE BASS</td><td>Two saws beating against each other through a low filter, the LFO slowly moving the cutoff.</td></tr>
+    <tr><td>F18</td><td>FM BASS</td><td>A sine bent by cross-FM, with a short pluck on the filter; mono.</td></tr>
+    <tr><td>F19</td><td>PICK BASS</td><td>Saw and a square an octave down, a quick pick at the start of each note.</td></tr>
+    <tr><td>F20</td><td>DEEP SUB</td><td>A saw with a sub-octave square, the filter low: mostly felt. Use headphones.</td></tr>
+    <tr><td>F21</td><td>GROWL BASS</td><td>Driven square and saw, a resonant filter wobbled by the LFO; mono.</td></tr>
+    <tr><td>F22</td><td>ROUND BASS</td><td>Triangle and sub-octave, soft and short.</td></tr>
+    <tr><td>F23</td><td>ACID SQUARE</td><td>A square through a very resonant 24 dB filter with a snappy envelope and glide.</td></tr>
+    <tr><td>F24</td><td>DUB BASS</td><td>Sine and triangle an octave apart, a slow filter wobble, delay and reverb.</td></tr>
+    <tr><td>F25</td><td>SQUARE LEAD</td><td>Square and a square an octave up, vibrato, glide, delay.</td></tr>
+    <tr><td>F26</td><td>CHIP LEAD</td><td>One square, filter open, quick vibrato: a game console.</td></tr>
+    <tr><td>F27</td><td>SAW LEAD</td><td>Two detuned saws, glide, vibrato, chorus and delay.</td></tr>
+    <tr><td>F28</td><td>WHISTLE</td><td>A pure sine with a slow attack, glide and vibrato.</td></tr>
+    <tr><td>F29</td><td>HOLLOW LEAD</td><td>Triangle and square an octave up: hollow, like a recorder.</td></tr>
+    <tr><td>F30</td><td>SCREAMER</td><td>Hard sync driven through a resonant filter, the LFO moving the shape.</td></tr>
+    <tr><td>F31</td><td>BRASS LEAD</td><td>Detuned saws, the filter envelope opening as each note starts.</td></tr>
+    <tr><td>F32</td><td>FLUTE</td><td>A triangle with breath noise and a little vibrato.</td></tr>
+    <tr><td>F33</td><td>STRING MACH</td><td>Detuned saws, slow attack and release, chorus II: a string machine.</td></tr>
+    <tr><td>F34</td><td>SWEEP PAD</td><td>Square and saw, a long filter envelope sweeping each chord open.</td></tr>
+    <tr><td>F35</td><td>DARK DRONE</td><td>Saws an octave apart under a closed filter, slowly breathing, long reverb.</td></tr>
+    <tr><td>F36</td><td>VOX PAD</td><td>Saws through a resonant band-pass: a vowel.</td></tr>
+    <tr><td>F37</td><td>AIR PAD</td><td>Mostly noise through a high-pass filter: air.</td></tr>
+    <tr><td>F38</td><td>SHIMMER PAD</td><td>Gentle cross-FM an octave up, long delay and reverb.</td></tr>
+    <tr><td>F39</td><td>GLASS PAD</td><td>Cross-FM sines through a band-pass, chorus II.</td></tr>
+    <tr><td>F40</td><td>CHOIR AAH</td><td>Pulse waves through a band-pass, slight vibrato: voices.</td></tr>
+    <tr><td>F41</td><td>ORGAN</td><td>Sines with a sub-octave, no envelope shape: an organ that holds.</td></tr>
+    <tr><td>F42</td><td>PERC ORGAN</td><td>Organ sines with a short click on the filter at the start.</td></tr>
+    <tr><td>F43</td><td>MARIMBA</td><td>Sine and triangle an octave up, a wooden decay.</td></tr>
+    <tr><td>F44</td><td>HARP PLUCK</td><td>Triangle and saw, a long pluck that rings on.</td></tr>
+    <tr><td>F45</td><td>KALIMBA</td><td>Cross-FM sines, short and bright: a thumb piano.</td></tr>
+    <tr><td>F46</td><td>TOY PIANO</td><td>Stronger cross-FM, short: a toy.</td></tr>
+    <tr><td>F47</td><td>VIBES</td><td>Sines an octave apart with a long decay and a slight wobble.</td></tr>
+    <tr><td>F48</td><td>BELL TONES</td><td>Strong cross-FM, slightly out of tune: long bells.</td></tr>
+    <tr><td>F49</td><td>PLUCK SEQ</td><td>A resonant saw pluck with delay: for the arpeggiator.</td></tr>
+    <tr><td>F50</td><td>BLIP</td><td>A very short square blip with ping-pong delay.</td></tr>
+    <tr><td>F51</td><td>FIFTH STAB</td><td>Saws a fifth apart, short: a chord stab from one key.</td></tr>
+    <tr><td>F52</td><td>PIZZ</td><td>A short triangle pluck: plucked strings.</td></tr>
+    <tr><td>F53</td><td>DIGI PLUCK</td><td>Hard sync, short and bright.</td></tr>
+    <tr><td>F54</td><td>BELL ARP</td><td>Cross-FM bells with delay: for arpeggios.</td></tr>
+    <tr><td>F55</td><td>KICK BOOM</td><td>A low sine, short: a kick drum. Play low notes.</td></tr>
+    <tr><td>F56</td><td>SNARE</td><td>Noise and a sine, short: a snare.</td></tr>
+    <tr><td>F57</td><td>HI-HAT</td><td>Noise through a high-pass filter, very short.</td></tr>
+    <tr><td>F58</td><td>OPEN HAT</td><td>Noise through a high-pass filter, longer.</td></tr>
+    <tr><td>F59</td><td>CLAP</td><td>Bright noise, short, in a room.</td></tr>
+    <tr><td>F60</td><td>RISER</td><td>Noise swelling through a band-pass as the filter opens: hold a key.</td></tr>
+    <tr><td>F61</td><td>LASER ZAP</td><td>Strong cross-FM with a falling filter: a zap.</td></tr>
+    <tr><td>F62</td><td>RAIN</td><td>Noise through a band-pass, the cutoff jumping at random: drops.</td></tr>
+    <tr><td>F63</td><td>UFO</td><td>Cross-FM moved by a fast LFO, delay and reverb.</td></tr>
+    <tr><td>F64</td><td>ALARM</td><td>A square switched between two pitches by the LFO.</td></tr>
   </tbody>
 </table>
-<p>Your own patches live in U01–U16. A slot never saved holds INIT SAW.</p>
+<p>Your own patches live in U01–U64. A slot never saved holds INIT SAW.</p>
 
 <h2 id="shaping">Shaping a sound</h2>
 <h3>Oscillators</h3>
@@ -233,7 +282,7 @@ footer { margin-top: 48px; color: var(--dim); font-size: 13px; border-top: 1px s
   <img src="data:image/png;base64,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" alt="The save screen: SAVE TO U01, what U01 holds now, and the name MYO being given, the third place boxed">
   <figcaption><h3>Save (SAVE)</h3>
     <ol><li>Press <b>SAVE</b>. The screen shows the slot it will store to, what is in it now, and the name, starting as the patch's own.</li>
-    <li>Turn <b>SELECT</b> to choose U01–U16.</li>
+    <li>Turn <b>SELECT</b> to choose U01–U64.</li>
     <li>Name it: <b>KNOB 1</b> moves along the eleven places, <b>KNOB 2</b> changes the letter (A–Z, 0–9, space, - + &amp; . /), <b>KNOB 3</b> clears it. The reader says each letter.</li>
     <li>Press <b>SAVE</b> again to store, or <b>HOME</b> to cancel.</li></ol>
     The patches are kept through power-off, and storing one also keeps your octave and transpose. <b>SEL + SAVE</b> loads the Init patch to start from scratch; it writes nothing.</figcaption>
@@ -428,12 +477,12 @@ SUB (−1/−2 oct)    X-FM, Sub)     │      │      │     ▼
     <tr><th>Envelopes</th><td>2 × ADSR (Amp, Filter), 1 ms – 6 s</td></tr>
     <tr><th>LFO</th><td>Sine, triangle, square, sample &amp; hold; 0.1–20 Hz; to pitch, cutoff or shape</td></tr>
     <tr><th>Effects</th><td>Chorus I/II, stereo ping-pong delay 40–350 ms, reverb</td></tr>
-    <tr><th>Patches</th><td>16 factory, 16 user; 64 bytes each, checked on load</td></tr>
+    <tr><th>Patches</th><td>64 factory, 64 user; 64 bytes each, checked on load</td></tr>
     <tr><th>Sound</th><td>44.1 kHz stereo, 32-bit float inside, soft limit at the output</td></tr>
   </tbody>
 </table>
 <footer>
-  Subtract 101 0.1-dev · built 12 Dec 2026 from 1ef166a · An unofficial firmware for the M-VAVE FM-1, not made or endorsed by M-VAVE.
+  Subtract 101 0.1-dev · built 12 Dec 2026 from d3ae2e0 · An unofficial firmware for the M-VAVE FM-1, not made or endorsed by M-VAVE.
   Built on fm1-base and felucca-bsp (MPL-2.0); hardware facts from the <a href="https://fm1-dev.github.io/wiki/">fm1-dev wiki</a> (CC BY-SA 4.0).
   Screen fonts: Barlow (SIL Open Font License).
 </footer>

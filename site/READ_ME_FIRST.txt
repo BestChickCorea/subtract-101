@@ -11,7 +11,7 @@ page: no internet or terminal needed. Back up first, on the same page (your U pa
 with M-Flasher (the whole FM-1). If it is cut off, press Install again: it carries on.
 
 Things to try in the emulator
-1. SELECT through the 16 factory patches (arrow keys) and play them (A to ' on the keyboard).
+1. SELECT through the 64 factory patches (arrow keys) and play them (A to ' on the keyboard).
 2. Home draws the whole synth as a chain, lit as you play. Shape a sound there: KNOB 3
    cutoff (keys 5/6), KNOB 4 resonance (7/8); the screen says what each knob does.
 3. Open the pages: EDIT (oscillators), ENV (filter, then its envelope, then the amp's), LFO,
@@ -25,4 +25,4 @@ Things to try in the emulator
 7. "Speak the screen" reads every change aloud; the line under the panel shows it as text.
 8. Connect a MIDI keyboard.
 
-Built 12 Dec 2026 from 1ef166a.
+Built 12 Dec 2026 from d3ae2e0.
