@@ -35,6 +35,14 @@ turn SELECT 1
 turn K1 2
 wait 30
 expect theme 2
+# Zoom on, then off again (GLO held does the same)
+turn SELECT 1
+turn K1 1
+wait 30
+expect zoom 1
+turn K1 -1
+wait 30
+expect zoom 0
 # Button glow: LOW -> HIGH
 turn SELECT 1
 turn K1 1
@@ -102,7 +110,7 @@ press SEL
 tap GLO
 release SEL
 wait 30
-turn SELECT -10
+turn SELECT -11
 turn K1 -16
 turn SELECT 1
 turn K1 -1

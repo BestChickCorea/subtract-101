@@ -80,7 +80,7 @@ static const lstep_t CH0[] = {
     {.type = L_OBSERVE, .title = "PLAYING BY ITSELF",
      .text = "ARP has four pages: arp, chords, euclid, turing. Outside lessons PLAY runs one; SEL + PLAY taps tempo."},
     {.type = L_OBSERVE, .title = "SETTINGS",
-     .text = "SEL + GLO: MIDI, Local Control, tune, tempo, theme, button glow, page exit, ear comfort, rest reminder."},
+     .text = "SEL + GLO: MIDI, tune, tempo, theme, zoom, glow, page exit, ear comfort, rest reminder. Hold GLO: zoom."},
 };
 
 /* ---- 1 The Raw Wave ----------------------------------------------------------------------------------------- */

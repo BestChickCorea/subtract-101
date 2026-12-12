@@ -19,9 +19,10 @@ Document set: Master Design v2.6, Curriculum v3.3, Patch Spec v2.3, Engineering 
   labels for readability.
 * **Ear comfort and the rest reminder (GLO, both off by default).** Comfort: 6 dB/oct above ~6 kHz, resonance capped
   at 85 %, −3 dB. Reminder: after 20, 30 or 45 min of notes sounding (five quiet minutes reset it).
+* **High-Contrast Zoom built** (GLO held 1.5 s, or GLO > Zoom; kept): section 5.4.
 * **EDITED** replaces the B badge; comparing shows **A: BEFORE**.
 * **Naming on the save screen:** KNOB 1 the place, KNOB 2 the letter, KNOB 3 clears.
-* The settings record is v3 (72 bytes: theme, comfort, rest, tempo, the generator's 17 bytes, 7 spare); v1 and v2
+* The settings record is v3 (72 bytes: theme, comfort, rest, tempo, the generator's 17 bytes, zoom, 6 spare); v1 and v2
   records load with these at their defaults.
 
 **v2.5 (Home and the buttons, for a first-time player):**
@@ -110,7 +111,7 @@ Transform the M-VAVE FM-1 from a 6-operator FM pocket synth into a **dedicated s
    * **Built (v2.3):** MIDI Channel (`Omni` / `1–16`: in, and out on that channel), Local Control (`On/Off`), Master
      Tune (± 50 c, shown as A in Hz), Button Glow (`Off` / `Low` / `High`: the buttons in use, REC never), Page
      Auto-Exit (`Off` / `8 s`: back to Home).
-   * **Built (v2.6):** Tempo (40–240 BPM), Theme (six), Ear Comfort (`Off` / `On`), Rest Reminder (`Off` / 20 / 30 /
+   * **Built (v2.6):** Tempo (40–240 BPM), Theme (six), Zoom (`Off` / `On`, also GLO held 1.5 s), Ear Comfort (`Off` / `On`), Rest Reminder (`Off` / 20 / 30 /
      45 min).
    * **Brightness: withdrawn.** The FM-1's backlight pin (PA2) is also the key and knob matrix's enable, so
      fm1-base's dimming (PA2 switched on 16-tick cycles) blanks the matrix while dark: at 25 % the knobs missed steps
@@ -252,8 +253,11 @@ REC, PLAY, OCT− and OCT− + OCT+ held at power-on belong to bootloaders and r
    the cell, `> value` on the wave line, a cyan frame on Home's block. A target on another page is named in the status
    line (`FILTER: FILTER PAGE, ENV 1`). A hidden Ear Trainer round shows Home's chain without values.
 3. **Planned:** a 14-bar spectrum, as an alternative to the scope.
-4. **High-Contrast Zoom:** the parameter name (yellow), the value in 32 px digits, a 16-segment bar and the
-   explanation's two lines.
+4. **High-Contrast Zoom (built, v2.6):** the same page in large print, a few things at a time. The knob just turned
+   (6 s): its name (FONT_M, the theme's value colour), its value (FONT_L, 31 px), a 16-segment bar, a lesson's target
+   (cyan, FONT_S), which knob, and its explanation in FONT_XS (mixed case). Otherwise the page's four knobs a row each
+   (FONT_S name, FONT_M value); in a lesson the instruction (FONT_XS) and its targets. No curve or chain, no scope.
+   Works in lessons and the Ear Trainer (whose hidden round shows `?`). Any theme; High Contrast pairs best.
 5. **Low-Motion:** static visuals redrawn only on change; no blinking.
 
 ---

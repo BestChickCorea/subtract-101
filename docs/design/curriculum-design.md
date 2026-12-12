@@ -192,8 +192,8 @@ typedef struct {
    the one on screen, and SEL + PLAY taps the tempo. An overview only: chapters on rhythm may follow.
 10. `OBSERVE` **Settings:** SEL + GLO opens them: SELECT picks, KNOB 1 changes, HOME keeps them. MIDI channel and Local
    Control (for playing with a computer), Master Tune (to match another instrument), Button Glow (how
-   brightly the buttons in use glow), Page Auto-Exit, Tempo, Theme, Ear Comfort and the Rest Reminder. Accessibility switches join them as they arrive: High-Contrast
-   Zoom (also GLO held 1.5 s), Low-Motion, earcons, curve sonification (SEQ held 1 s), key-light hints.
+   brightly the buttons in use glow), Page Auto-Exit, Tempo, Theme, Ear Comfort and the Rest Reminder. Zoom (large print; also GLO held 1.5 s) is there too. Accessibility switches join them as they arrive:
+   Low-Motion, earcons, curve sonification (SEQ held 1 s), key-light hints.
 
 #### Chapter 1: The Raw Wave (PRESETS)
 *Start:* `F01`, OSC 1 Wave `0` (Sine), Mix `0`, cutoff `127`, FX off, the Oscillators page (its curve is the wave). *Allowed:* OSC 1 Wave.

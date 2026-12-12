@@ -106,7 +106,7 @@ footer { margin-top: 48px; color: var(--dim); font-size: 13px; border-top: 1px s
     <tr><td><b>LFO</b></td><td>The LFO page</td><td>—</td></tr>
     <tr><td><b>FX</b></td><td>Delay and Chorus (1/2) ↔ Reverb (2/2)</td><td><a href="#save">Compare</a>: the patch as it was (A) or your edit (B)</td></tr>
     <tr><td><b>SEQ</b></td><td>The Voice page</td><td>—</td></tr>
-    <tr><td><b>GLO</b></td><td><span class="tag">coming</span> Hold 1.5 s: Zoom</td><td><a href="#settings">Settings</a></td></tr>
+    <tr><td><b>GLO</b></td><td>Hold 1.5 s: <a href="#access">Zoom</a> (large print) on or off</td><td><a href="#settings">Settings</a></td></tr>
     <tr><td><b>SAVE</b></td><td>The save screen; press again to store</td><td>Load the Init patch (nothing is written)</td></tr>
     <tr><td><b>ARP</b></td><td><a href="#gen">The rhythm generator</a>: Arpeggio (1/4) → Chords → Euclid → Turing (4/4)</td><td>Note latch on/off: hear a sound without holding the keys</td></tr>
     <tr><td><b>PLAY/STOP</b></td><td>Start or stop the generator on screen. In lessons: play the step's sound</td><td>Tap the tempo (twice). In lessons: say the step again</td></tr>
@@ -131,7 +131,7 @@ footer { margin-top: 48px; color: var(--dim); font-size: 13px; border-top: 1px s
   <img src="img/screen-turn.png" alt="KNOB 3 turned on Home: the header reads CUTOFF 853 Hz, the filter block is framed, the cutoff cell lit, and the line below says where the filter cuts">
   <figcaption>Turning KNOB 3 on Home: the header names it, the filter block is framed, and the line under the cells says what cutoff does. The screen reader says it too, the first time.</figcaption>
 </figure>
-<p>Text is kept small so the chain or curve and the four settings fit together; a large-print Zoom is <a href="#access">coming</a>.</p>
+<p>Text is kept small so the chain or curve and the four settings fit together. For large print, hold <b>GLO</b> for 1.5 seconds: <a href="#access">Zoom</a>.</p>
 
 <h2 id="sounds">Choosing sounds</h2>
 <p>Turn <b>SELECT</b>. The sixteen factory patches are levelled to the same loudness, so you can compare them fairly. They are a starting point to change.</p>
@@ -332,6 +332,7 @@ SUB (−1/−2 oct)    X-FM, Sub)     │      │      │     ▼
     <tr><td><b>Local Control</b></td><td>On, Off</td><td>Off: the keys only send MIDI, and the synth plays only what comes in by MIDI. For a computer that plays the notes back.</td></tr>
     <tr><td><b>Master Tune</b></td><td>−50 to +50 cents</td><td>Tunes everything, shown as A's pitch (440 Hz at 0) to match another instrument.</td></tr>
     <tr><td><b>Tempo</b></td><td>40–240 BPM</td><td>The rhythm generator's speed (SEL + PLAY taps it too).</td></tr>
+    <tr><td><b>Zoom</b></td><td>Off, On</td><td>Large print (also GLO held 1.5 s): see <a href="#access">Accessibility</a>.</td></tr>
     <tr><td><b>Theme</b></td><td>Amber, High Contrast, Gruvbox, Nord, Solarized, Phosphor</td><td>The screen's colours. Each pairs its colour with a lesson-target colour across the colour wheel from it (amber with cyan, green with magenta), so targets always stand out. <b>High Contrast</b> is the easiest to read: bright labels, yellow values, pure black.</td></tr>
     <tr><td><b>Button glow</b></td><td>Off, Low, High</td><td>How brightly the buttons in use glow when they are not lit. A lit button shows a state (a page open, SEL latched, latch on, unsaved changes); REC does nothing and never glows.</td></tr>
     <tr><td><b>Page auto-exit</b></td><td>Off, after 8 s</td><td>Goes back Home by itself when nothing has been turned or pressed for 8 seconds. Off: a page stays until you leave it.</td></tr>
@@ -351,6 +352,8 @@ SUB (−1/−2 oct)    X-FM, Sub)     │      │      │     ▼
 <ul>
   <li><b>Screen reader.</b> Subtract 101 talks to <a href="https://github.com/charlesvestal/fm1-reader">fm1-reader</a>: every change you make is said (<i>CUTOFF 853 Hz</i>, <i>FILTER ENV 1 OF 3</i>, <i>STORED U01</i>); the first time you turn each control it also says what that control does, and the whole screen is read when the reader asks.</li>
   <li><b>In the emulator</b>, what the firmware says appears under the panel as live text (screen readers announce it), and <i>Speak the screen</i> says it aloud with the browser's voice. Every knob and button can be reached with Tab.</li>
+  <li><b>Zoom</b> (hold GLO 1.5 s, or Settings): the same pages in large print, a few things at a time. Turn a knob and it fills the screen: its name, its value in large digits, a bar of 16 segments for where it sits, its target in a lesson, which knob it is, and what it does in plain words. Otherwise the page's four knobs, one per row; in a lesson the step's instruction and its targets. It stays on until you turn it off, through power-off, and works in lessons and the Ear Trainer.
+  <figure><img src="img/screen-zoom.png" alt="Zoom on Home: OSC MIX 50/50, DETUNE +18 C, CUTOFF 1.1 KHZ, RESONANCE 22% in large rows"><img src="img/screen-zoom-turn.png" alt="Zoom while turning cutoff: CUTOFF, 853 HZ in large digits, a 16-segment bar, KNOB 3, and what cutoff does"></figure></li>
   <li><b>Readable colours.</b> The High Contrast theme, and every theme's target colour set across the colour wheel from its own (Settings).</li>
   <li><b>Easy on the ears</b> (both optional): Ear comfort for long sessions, and a rest reminder. Lessons play short phrases rather than held drones.</li>
   <li><b>No accidental changes.</b> Keys only play notes, and the panel's only hold gestures are deliberate (SEL, GLO).</li>
@@ -404,7 +407,7 @@ SUB (−1/−2 oct)    X-FM, Sub)     │      │      │     ▼
 
 <h2 id="next">Coming next</h2>
 <ul>
-  <li><b>Accessibility:</b> High-Contrast Zoom (large print), Low-Motion, earcons, curve sonification, and new jobs for SEL alone.</li>
+  <li><b>Accessibility:</b> Low-Motion, earcons, curve sonification, and new jobs for SEL alone.</li>
   <li><b>More settings:</b> velocity (with the Velo mod), and the accessibility switches as they arrive.</li>
   <li><b>A spectrum</b> beside the scope.</li>
 </ul>

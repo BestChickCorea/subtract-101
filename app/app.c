@@ -116,7 +116,8 @@ typedef struct {
     uint8_t comfort;                     /* 1: ear comfort (softer top, no whistling resonance, -3 dB) */
     uint8_t rest;                        /* rest reminder: 0 off, 1 / 2 / 3 = after 20 / 30 / 45 min of playing */
     uint8_t tempo;                       /* the generator's tempo, BPM (40..240) */
-    uint8_t gen[24];                     /* the generator's pages: GEN_* (zero: each one's default) */
+    uint8_t gen[23];                     /* the generator's pages: GEN_* (zero: each one's default) */
+    uint8_t zoom;                        /* 1: High-Contrast Zoom (large print) */
 } settings_t;
 #define SET_V1_SIZE 16u                  /* a v1 record (no progress): loaded, the progress zero */
 #define SET_V2_SIZE 48u                  /* a v2 record (no look or generator): loaded, those at their defaults */
@@ -141,7 +142,7 @@ static void settings_defaults(void)
     set.glow = 0;
     set.focus_exit = 0;
     memset(set.progress, 0, sizeof set.progress);
-    set.theme = set.comfort = set.rest = 0;
+    set.theme = set.comfort = set.rest = set.zoom = 0;
     set.tempo = 110;
     memset(set.gen, 0, sizeof set.gen);
     gen_defaults(set.gen);
@@ -154,7 +155,7 @@ static void storage_load(void)
     if (n == (int)SET_V1_SIZE)           /* v1: no progress yet */
         memset(set.progress, 0, sizeof set.progress);
     if (n == (int)SET_V1_SIZE || n == (int)SET_V2_SIZE) {   /* v1, v2: no look, comfort or generator yet */
-        set.theme = set.comfort = set.rest = 0;
+        set.theme = set.comfort = set.rest = set.zoom = 0;
         set.tempo = 110;
         memset(set.gen, 0, sizeof set.gen);
         gen_defaults(set.gen);
@@ -162,7 +163,7 @@ static void storage_load(void)
     }
     if (n > 0 && !gen_valid(set.gen))
         gen_defaults(set.gen);
-    if (n > 0 && (set.theme >= NTHEMES || set.comfort > 1u || set.rest > 3u || set.tempo < 40u || set.tempo > 240u))
+    if (n > 0 && (set.theme >= NTHEMES || set.zoom > 1u || set.comfort > 1u || set.rest > 3u || set.tempo < 40u || set.tempo > 240u))
         n = 0;                           /* (out of range: the defaults) */
     if ((n != (int)sizeof set && n != (int)SET_V1_SIZE && n != (int)SET_V2_SIZE) || set.magic != SET_MAGIC
         || set.octave < -2 || set.octave > 2 || set.transpose < -12 || set.transpose > 12 || set.slot >= NSLOTS
@@ -347,6 +348,7 @@ static struct {
     int32_t touched_id;                  /* what it turned (the Home chain's block, the explanation) */
     uint32_t played_ms, rest_t, quiet_ms; /* the rest reminder: time spent playing, the last look, quiet since */
     uint8_t gen_dirty;                   /* the generator's settings changed: saved when it stops or a page closes */
+    uint8_t zoom_dirty;                  /* Zoom toggled in the Hub: saved when it closes */
     uint32_t tap_t;                      /* SEL + PLAY: the last tap (tap tempo) */
     uint64_t explained;                  /* explanations the reader has said, once each (1 << id; bit 63 retrigger) */
     uint32_t touched_at;
@@ -454,11 +456,11 @@ static int osc2_silent(uint32_t id)
 /* --------------------------------------------------------- GLO settings --- */
 /* SEL + GLO opens the page; SELECT picks a setting, KNOB 1 changes it, HOME (or SEL + GLO) leaves and saves them,
  * only if something changed (one flash write). The keys keep playing, so Master Tune can be heard as it moves. */
-enum { G_MIDI_CH, G_LOCAL, G_TUNE, G_TEMPO, G_THEME, G_GLOW, G_FOCUS_EXIT, G_COMFORT, G_REST, G_N };
+enum { G_MIDI_CH, G_LOCAL, G_TUNE, G_TEMPO, G_THEME, G_ZOOM, G_GLOW, G_FOCUS_EXIT, G_COMFORT, G_REST, G_N };
 /* (no Brightness: the FM-1 dims its backlight by switching PA2, which also enables the key and knob matrix, so a
  * dimmed screen made the knobs miss steps on a unit, 2026-12-11; fm1-base's plat_backlight. Until that is solved there,
  * the screen stays full; set.dim is kept, unused) */
-static const char *const G_NAME[G_N] = {"MIDI CHANNEL", "LOCAL CONTROL", "MASTER TUNE", "TEMPO", "THEME", "BUTTON GLOW",
+static const char *const G_NAME[G_N] = {"MIDI CHANNEL", "LOCAL CONTROL", "MASTER TUNE", "TEMPO", "THEME", "ZOOM", "BUTTON GLOW",
                                         "PAGE AUTO-EXIT", "EAR COMFORT", "REST REMINDER"};
 
 static void int_text(char *t, int32_t v, int plus)   /* appended */
@@ -506,6 +508,7 @@ static void glo_text(uint32_t i, char *t)          /* the setting's value, in wo
     case G_THEME: text_cat(t, THEMES[set.theme % NTHEMES].name); break;
     case G_TEMPO: int_text(t, set.tempo, 0); text_cat(t, " BPM"); break;
     case G_COMFORT: text_cat(t, set.comfort ? "ON" : "OFF"); break;
+    case G_ZOOM: text_cat(t, set.zoom ? "ON" : "OFF"); break;
     case G_REST: {
         static const char *const R[4] = {"OFF", "AFTER 20 MIN", "AFTER 30 MIN", "AFTER 45 MIN"};
         text_cat(t, R[set.rest & 3u]);
@@ -567,6 +570,7 @@ static void glo_change(int32_t e)                 /* KNOB 1 on the page */
     case G_THEME: set.theme = (uint8_t)clamp((int32_t)set.theme + d, 0, (int32_t)NTHEMES - 1); break;
     case G_TEMPO: set.tempo = (uint8_t)clamp((int32_t)set.tempo + e, 40, 240); break;
     case G_COMFORT: set.comfort = (uint8_t)(d > 0); break;
+    case G_ZOOM: set.zoom = (uint8_t)(d > 0); break;
     case G_REST: set.rest = (uint8_t)clamp((int32_t)set.rest + d, 0, 3); break;
     default: set.focus_exit = (uint8_t)(d > 0); break;
     }
@@ -882,8 +886,9 @@ static void les_close(void)              /* back to Free Synth: the patch from b
     stored = les.keep_stored;
     set.slot = les.keep_slot;
     sub_post_patch(&eng, &cur);
-    if (memcmp(set.progress, les.prog_was, sizeof les.prog_was))
+    if (memcmp(set.progress, les.prog_was, sizeof les.prog_was) || ui.zoom_dirty)
         (void)plat_store_save(OBJ_SETTINGS, &set, sizeof set);
+    ui.zoom_dirty = 0;
     app_say("LEARNING HUB", "CLOSED");
     ui.redraw = 1;
 }
@@ -1080,8 +1085,11 @@ static int les_press(uint32_t b, int sh)
             les_ref_play();
         }
         return 1;
-    case B_GLO:
-        app_say("SETTINGS", "NOT IN A LESSON");
+    case B_GLO:                          /* (GLO held: Zoom works here too) */
+        if (sh)
+            app_say("SETTINGS", "NOT IN A LESSON");
+        else
+            ui.glo_down = plat_ms();
         return 1;
     case B_SAVE:
         if (!(st->allow & LA_SAVE)) {
@@ -1504,7 +1512,10 @@ static int tr_press(uint32_t b, int sh)
         }
         return 1;
     case B_GLO:
-        app_say("SETTINGS", "NOT IN THE EAR TRAINER");
+        if (sh)
+            app_say("SETTINGS", "NOT IN THE EAR TRAINER");
+        else
+            ui.glo_down = plat_ms();
         return 1;
     case B_SAVE:
         app_say("SAVE", "NOT IN THE EAR TRAINER");
@@ -1905,8 +1916,139 @@ static void gen_draw(int32_t y, uint32_t f)
     }
 }
 
+/* ------------------------------------------------------------------ Zoom --- */
+/* High-Contrast Zoom (GLO held 1.5 s, or GLO > Zoom): the same page in large print, a few things at a time.
+ * The knob just turned: its name, its value in 31 px digits, a 16-segment bar, its target in a lesson, which knob
+ * it is. Otherwise the page's four knobs, a row each; in a lesson the step's instruction and its targets. The text
+ * that explains it goes below in the larger face. */
+static void zoom_param(int32_t id, int32_t *v, int32_t *lo, int32_t *hi, const char **name, char *t)
+{
+    if (id == RETRIG) {
+        *name = "RETRIGGER", *v = set.retrigger, *lo = 0, *hi = 1;
+        t[0] = 0;
+        text_cat(t, *v ? "ON" : "OFF");
+    } else if (id >= GEN_ID0 && id < GEN_ID0 + GEN_NP) {
+        uint32_t k = (uint32_t)(id - GEN_ID0);
+        *name = GEN_P[k].name, *v = set.gen[k], *lo = GEN_P[k].lo, *hi = GEN_P[k].hi;
+        gen_text(k, *v, t);
+    } else {
+        const sub_param_t *d = sub_param((uint32_t)id);
+        *name = d->name, *v = sub_param_get(&cur, (uint32_t)id), *lo = d->min, *hi = d->max;
+        sub_param_text((uint32_t)id, *v, t, 24);
+    }
+}
+
+static int32_t zoom_focus(uint32_t now)     /* the knob being turned, if it is still on this page */
+{
+    if (now - ui.touched_at < 6000u && ui.touched_enc >= 0
+        && knob_param((uint32_t)ui.touched_enc, 0) == ui.touched_id && ui.touched_id != NONE)
+        return ui.touched_id;
+    return NONE;
+}
+
+static void zoom_view(uint32_t now)
+{
+    char t[40], g[24];
+    int32_t id = zoom_focus(now), v, lo, hi, tv, i;
+    const char *name;
+    t[0] = 0;                            /* where: the page (and its button), or the step */
+    if (les.mode == HUB_LESSON) {
+        text_cat(t, "STEP ");
+        int_text(t, les.step + 1, 0);
+        text_cat(t, " OF ");
+        int_text(t, CHAPTERS[les.ch].ns, 0);
+        text_cat(t, "   ");
+    }
+    text_cat(t, PAGE_NAME[ui.focus % F_N]);
+    if (ui.focus) {
+        text_cat(t, "  ");
+        text_cat(t, PAGE_BTN[ui.focus % F_N]);
+        if (PAGE_NN[ui.focus % F_N] > 1u) {
+            text_cat(t, " ");
+            int_text(t, PAGE_OF[ui.focus % F_N], 0);
+        }
+    }
+    cv_text(6, 0, &FONT_XS, t, C_GRAY);
+    if (id != NONE) {                    /* the knob being turned, large */
+        int tk = target_of(id, &tv), seg;
+        zoom_param(id, &v, &lo, &hi, &name, g);
+        cv_text(6, 18, &FONT_M, name, C_HI);
+        cv_text(6, 44, &FONT_L, g, C_WHITE);
+        for (seg = 0; seg < 16; seg++) {  /* 16 segments: where it sits in its range */
+            int on = hi > lo && (v - lo) * 16 >= (seg + 1) * (hi - lo) - (hi - lo) / 2;
+            cv_rect(6 + seg * 14, 82, 12, 12, on ? C_HI : C_LINE);
+        }
+        if (tk) {
+            char u[20];
+            sub_param_text((uint32_t)id, tv, u, sizeof u);
+            t[0] = 0;
+            text_cat(t, tk == 2 ? "TARGET: AT MOST " : tk == 3 ? "TARGET: AT LEAST " : "TARGET: ");
+            text_cat(t, u);
+            cv_text(6, 100, &FONT_S, t, C_GHOST);
+        }
+        for (i = 0; i < 4; i++)
+            if (knob_param(EN_K1 + (uint32_t)i, 0) == id)
+                break;
+        t[0] = 0;
+        if (ui.touched_enc == EN_PRESET)
+            text_cat(t, "PRESETS");
+        else if (ui.touched_enc == EN_ALGO)
+            text_cat(t, "ALGORITHM");
+        else {
+            text_cat(t, "KNOB ");
+            int_text(t, i + 1, 0);
+        }
+        cv_text(6, 124, &FONT_XS, t, C_GRAY);
+        return;
+    }
+    if (les.mode == HUB_LESSON) {        /* a lesson: the instruction, then its targets */
+        const lstep_t *st = les_step();
+        uint32_t j, rows = 0;
+        wrap_draw(6, 18, 228, &FONT_XS, 15, st->type == L_TARGET ? 5 : 8, st->text, C_WHITE);
+        for (j = 0; st->type == L_TARGET && j < st->n && rows < 2u; j++) {
+            if ((st->flags & LF_SEQ) && j != les.stage)
+                continue;
+            zoom_param(st->t[j].p, &v, &lo, &hi, &name, g);
+            t[0] = 0;
+            text_cat(t, name);
+            text_cat(t, " ");
+            text_cat(t, g);
+            cv_text(6, 96 + (int32_t)rows * 22, &FONT_S, t, C_WHITE);
+            sub_param_text(st->t[j].p, st->t[j].v, g, sizeof g);
+            t[0] = 0;
+            text_cat(t, "> ");
+            text_cat(t, g);
+            cv_text(234 - text_w(&FONT_S, t), 96 + (int32_t)rows * 22, &FONT_S, t, C_GHOST);
+            rows++;
+        }
+        return;
+    }
+    for (i = 0; i < 4; i++) {            /* the page's four knobs, a row each */
+        int32_t k = knob_param(EN_K1 + (uint32_t)i, 0), y = 20 + i * 31;
+        char n[4] = {(char)('1' + i), 0};
+        cv_text(6, y + 4, &FONT_S, n, C_GRAY);
+        if (k == NONE) {
+            cv_text(24, y + 4, &FONT_S, "-", C_DIM);
+            continue;
+        }
+        zoom_param(k, &v, &lo, &hi, &name, g);
+        cv_text(24, y + 4, &FONT_S, name, C_HI);
+        if (les.mode == HUB_TRAIN && !les.reveal) {   /* (the round's hidden: no values) */
+            g[0] = '?';
+            g[1] = 0;
+        }
+        cv_text(234 - text_w(&FONT_M, g), y, &FONT_M, g, C_WHITE);
+        if (i < 3)
+            cv_rect(6, y + 29, 228, 1, C_LINE);
+    }
+}
+
 static void page_view(uint32_t now, int sh)
 {
+    if (set.zoom) {
+        zoom_view(now);
+        return;
+    }
     Patch_t g;
     uint32_t i, kind = page_curve();
     int ghost = ghost_patch(&g);
@@ -2168,6 +2310,7 @@ static void turn(uint32_t enc, int32_t e)
         return;
     }
     if (les.mode == HUB_LESSON && !les_allowed(id)) {
+        ui.touched_id = NONE;            /* (nothing to show large, or to frame: it did not change) */
         app_say("LOCKED IN THIS STEP", sub_param((uint32_t)id)->name);
         return;
     }
@@ -2538,9 +2681,14 @@ static void input(void)
         else if (!(btn & bit) && (ui.btn & bit))
             release_btn(k);
     }
-    if (ui.glo_down && plat_ms() - ui.glo_down >= 1500u) {   /* GLO held: Zoom (a later phase) */
+    if (ui.glo_down && plat_ms() - ui.glo_down >= 1500u) {   /* GLO held 1.5 s: Zoom on or off (kept) */
         ui.glo_down = 0;
-        app_say("ZOOM", "IN A LATER BUILD");
+        set.zoom = (uint8_t)!set.zoom;
+        if (!les.mode)                   /* (kept now; in the Hub, with its progress when it closes) */
+            (void)plat_store_save(OBJ_SETTINGS, &set, sizeof set);
+        else
+            ui.zoom_dirty = 1;
+        app_say("ZOOM", set.zoom ? "ON: LARGE PRINT" : "OFF");
     }
     for (k = 0; k < NE; k++) {
         if ((e = plat_enc((int)k)) == 0)
@@ -2741,7 +2889,10 @@ static void draw(void)
 
     /* footer: a scope of the voices (before FX), and the status line */
     cv_begin(240, 60, C_BLACK);
-    if (les.mode == HUB_LESSON) {        /* the step's instruction */
+    if (les.mode == HUB_LESSON && set.zoom) {   /* (Zoom: the instruction is above, in large print) */
+        const char *how = zoom_focus(now) != NONE ? explain(ui.touched_id) : "";
+        wrap_draw(6, 0, 228, &FONT_XS, 14, 3, how, C_AMB);
+    } else if (les.mode == HUB_LESSON) {        /* the step's instruction */
         wrap_draw(6, 0, 228, &FONT_T, 12, 3, les_step()->text, C_GRAY);
     } else if (les.mode == HUB_TRAIN) {
         tr_footer();
@@ -2750,10 +2901,18 @@ static void draw(void)
         int32_t prev = 34, tid = ui.touched_id;
         int recent = now - ui.touched_at < 8000u && ui.touched_enc >= 0 && !ui.glo && !ui.saving
                      && knob_param((uint32_t)ui.touched_enc, 0) == tid;     /* (still on this page) */
-        if (les.mode == HUB_OFF && !ui.glo && !ui.saving)
+        if (les.mode == HUB_OFF && !ui.glo && !ui.saving && set.zoom) {   /* Zoom: the words larger, no scope */
+            wrap_draw(6, 0, 228, &FONT_XS, 14, 3, recent ? explain(tid) : PAGE_ABOUT[ui.focus % F_N],
+                      recent ? C_AMB : C_GRAY);
+            x = 236u;
+        } else if (les.mode == HUB_OFF && !ui.glo && !ui.saving) {
             wrap_draw(6, 0, 228, &FONT_T, 11, 2, recent ? explain(tid) : PAGE_ABOUT[ui.focus % F_N],
                       recent ? C_AMB : C_GRAY);
-        for (x = 0; x < 236u; x++) {
+            x = 0;
+        } else {
+            x = 0;
+        }
+        for (; x < 236u; x++) {
             float s = eng.tap[(w + SUB_TAP_LEN - 236u + x) % SUB_TAP_LEN];
             int32_t y = 34 - (int32_t)(fm_clampf(s * 2.5f, -1.0f, 1.0f) * 8.0f);
             cv_line(2 + (int32_t)x, prev, 3 + (int32_t)x, y, C_HI);
@@ -2974,6 +3133,8 @@ int app_expect(const char *what, int *got)
         *got = set.gen[GC_KEY];
     else if (!strcmp(what, "tempo"))
         *got = set.tempo;
+    else if (!strcmp(what, "zoom"))
+        *got = set.zoom;
     else if (!strcmp(what, "theme"))
         *got = set.theme;
     else if (!strcmp(what, "comfort"))

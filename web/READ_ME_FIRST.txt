@@ -20,7 +20,8 @@ Things to try in the emulator
    chords, euclid and turing.
 5. Hold Shift and press FX to compare your edit with the patch before; SAVE (Enter), name it
    with KNOB 1 and 2, SAVE again. Reload the page: your patch is still there.
-6. Settings (Shift + GLO): six colour themes, ear comfort, a rest reminder.
+6. Settings (Shift + GLO): six colour themes, ear comfort, a rest reminder. Hold GLO 1.5 s
+   for Zoom: large print.
 7. "Speak the screen" reads every change aloud; the line under the panel shows it as text.
 8. Connect a MIDI keyboard.
 

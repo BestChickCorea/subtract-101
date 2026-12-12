@@ -1,0 +1,46 @@
+# High-Contrast Zoom: GLO held 1.5 s turns it on (kept), the same pages in large print; again turns it off
+wait 600
+turn SELECT 8
+wait 300
+press GLO
+wait 1700
+release GLO
+wait 100
+expect zoom 1
+wait 1500
+shot zoom-home.png
+turn K3 -4
+wait 300
+shot zoom-turn.png
+tap ENV
+wait 30
+tap ENV
+wait 1500
+shot zoom-fenv.png
+reboot
+wait 600
+expect zoom 1
+press SEL
+tap HOME
+release SEL
+wait 30
+turn SELECT -20
+turn SELECT 5
+tap OCT+
+wait 100
+tap OCT+
+wait 1500
+shot zoom-lesson.png
+turn K1 2
+wait 300
+shot zoom-lesson-turn.png
+press GLO
+wait 1700
+release GLO
+wait 100
+expect zoom 0
+tap HOME
+wait 30
+tap HOME
+wait 30
+expect hub 0

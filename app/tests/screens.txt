@@ -139,3 +139,19 @@ tap HOME
 wait 100
 tap HOME
 wait 100
+# Zoom (GLO held 1.5 s): Home's knobs in large print, then a knob being turned
+turn SELECT -20
+turn SELECT 8
+wait 300
+press GLO
+wait 1700
+release GLO
+wait 1500
+shot screen-zoom.png
+turn K3 -4
+wait 300
+shot screen-zoom-turn.png
+press GLO
+wait 1700
+release GLO
+wait 300
