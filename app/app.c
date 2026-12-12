@@ -463,6 +463,18 @@ enum { G_MIDI_CH, G_LOCAL, G_TUNE, G_TEMPO, G_THEME, G_ZOOM, G_GLOW, G_FOCUS_EXI
 static const char *const G_NAME[G_N] = {"MIDI CHANNEL", "LOCAL CONTROL", "MASTER TUNE", "TEMPO", "THEME", "ZOOM", "BUTTON GLOW",
                                         "PAGE AUTO-EXIT", "EAR COMFORT", "REST REMINDER"};
 
+static const char *const G_ABOUT[G_N] = {   /* what each setting does, in plain words (under the list) */
+    "The MIDI channel it listens and sends on. Omni hears every channel.",
+    "Off: the keys only send MIDI, and only MIDI coming in plays the synth.",
+    "Tunes the whole synth up or down, to match another instrument.",
+    "The rhythm generator's speed. SEL + PLAY twice also taps it.",
+    "The screen's colours. High Contrast is the easiest to read.",
+    "Large print: a few things at a time. Holding GLO also turns it on or off.",
+    "How brightly the buttons you can use glow when they are not lit.",
+    "On: a page goes back Home by itself after 8 seconds untouched.",
+    "For long sessions: a softer top end, no whistling resonance, a little quieter.",
+    "Suggests a short break for your ears after that much playing."};
+
 static void int_text(char *t, int32_t v, int plus)   /* appended */
 {
     char d[8];
@@ -2852,15 +2864,26 @@ static void draw(void)
     } else if (les.mode == HUB_LESSON || les.mode == HUB_TRAIN) {
         page_view(now, sh);
     } else if (ui.glo) {
+        /* six rows at a time, scrolling with the one picked; a bar at the right shows where in the list */
+        uint32_t first = ui.glo_item < 2u ? 0u : ui.glo_item - 2u;
+        if (first > G_N - 6u)
+            first = G_N - 6u;
         cv_text(6, 0, &FONT_T, "SETTINGS", C_HI);
-        for (i = 0; i < G_N; i++) {
-            int32_t y = 14 + (int32_t)i * 20;
+        t[0] = 0;
+        int_text(t, (int32_t)ui.glo_item + 1, 0);
+        text_cat(t, " OF ");
+        int_text(t, G_N, 0);
+        cv_text(234 - text_w(&FONT_T, t), 0, &FONT_T, t, C_GRAY);
+        cv_rect(237, 14, 2, 114, C_LINE);
+        cv_rect(237, 14 + (int32_t)(first * 114u / G_N), 2, (int32_t)(6u * 114u / G_N), C_HI);
+        for (i = first; i < first + 6u; i++) {
+            int32_t y = 14 + (int32_t)(i - first) * 19;
             int on = i == ui.glo_item;
             if (on)
-                cv_rect(2, y - 1, 236, 19, C_DIM);
+                cv_rect(2, y - 1, 233, 18, C_DIM);
             cv_text(8, y + 1, &FONT_XS, G_NAME[i], on ? C_WHITE : C_GRAY);
             glo_text(i, t);
-            cv_text(232 - text_w(&FONT_XS, t), y + 1, &FONT_XS, t, on ? C_WHITE : C_HI);
+            cv_text(230 - text_w(&FONT_XS, t), y + 1, &FONT_XS, t, on ? C_WHITE : C_HI);
         }
         cv_text(8, 131, &FONT_T, "SELECT: PICK   KNOB 1: CHANGE   HOME: DONE", C_GRAY);
     } else if (ui.saving) {               /* the slot, what is there now, and the name being given */
@@ -2901,7 +2924,11 @@ static void draw(void)
         int32_t prev = 34, tid = ui.touched_id;
         int recent = now - ui.touched_at < 8000u && ui.touched_enc >= 0 && !ui.glo && !ui.saving
                      && knob_param((uint32_t)ui.touched_enc, 0) == tid;     /* (still on this page) */
-        if (les.mode == HUB_OFF && !ui.glo && !ui.saving && set.zoom) {   /* Zoom: the words larger, no scope */
+        if (ui.glo) {                    /* the setting picked, in plain words */
+            wrap_draw(6, 0, 228, set.zoom ? &FONT_XS : &FONT_T, set.zoom ? 14 : 11, set.zoom ? 3 : 2,
+                      G_ABOUT[ui.glo_item % G_N], C_AMB);
+            x = 236u;
+        } else if (les.mode == HUB_OFF && !ui.glo && !ui.saving && set.zoom) {   /* Zoom: the words larger, no scope */
             wrap_draw(6, 0, 228, &FONT_XS, 14, 3, recent ? explain(tid) : PAGE_ABOUT[ui.focus % F_N],
                       recent ? C_AMB : C_GRAY);
             x = 236u;
