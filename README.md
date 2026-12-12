@@ -90,6 +90,11 @@ The site on GitHub Pages needs the repository public, or a plan with Pages for p
 The firmware build needs JieLi's toolchain and three AC79 SDK files: see fm1-base's README
 (`base/tools/setup_toolchain.sh` pins and checks them). Back up your unit with M-Flasher before the first install.
 
+## Suupport
+Subtract 100 is free and stays free: a spare-time project, made and tested by one person. If it gave your FM-1 a
+second life or saved you an evening, you can buy me a coffee: [buymeacoffee.com/bestchickcorea](https://buymeacoffee.com/bestchickcorea).
+It's never needed: bug reports, voices you made and word of mouth help just as much.
+
 ## Status: 0.1-beta (running on an FM-1; early testing)
 
 Working: checked on the computer (host simulator, emulator, tests) and on an FM-1:
