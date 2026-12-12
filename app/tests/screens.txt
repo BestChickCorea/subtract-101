@@ -8,33 +8,34 @@ key 11 down
 key 14 down
 wait 700
 shot screen-home.png
-turn K1 -4
+turn K3 -4
 wait 200
 shot screen-turn.png
 key 7 up
 key 11 up
 key 14 up
 wait 1500
-press SEL
-wait 100
-shot screen-sel.png
-release SEL
-wait 100
 tap EDIT
 wait 1500
 shot screen-osc.png
 tap ENV
 wait 1500
-shot screen-env.png
+shot screen-filter.png
 tap ENV
 wait 1500
 shot screen-env-filter.png
+tap ENV
+wait 1500
+shot screen-env.png
 tap LFO
 wait 1500
 shot screen-lfo.png
 tap FX
 wait 1500
 shot screen-fx.png
+tap FX
+wait 1500
+shot screen-reverb.png
 tap SEQ
 wait 1500
 shot screen-voice.png

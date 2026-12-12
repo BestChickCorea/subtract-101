@@ -2,7 +2,7 @@
 #   app/build/host/subtract-101_host app/tests/backup.txt OUTDIR
 wait 600
 # U01 stored with the cutoff at 107
-turn K1 -20
+turn K3 -20
 wait 30
 tap SAVE
 wait 30
@@ -14,7 +14,7 @@ expect cutoff 107
 backup out:u.s101bak
 wait 100
 # U01 stored again, darker
-turn K1 -40
+turn K3 -40
 wait 30
 tap SAVE
 wait 30
@@ -33,7 +33,7 @@ wait 600
 expect slot 16
 expect cutoff 107
 # a damaged backup changes nothing
-turn K1 -40
+turn K3 -40
 wait 30
 tap SAVE
 wait 30
@@ -41,7 +41,7 @@ tap SAVE
 wait 30
 backup out:v.s101bak
 backup_damage out:v.s101bak
-turn K1 20
+turn K3 20
 wait 30
 tap SAVE
 wait 30

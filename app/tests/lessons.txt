@@ -22,9 +22,9 @@ tap OCT+
 wait 100
 expect les_step 1
 # a locked knob changes nothing
-turn K1 -20
+turn K1 1
 wait 30
-expect cutoff 127
+expect mode 0
 # the target: OSC 1 wave TRI (42), held 1.5 s, then on to the next step
 turn PRESET 42
 wait 300
@@ -41,8 +41,8 @@ wait 100
 expect les_ref 1
 wait 3300
 expect les_ref 0
-# HOME: the Filter page (the chapter opened Oscillators); again: the Hub; again: Free Synth, the patch from before
-expect focus 5
+# HOME: Home (the chapter opened Oscillators); again: the Hub; again: Free Synth, the patch from before
+expect focus 1
 tap HOME
 wait 30
 expect focus 0

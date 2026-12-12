@@ -154,21 +154,81 @@ void app_init(void)
 }
 
 /* --------------------------------------------------------------------- UI --- */
-/* The pages (Master Design v2.4): Home is the filter; each labelled button opens its page, where KNOB 1-4 all belong
- * to that part of the synth; the button again goes to its second page (ENV: Amp, then Filter) or back Home. */
-enum { F_NONE, F_ENV_AMP, F_ENV_FLT, F_FX, F_VOICE, F_OSC, F_LFO, F_N };
+/* The pages (Master Design v2.5; their enum is in lessons.h). Home is the whole synth: the signal chain, live, and
+ * KNOB 1-4 for the oscillator mix and the filter. Each button opens its own pages and never goes Home: pressed again it
+ * moves to its next page (ENV: Filter, Filter Envelope, Amp Envelope; FX: Delay and Chorus, Reverb), or stays.
+ * PRESETS is always OSC 1's wave, ALGORITHM OSC 2's; SEL changes no knob (it is a shift for buttons). */
 enum { RETRIG = 102, NONE = -1 };        /* (RETRIG: the Voice page's retrigger, a setting, not the patch's) */
-static const char *const PAGE_NAME[F_N] = {"FILTER", "AMP ENVELOPE", "FILTER ENVELOPE", "EFFECTS", "VOICE",
-                                           "OSCILLATORS", "LFO"};
-static const int16_t PAGE_K[F_N][2][4] = {        /* [page][SEL][knob] */
-    {{P_CUTOFF, P_RES, P_ENV_AMT, P_FTYPE}, {P_KEYTRACK, P_DRIVE, NONE, NONE}},
-    {{P_AMP_A, P_AMP_D, P_AMP_S, P_AMP_R}, {NONE, NONE, NONE, NONE}},
-    {{P_FLT_A, P_FLT_D, P_FLT_S, P_FLT_R}, {NONE, NONE, NONE, NONE}},
-    {{P_DLY_TIME, P_DLY_MIX, P_REV_SIZE, P_REV_MIX}, {P_CHORUS, NONE, NONE, NONE}},
-    {{P_MONO, P_GLIDE, RETRIG, P_GAIN}, {NONE, NONE, NONE, NONE}},
-    {{P_MODE, P_MOD_DEPTH, P_OSC2_WAVE, P_MIX}, {NONE, P_SUB_OCT, NONE, NONE}},
-    {{P_LFO_RATE, P_LFO_DEPTH, P_LFO_WAVE, P_LFO_DEST}, {NONE, NONE, NONE, NONE}},
+static const char *const PAGE_NAME[F_N] = {"HOME", "OSCILLATORS", "FILTER", "FILTER ENVELOPE", "AMP ENVELOPE", "LFO",
+                                           "DELAY AND CHORUS", "REVERB", "VOICE"};
+static const char *const PAGE_BTN[F_N] = {"HOME", "EDIT", "ENV", "ENV", "ENV", "LFO", "FX", "FX", "SEQ"};
+static const uint8_t PAGE_OF[F_N] = {1, 1, 1, 2, 3, 1, 1, 2, 1};    /* its place in its button's pages */
+static const uint8_t PAGE_NN[F_N] = {1, 1, 3, 3, 3, 1, 2, 2, 1};    /* how many pages its button has */
+static const int16_t PAGE_K[F_N][4] = {
+    {P_MIX, P_DETUNE, P_CUTOFF, P_RES},
+    {P_MODE, P_MOD_DEPTH, P_SEMI, P_SUB_OCT},
+    {P_FTYPE, P_ENV_AMT, P_KEYTRACK, P_DRIVE},
+    {P_FLT_A, P_FLT_D, P_FLT_S, P_FLT_R},
+    {P_AMP_A, P_AMP_D, P_AMP_S, P_AMP_R},
+    {P_LFO_RATE, P_LFO_DEPTH, P_LFO_WAVE, P_LFO_DEST},
+    {P_DLY_TIME, P_DLY_MIX, P_CHORUS, NONE},
+    {P_REV_SIZE, P_REV_MIX, NONE, NONE},
+    {P_MONO, P_GLIDE, RETRIG, P_GAIN},
 };
+/* what each part does, in plain words: shown under the page while you turn it (and said once by the reader) */
+static const char *const PAGE_ABOUT[F_N] = {
+    "The whole synth: sound flows left to right. The button under each block opens it.",
+    "How the two oscillators work together, and how OSC 2 is tuned.",
+    "The filter's character. Cutoff and resonance are on Home (KNOB 3 and 4).",
+    "How the cutoff moves over each note, from key down to after you let go.",
+    "How each note's volume moves, from key down to after you let go.",
+    "A slow wave that moves the pitch, the cutoff or the shape by itself.",
+    "Echoes that bounce left and right, and a chorus that thickens the sound.",
+    "The room around the sound: its size, and how much of it you hear.",
+    "How the keys play: six notes or one, sliding between them, and the level."};
+static const char *explain(int32_t id)
+{
+    static const char *const E[P_N] = {
+        "OSC 1's shape. Sine is pure; triangle, saw and square add more and more harmonics.",
+        "How much of each oscillator you hear: OSC 1 at the left, both in the middle, OSC 2 at the right.",
+        "OSC 2's shape, or noise. Raise MIX on Home to hear it.",
+        "Tunes OSC 2 in steps: a fifth (7) or an octave (12) above or below OSC 1.",
+        "Tunes OSC 2 a little sharp or flat. The two drift and beat: a wider, moving sound.",
+        "How the oscillators work together: side by side, sync, FM, or a square an octave down.",
+        "How strong the mode is: the sync sweep, the FM depth or the sub's level. Nothing in MIX.",
+        "The sub square one or two octaves down. Use headphones: the speaker can't play it.",
+        "Which part the filter keeps: LPF the lows, BPF a band, HPF the highs.",
+        "Where the filter cuts. Lower is darker and softer, higher is brighter.",
+        "A peak at the cutoff. Higher makes the filter ring and whistle.",
+        "How far the filter envelope moves the cutoff on each note. Below 0 it moves down.",
+        "How much the cutoff follows the keys. Full: high notes stay as bright as low ones.",
+        "Overdrives the sound before the filter: thicker, grittier and louder.",
+        "The filter's steepness: 24 dB cuts harder than 12.",
+        "Attack: how long a note takes to reach full volume after you press the key.",
+        "Decay: how long the note then takes to fall to the sustain level.",
+        "Sustain: the volume held while you keep the key down.",
+        "Release: how long the note fades after you let go.",
+        "Filter attack: how long the cutoff takes to move when a note starts.",
+        "Filter decay: how long the cutoff then takes to settle at sustain.",
+        "Filter sustain: where the cutoff stays while the key is held.",
+        "Filter release: how long the cutoff takes to return after you let go.",
+        "The LFO's shape: smooth sine, straight triangle, jumping square, or random steps.",
+        "What the LFO moves: pitch (vibrato), cutoff (wah), or shape (pulse width, sync, FM).",
+        "How fast the LFO moves, from a slow drift to a fast flutter.",
+        "How far the LFO moves what it moves. At 0 it does nothing.",
+        "Poly plays up to six notes at once; mono plays one, the last key held.",
+        "How long each new note slides in pitch from the last one.",
+        "The time between echoes.",
+        "How loud the echoes are, and how long they keep repeating.",
+        "The size of the room, from small and close to a large hall.",
+        "How much of the room you hear.",
+        "Thickens the sound with slowly moving copies of it: I is subtle, II deeper.",
+        "The patch's overall level, to match it with your other sounds.",
+        "Which part the filter keeps: LPF the lows, BPF a band, HPF the highs. 24 dB is steeper."};
+    if (id == RETRIG)
+        return "Mono only. On: each new note restarts the envelope. Off: notes slur into each other.";
+    return id >= 0 && id < (int32_t)P_N && E[id] ? E[id] : "";
+}
 
 static struct {
     char msg[2][28];
@@ -184,6 +244,8 @@ static struct {
     uint32_t latched[4];                 /* MIDI notes latched, a bit each */
     int8_t held_note[NKEYS];             /* the note each key started (octave changes don't strand it) */
     int32_t touched_enc;                 /* the last encoder turned, and when: its card lit */
+    int32_t touched_id;                  /* what it turned (the Home chain's block, the explanation) */
+    uint64_t explained;                  /* explanations the reader has said, once each (1 << id; bit 63 retrigger) */
     uint32_t touched_at;
     uint32_t glo_down;
     uint8_t glo, glo_item;               /* the GLO settings page (SEL + GLO), and the setting picked */
@@ -252,12 +314,13 @@ static void load_slot(uint32_t slot)
 /* ------------------------------------------------------- knobs to params --- */
 static int32_t knob_param(uint32_t enc, int sh)
 {
+    (void)sh;                            /* (SEL changes no knob) */
     if (enc >= EN_K1 && enc <= EN_K4)
-        return PAGE_K[ui.focus % F_N][sh ? 1 : 0][enc - EN_K1];
-    if (enc == EN_PRESET)                /* PRESETS and ALGORITHM: the same on every page */
-        return sh ? P_MIX : P_OSC1_WAVE;
+        return PAGE_K[ui.focus % F_N][enc - EN_K1];
+    if (enc == EN_PRESET)                /* PRESETS and ALGORITHM: the two waves, on every page */
+        return P_OSC1_WAVE;
     if (enc == EN_ALGO)
-        return sh ? P_SEMI : P_DETUNE;
+        return P_OSC2_WAVE;
     return NONE;
 }
 
@@ -351,7 +414,7 @@ static void glo_open(void)
 {
     ui.glo = 1;
     ui.glo_was = set;
-    ui.focus = F_NONE;
+    ui.focus = F_HOME;
     ui.saving = 0;
     ui.sel_latched = 0;
     app_say("SETTINGS", "SELECT: PICK  KNOB 1: CHANGE");
@@ -574,7 +637,7 @@ static void les_chapter_start(uint32_t ch)
         sub_param_set(&p, c->o[i].p, c->o[i].v);
     cur = p;
     les.start = p;
-    focus_set(c->open ? (uint8_t)(c->open - 1u) : F_NONE);
+    focus_set(c->open ? (uint8_t)(c->open - 1u) : F_HOME);
     while (first + 1u < c->ns && (set.progress[ch] >> first & 1u))   /* on from the first step not done */
         first++;
     if (set.progress[ch] >> 15 & 1u)
@@ -620,7 +683,7 @@ static void les_open(void)
     les.keep_slot = set.slot;
     memcpy(les.prog_was, set.progress, sizeof les.prog_was);
     les.mode = HUB_MENU;
-    ui.focus = F_NONE;
+    ui.focus = F_HOME;
     ui.sel_latched = 0;
     ui.saving = 0;
     if (ui.compare) {
@@ -647,7 +710,7 @@ static void les_close(void)              /* back to Free Synth: the patch from b
 {
     les_ref_stop();
     les.mode = HUB_OFF;
-    ui.focus = F_NONE;
+    ui.focus = F_HOME;
     ui.compare = 0;
     cur = les.keep;
     stored = les.keep_stored;
@@ -664,7 +727,7 @@ static void les_back_to_menu(void)
     les_ref_stop();
     les.item = les.mode == HUB_TRAIN ? (uint8_t)(NCHAPTERS + les.tier) : les.ch;
     les.mode = HUB_MENU;
-    ui.focus = F_NONE;
+    ui.focus = F_HOME;
     ui.compare = 0;
     les_menu_say();
     ui.redraw = 1;
@@ -843,7 +906,7 @@ static int les_press(uint32_t b, int sh)
     switch (b) {
     case B_HOME:
         if (ui.focus || ui.sel_latched || ui.saving) {   /* HOME closes what is open first */
-            ui.focus = F_NONE;
+            ui.focus = F_HOME;
             ui.sel_latched = 0;
             ui.saving = 0;
             app_say("HOME", "");
@@ -1152,7 +1215,7 @@ static void tr_deal(void)                /* a new round in the current tier */
     Patch_t s, g;
     uint32_t k, tries = 0;
     les_ref_stop();
-    ui.focus = F_NONE;                   /* every round starts on the Filter page */
+    ui.focus = F_HOME;                   /* every round starts on Home */
     sub_patch_factory(0, &s);
     do {
         g = s;
@@ -1217,7 +1280,7 @@ static void tr_start(uint32_t tier)
     les.mode = HUB_TRAIN;
     les.tier = (uint8_t)tier;
     les.rng ^= plat_ms() * 2654435761u + 1u;
-    focus_set(F_NONE);
+    focus_set(F_HOME);
     tr_deal();
 }
 
@@ -1277,7 +1340,7 @@ static int tr_press(uint32_t b, int sh)
     switch (b) {
     case B_HOME:
         if (ui.focus || ui.sel_latched) {
-            ui.focus = F_NONE;
+            ui.focus = F_HOME;
             ui.sel_latched = 0;
             app_say("HOME", "");
         } else {
@@ -1366,7 +1429,7 @@ static void wrap_draw(int32_t x, int32_t y, int32_t w, const felucca_font_t *f, 
  * and the four knob cells. In a lesson (or a trainer round once shown), a target has a cyan border and value. */
 static uint32_t page_curve(void)
 {
-    static const uint8_t K[F_N] = {GH_FILTER, GH_AMP, GH_FLT, GH_TAIL, GH_GLIDE, GH_WAVE, GH_LFO};
+    static const uint8_t K[F_N] = {GH_NONE, GH_WAVE, GH_FILTER, GH_FLT, GH_AMP, GH_LFO, GH_TAIL, GH_TAIL, GH_GLIDE};
     return K[ui.focus % F_N];
 }
 
@@ -1486,6 +1549,147 @@ static void enc_line(int32_t x, int32_t y, uint32_t enc, int sh, int lit)   /* P
         cv_text(xx, y, &FONT_T, u, C_GHOST);
 }
 
+
+/* ------------------------------------------------------------ Home's chain --- */
+/* The signal chain, live: OSC 1 and OSC 2 into the mix, the filter, the amp, the effects, out. A block brightens with
+ * what passes through it (the voices, the envelopes, the effects' tail); the block of the knob just turned has a white
+ * frame, a lesson's target a cyan one; the LFO's line pulses at its rate into what it moves. Under each block, the
+ * button that opens it. Hidden (the Ear Trainer's round) it shows no values. */
+static uint16_t mix565(uint16_t a, uint16_t b, float t)
+{
+    int32_t k = (int32_t)(fm_clampf(t, 0.0f, 1.0f) * 32.0f);
+    int32_t r = ((a >> 11) * (32 - k) + (b >> 11) * k) >> 5;
+    int32_t g = (((a >> 5) & 63) * (32 - k) + ((b >> 5) & 63) * k) >> 5;
+    int32_t bl = ((a & 31) * (32 - k) + (b & 31) * k) >> 5;
+    return (uint16_t)((r << 11) | (g << 5) | bl);
+}
+
+enum { BK_OSC, BK_FILTER, BK_AMP, BK_FX, BK_LFO, BK_NONE };
+static uint32_t block_of(int32_t id)
+{
+    switch (id) {
+    case P_OSC1_WAVE: case P_MIX: case P_OSC2_WAVE: case P_SEMI: case P_DETUNE: case P_MODE: case P_MOD_DEPTH:
+    case P_SUB_OCT:
+        return BK_OSC;
+    case P_FMODE: case P_CUTOFF: case P_RES: case P_ENV_AMT: case P_KEYTRACK: case P_DRIVE: case P_SLOPE: case P_FTYPE:
+    case P_FLT_A: case P_FLT_D: case P_FLT_S: case P_FLT_R:
+        return BK_FILTER;
+    case P_AMP_A: case P_AMP_D: case P_AMP_S: case P_AMP_R: case P_GAIN:
+        return BK_AMP;
+    case P_DLY_TIME: case P_DLY_MIX: case P_REV_SIZE: case P_REV_MIX: case P_CHORUS:
+        return BK_FX;
+    case P_LFO_WAVE: case P_LFO_DEST: case P_LFO_RATE: case P_LFO_DEPTH:
+        return BK_LFO;
+    }
+    return BK_NONE;
+}
+
+static void fit_text(char *t, int32_t w)   /* cut to width (a blend's "TRI>SAW 52%" keeps "TRI>SAW") */
+{
+    uint32_t n = 0;
+    while (t[n])
+        n++;
+    while (n && text_w(&FONT_T, t) > w) {
+        uint32_t k = n;
+        while (k && t[k - 1] != ' ')
+            k--;
+        n = k ? k - 1 : n - 1;
+        t[n] = 0;
+    }
+}
+
+static void block(int32_t x, int32_t y, int32_t w, int32_t h, const char *name, int32_t id, float level, int frame,
+                  int hide)
+{
+    char t[24];
+    uint16_t edge = frame == 1 ? C_WHITE : frame == 2 ? C_GHOST : level > 0.05f ? C_HI : C_DIM;
+    cv_rect(x, y, w, h, edge);
+    cv_rect(x + 1, y + 1, w - 2, h - 2, mix565(C_BLACK, C_AMB, level * 0.55f));
+    cv_text(x + 3, y + 1, &FONT_T, name, level > 0.05f ? C_WHITE : C_GRAY);
+    if (id >= 0) {
+        t[0] = 0;
+        if (hide)
+            text_cat(t, "?");
+        else
+            sub_param_text((uint32_t)id, sub_param_get(&cur, (uint32_t)id), t, sizeof t);
+        fit_text(t, w - 5);
+        cv_text(x + 3, y + 10, &FONT_T, t, C_HI);
+    }
+}
+
+static void chain_draw(int32_t y, uint32_t now, int hide)
+{
+    float amp = 0.0f, flt = 0.0f, osc, out = fm_clampf(eng.peak * 4.0f, 0.0f, 1.0f), fx, lfo;
+    uint32_t i, touched = now - ui.touched_at < 1500u ? block_of(ui.touched_id) : BK_NONE, tgt[BK_NONE + 1];
+    int osc2_on = cur.osc_mix || cur.osc_mode == OSC_MODE_XFM;
+    uint16_t lc;
+    for (i = 0; i <= BK_NONE; i++)
+        tgt[i] = 0;
+    if (les.mode == HUB_LESSON && les_step()->type == L_TARGET)   /* a lesson's targets: cyan frames */
+        for (i = 0; i < les_step()->n; i++)
+            tgt[block_of(les_step()->t[i].p)] = 1;
+    for (i = 0; i < SUB_VOICES; i++)
+        if (eng.v[i].note >= 0 || eng.v[i].aenv > 0.001f) {
+            amp = fm_maxf(amp, eng.v[i].aenv);
+            flt = fm_maxf(flt, eng.v[i].aenv * (0.55f + 0.45f * eng.v[i].fenv));
+        }
+    osc = amp > 0.001f ? 1.0f : 0.0f;
+    fx = cur.delay_mix_fb || cur.reverb_mix || cur.chorus_mode ? out : 0.0f;
+    lfo = cur.lfo_depth ? 0.5f + 0.5f * eng.lfo_val : 0.0f;
+#define FR(b) (touched == (b) ? 1 : tgt[b] ? 2 : 0)
+    block(4, y, 38, 21, "OSC 1", P_OSC1_WAVE, osc, FR(BK_OSC), hide);
+    block(4, y + 24, 38, 21, "OSC 2", P_OSC2_WAVE, osc2_on ? osc : 0.0f, FR(BK_OSC), hide);
+    lc = osc > 0.0f ? C_HI : C_DIM;
+    cv_line(42, y + 10, 50, y + 20, lc);         /* into the mix */
+    cv_line(42, y + 34, 50, y + 28, osc2_on ? lc : C_DIM);
+    cv_rect(48, y + 19, 10, 10, lc);
+    cv_rect(49, y + 20, 8, 8, C_BLACK);
+    cv_rect(52, y + 21, 2, 6, lc);
+    cv_rect(50, y + 23, 6, 2, lc);
+    cv_line(58, y + 24, 64, y + 24, lc);
+    block(64, y + 13, 50, 22, "FILTER", P_CUTOFF, flt, FR(BK_FILTER), hide);
+    cv_line(114, y + 24, 120, y + 24, flt > 0.05f ? C_HI : C_DIM);
+    block(120, y + 13, 36, 22, "AMP", -1, amp, FR(BK_AMP), hide);
+    cv_line(156, y + 24, 162, y + 24, amp > 0.05f ? C_HI : C_DIM);
+    block(162, y + 13, 42, 22, "FX", -1, fx, FR(BK_FX), hide);
+    if (!hide) {                         /* what the FX block holds */
+        const char *fxn = cur.reverb_mix ? (cur.delay_mix_fb ? "ECHO+RM" : "ROOM") : cur.delay_mix_fb ? "ECHO" : cur.chorus_mode ? "CHORUS" : "DRY";
+        cv_text(165, y + 23, &FONT_T, fxn, C_HI);
+    }
+    cv_line(204, y + 24, 210, y + 24, out > 0.05f ? C_HI : C_DIM);
+    cv_text(212, y + 19, &FONT_T, "OUT", out > 0.05f ? C_WHITE : C_GRAY);
+    cv_text(67, y + 37, &FONT_T, "ENV 1, 2", C_GRAY);   /* the buttons under the blocks */
+    cv_text(123, y + 37, &FONT_T, "ENV 3", C_GRAY);
+    cv_text(165, y + 37, &FONT_T, "FX", C_GRAY);
+    cv_text(4, y + 48, &FONT_T, "EDIT", C_GRAY);
+    {   /* the LFO: a box, and a dashed line to what it moves, pulsing with it */
+        uint16_t c = cur.lfo_depth ? mix565(C_DIM, C_GHOST, lfo) : C_DIM;
+        int32_t dx = cur.lfo_dest == LFO_DEST_CUTOFF ? 108 : 23, k, top = cur.lfo_dest == LFO_DEST_CUTOFF ? y + 35 : y + 48;
+        if (FR(BK_LFO))
+            cv_rect(63, y + 47, 52, 13, FR(BK_LFO) == 1 ? C_WHITE : C_GHOST);
+        cv_rect(64, y + 48, 50, 11, C_LINE);
+        cv_text(67, y + 48, &FONT_T, "LFO", cur.lfo_depth ? C_WHITE : C_GRAY);
+        if (!hide) {
+            char t[16];
+            sub_param_text(P_LFO_RATE, cur.lfo_rate, t, sizeof t);
+            cv_text(86, y + 48, &FONT_T, cur.lfo_depth ? t : "OFF", C_HI);
+        }
+        if (cur.lfo_depth) {
+            if (dx == 108) {
+                for (k = top; k < y + 48; k += 3)
+                    cv_rect(dx, k, 1, 2, c);
+            } else {
+                for (k = 64; k > dx; k -= 3)
+                    cv_rect(k - 2, y + 53, 2, 1, c);
+                for (k = y + 53; k > y + 48; k -= 3)
+                    cv_rect(dx, k - 2, 1, 2, c);
+            }
+        }
+        cv_text(165, y + 48, &FONT_T, "SEQ: VOICE", C_GRAY);
+    }
+#undef FR
+}
+
 static void page_view(uint32_t now, int sh)
 {
     Patch_t g;
@@ -1504,16 +1708,30 @@ static void page_view(uint32_t now, int sh)
     } else if (les.mode == HUB_TRAIN) {
         cv_text(6, 0, &FONT_T, les.pass ? "A STAR" : les.reveal ? "THE TARGET" : "LISTEN, THEN REBUILD IT", C_WHITE);
     } else {
-        cv_text(6, 0, &FONT_T, PAGE_NAME[ui.focus % F_N], C_HI);
+        cv_text(6, 0, &FONT_T, ui.focus ? PAGE_NAME[ui.focus % F_N] : "HOME: THE WHOLE SYNTH", C_HI);
     }
+    t[0] = 0;                            /* at the right: the page and its button ("FILTER  ENV 1/3") */
     if (les.mode != HUB_OFF) {
-        const char *pn = PAGE_NAME[ui.focus % F_N];
-        cv_text(234 - text_w(&FONT_T, pn), 0, &FONT_T, pn, C_HI);
+        text_cat(t, PAGE_NAME[ui.focus % F_N]);
+        text_cat(t, "  ");
     }
+    if (ui.focus) {
+        text_cat(t, PAGE_BTN[ui.focus % F_N]);
+        if (PAGE_NN[ui.focus % F_N] > 1u) {
+            text_cat(t, " ");
+            int_text(t, PAGE_OF[ui.focus % F_N], 0);
+            text_cat(t, "/");
+            int_text(t, PAGE_NN[ui.focus % F_N], 0);
+        }
+    }
+    if (t[0])
+        cv_text(234 - text_w(&FONT_T, t), 0, &FONT_T, t, les.mode != HUB_OFF ? C_HI : C_GRAY);
     enc_line(6, 13, EN_PRESET, sh, ui.touched_enc == EN_PRESET && now - ui.touched_at < 600u);
     enc_line(124, 13, EN_ALGO, sh, ui.touched_enc == EN_ALGO && now - ui.touched_at < 600u);
-    /* the curve: the trainer's stays hidden until the round ends */
-    if (les.mode == HUB_TRAIN && !les.reveal) {
+    /* Home: the chain. Elsewhere the curve: the trainer's stays hidden until the round ends */
+    if (ui.focus == F_HOME) {
+        chain_draw(28, now, les.mode == HUB_TRAIN && !les.reveal);
+    } else if (les.mode == HUB_TRAIN && !les.reveal) {
         cv_rect(3, 28, 234, 58, C_LINE);
         cv_text(120 - text_w(&FONT_XS, "HIDDEN: USE YOUR EARS") / 2, 49, &FONT_XS, "HIDDEN: USE YOUR EARS", C_GRAY);
     } else {
@@ -1584,14 +1802,12 @@ static void tr_footer(void)              /* the trainer's strip: tries, stars, a
 
 static int32_t param_page(int32_t id, int *sel)   /* which page has this parameter (for a target elsewhere) */
 {
-    int32_t f, k, l;
-    for (l = 0; l < 2; l++)
-        for (f = 0; f < F_N; f++)
-            for (k = 0; k < 4; k++)
-                if (PAGE_K[f][l][k] == id) {
-                    *sel = l;
-                    return f;
-                }
+    int32_t f, k;
+    *sel = 0;
+    for (f = 0; f < F_N; f++)
+        for (k = 0; k < 4; k++)
+            if (PAGE_K[f][k] == id)
+                return f;
     return -1;
 }
 
@@ -1638,6 +1854,23 @@ static void les_draw_menu(void)
 }
 
 
+/* the first turn of each part after power-on: the reader also says what it does (the screen shows it every time) */
+static void say_explained(int32_t id, const char *name, const char *val)
+{
+    uint64_t bit = 1ull << (id == RETRIG ? 63 : id);
+    char t[200];
+    if ((ui.explained & bit) || !ann_on())
+        return;
+    ui.explained |= bit;
+    t[0] = 0;
+    text_cat(t, name);
+    text_cat(t, " ");
+    text_cat(t, val);
+    text_cat(t, ". ");
+    text_cat(t, explain(id));
+    ann_say(t, 0, ANN_NOW);
+}
+
 static void turn(uint32_t enc, int32_t e)
 {
     int32_t id = knob_param(enc, shift()), v, step;
@@ -1657,6 +1890,7 @@ static void turn(uint32_t enc, int32_t e)
         return;
     }
     ui.touched_enc = (int32_t)enc;
+    ui.touched_id = id;
     ui.touched_at = plat_ms();
     ui.redraw = 1;
     if (id == NONE) {
@@ -1667,6 +1901,7 @@ static void turn(uint32_t enc, int32_t e)
         set.retrigger = (uint8_t)(e > 0);
         eng.retrigger = set.retrigger;
         app_say("RETRIGGER", set.retrigger ? "ON" : "OFF");
+        say_explained(id, "RETRIGGER", set.retrigger ? "ON" : "OFF");
         les_event(EV_RETRIGGER);
         return;
     }
@@ -1705,6 +1940,7 @@ static void turn(uint32_t enc, int32_t e)
             app_say(h, "OSC2 SILENT: RAISE MIX");
         } else {
             app_say(d->name, t);
+            say_explained(id, d->name, t);
         }
     }
 }
@@ -1769,22 +2005,19 @@ static void keys_in(uint32_t keys)
 /* ---------------------------------------------------------------- buttons --- */
 static void focus_set(uint8_t f)
 {
-    ui.focus = f;
-    app_say(PAGE_NAME[f % F_N], f ? "PAGE" : "HOME");
+    char t[16];
+    ui.focus = f % F_N;
+    t[0] = 0;
+    text_cat(t, PAGE_BTN[ui.focus]);
+    if (PAGE_NN[ui.focus] > 1u) {
+        text_cat(t, " ");
+        int_text(t, PAGE_OF[ui.focus], 0);
+        text_cat(t, " OF ");
+        int_text(t, PAGE_NN[ui.focus], 0);
+    }
+    app_say(PAGE_NAME[ui.focus], t);
 }
 
-static void cycle(uint32_t id, const char *label)
-{
-    const sub_param_t *d = sub_param(id);
-    int32_t v = sub_param_get(&cur, id) + 1;
-    char t[20];
-    leave_compare();
-    if (v > d->max)
-        v = d->min;
-    set_both(id, v);
-    sub_param_text(id, v, t, sizeof t);
-    app_say(label, t);
-}
 
 static uint8_t backup_held;             /* a backup is streaming the store: no saving now */
 
@@ -1840,7 +2073,7 @@ static void press(uint32_t b, uint32_t btn)
             les_open();
             break;
         }
-        ui.focus = F_NONE;
+        ui.focus = F_HOME;
         ui.sel_latched = 0;
         ui.saving = 0;
         app_say("HOME", "");
@@ -1870,7 +2103,7 @@ static void press(uint32_t b, uint32_t btn)
         break;
     case B_FX:
         if (!sh) {
-            focus_set(ui.focus == F_FX ? F_NONE : F_FX);
+            focus_set(ui.focus == F_DLY ? F_REV : F_DLY);   /* Delay and Chorus, Reverb, and round */
         } else if (ui.compare) {            /* SEL + FX: A/B compare */
             leave_compare();
             app_say("COMPARE", "B: YOUR EDIT");
@@ -1885,16 +2118,16 @@ static void press(uint32_t b, uint32_t btn)
         }
         break;
     case B_ENV:
-        focus_set(ui.focus == F_ENV_AMP ? F_ENV_FLT : ui.focus == F_ENV_FLT ? F_NONE : F_ENV_AMP);
+        focus_set(ui.focus == F_FILTER ? F_ENV_FLT : ui.focus == F_ENV_FLT ? F_ENV_AMP : F_FILTER);
         break;
     case B_LFO:
-        focus_set(ui.focus == F_LFO ? F_NONE : F_LFO);
+        focus_set(F_LFO);
         break;
     case B_EDIT:
-        focus_set(ui.focus == F_OSC ? F_NONE : F_OSC);
+        focus_set(F_OSC);
         break;
     case B_SEQ:
-        focus_set(ui.focus == F_VOICE ? F_NONE : F_VOICE);
+        focus_set(F_VOICE);
         break;
     case B_GLO:
         if (sh)
@@ -2023,14 +2256,16 @@ static void input(void)
     ui.keys = keys;
     ui.btn = btn;
     if (set.focus_exit && ui.focus && plat_ms() - ui.last_input >= 8000u)   /* GLO: page auto-exit */
-        focus_set(F_NONE);
+        focus_set(F_HOME);
     {   /* lights: the open page's button, SEL latched, latch, SAVE while edited or saving; the buttons in use
          * glow (GLO: low, high or off), REC not (it does nothing) */
         uint32_t lit = btn;
-        if (ui.focus == F_ENV_AMP || ui.focus == F_ENV_FLT)
+        if (ui.focus == F_FILTER || ui.focus == F_ENV_FLT || ui.focus == F_ENV_AMP)
             lit |= 1u << B_ENV;
-        if (ui.focus == F_FX)
+        if (ui.focus == F_DLY || ui.focus == F_REV)
             lit |= 1u << B_FX;
+        if (ui.focus == F_HOME && !ui.glo && !ui.saving && les.mode != HUB_MENU)
+            lit |= 1u << B_HOME;
         if (ui.focus == F_VOICE)
             lit |= 1u << B_SEQ;
         if (ui.focus == F_OSC)
@@ -2078,7 +2313,23 @@ static void draw(void)
         cv_text(44, 8, &FONT_B, cur.name, C_WHITE);
     }
     {
-        int32_t x = 236;
+        int32_t x = 236, bat = plat_battery();
+        if (bat >= 0) {                  /* the battery (Evenkeel-FM1's: the stock scale, 501 empty to 591 full);
+                                          * a bolt when a USB host powers the FM-1 */
+            int32_t raw = plat_battery_raw(), pc = raw > 0 ? (raw - 501) * 100 / 90 : bat * 33;
+            pc = clamp(pc, 0, 100);
+            cv_rect(214, 10, 20, 11, C_GRAY);
+            cv_rect(215, 11, 18, 9, C_BLACK);
+            cv_rect(234, 13, 2, 5, C_GRAY);
+            if (bat == 4) {
+                cv_line(226, 12, 221, 16, C_HI);
+                cv_line(221, 16, 227, 15, C_HI);
+                cv_line(227, 15, 222, 19, C_HI);
+            } else if (pc * 16 / 100 > 0) {
+                cv_rect(216, 12, pc * 16 / 100, 7, pc > 10 ? C_HI : RGB(226, 75, 74));
+            }
+            x = 208;
+        }
         if (les.mode != HUB_MENU && (ui.compare || edited())) {
             const char *ab = ui.compare ? "A" : "B";
             x -= text_w(&FONT_XS, ab) + 6;
@@ -2130,12 +2381,17 @@ static void draw(void)
         wrap_draw(6, 0, 228, &FONT_T, 12, 3, les_step()->text, C_GRAY);
     } else if (les.mode == HUB_TRAIN) {
         tr_footer();
-    } else {                             /* a slim scope of the voices (before FX) */
+    } else {                             /* what you touch, in plain words; then the sound, live */
         uint32_t w = eng.tap_w, x;
-        int32_t prev = 20;
+        int32_t prev = 34, tid = ui.touched_id;
+        int recent = now - ui.touched_at < 8000u && ui.touched_enc >= 0 && !ui.glo && !ui.saving
+                     && knob_param((uint32_t)ui.touched_enc, 0) == tid;     /* (still on this page) */
+        if (les.mode == HUB_OFF && !ui.glo && !ui.saving)
+            wrap_draw(6, 0, 228, &FONT_T, 11, 2, recent ? explain(tid) : PAGE_ABOUT[ui.focus % F_N],
+                      recent ? C_AMB : C_GRAY);
         for (x = 0; x < 236u; x++) {
             float s = eng.tap[(w + SUB_TAP_LEN - 236u + x) % SUB_TAP_LEN];
-            int32_t y = 20 - (int32_t)(fm_clampf(s * 2.5f, -1.0f, 1.0f) * 17.0f);
+            int32_t y = 34 - (int32_t)(fm_clampf(s * 2.5f, -1.0f, 1.0f) * 8.0f);
             cv_line(2 + (int32_t)x, prev, 3 + (int32_t)x, y, C_HI);
             prev = y;
         }
@@ -2169,13 +2425,13 @@ static void draw(void)
         if (les.mode == HUB_TRAIN) {
             t[0] = 0;
             text_cat(t, les.reveal ? "OCT+ ANOTHER" : "OCT+ CHECK  OCT- ANOTHER");
-            text_cat(t, ui.focus ? "  PLAY: HEAR  HOME: FILTER" : "  PLAY: HEAR  HOME: HUB");
+            text_cat(t, ui.focus ? "  PLAY: HEAR  HOME: HOME" : "  PLAY: HEAR  HOME: HUB");
         } else if (les.mode == HUB_LESSON) {        /* in a lesson: what the buttons do, instead */
             const lstep_t *st = les_step();
             uint32_t j;
             t[0] = 0;
             text_cat(t, st->type == L_CHALLENGE ? "OCT+ SCORE" : "OCT+ NEXT");
-            text_cat(t, ui.focus ? "  OCT- BACK  PLAY: HEAR  HOME: FILTER" : "  OCT- BACK  PLAY: HEAR  HOME: HUB");
+            text_cat(t, ui.focus ? "  OCT- BACK  PLAY: HEAR  HOME: HOME" : "  OCT- BACK  PLAY: HEAR  HOME: HUB");
             for (j = 0; st->type == L_TARGET && j < st->n; j++) {   /* a target on another page: say where */
                 int sl = 0, here = 0;
                 int32_t pg = param_page(st->t[j].p, &sl), k;
@@ -2186,11 +2442,20 @@ static void draw(void)
                 here |= knob_param(EN_PRESET, sh) == (int32_t)st->t[j].p || knob_param(EN_ALGO, sh) == (int32_t)st->t[j].p;
                 if (here || pg < 0)
                     continue;
-                t[0] = 0;
+                t[0] = 0;                /* "FILTER: FILTER PAGE, ENV 1", "CUTOFF: HOME PAGE" */
                 text_cat(t, sub_param(st->t[j].p)->name);
-                text_cat(t, sl ? ": SEL ON " : ": ON ");
+                text_cat(t, ": ");
                 text_cat(t, PAGE_NAME[pg]);
                 text_cat(t, " PAGE");
+                if (pg != F_HOME) {
+                    text_cat(t, ", ");
+                    text_cat(t, PAGE_BTN[pg]);
+                    if (PAGE_NN[pg] > 1u) {
+                        text_cat(t, " ");
+                        int_text(t, PAGE_OF[pg], 0);
+                    }
+                }
+                (void)sl;
                 break;
             }
         }

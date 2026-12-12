@@ -66,10 +66,10 @@ expect eng_tune_c 12
 expect backlight 16
 expect glow 1
 expect focus_exit 1
-# Focus auto-exit: a Focus closes after 8 s untouched
+# page auto-exit: a page goes back to Home after 8 s untouched
 tap SEQ
 wait 30
-expect focus 4
+expect focus 8
 wait 8200
 expect focus 0
 # back to the defaults for what follows (Local Control on again)

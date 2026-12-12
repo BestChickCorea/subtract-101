@@ -1,5 +1,13 @@
 # Subtract 101 — M-VAVE FM-1 Subtractive Synthesizer Firmware
-## Guided Curriculum, Lesson Engine & Ear Trainer (v3.1)
+## Guided Curriculum, Lesson Engine & Ear Trainer (v3.2)
+
+**v3.2 (Home and the buttons, Master Design v2.5):**
+* Controls follow the new map: PRESETS and ALGORITHM are the two waves; Home's KNOB 1–4 are Mix, Detune, Cutoff,
+  Resonance; ENV goes Filter → Filter Envelope → Amp Envelope; FX Delay and Chorus ↔ Reverb; SEL changes no knob.
+* Chapters 2, 3 and 5 start on Home, 6 and 8 on the Filter page (ENV 1/3), 13 on Reverb. Chapter 0's SEL step teaches
+  SEL as the shift for buttons; its screen step teaches Home's chain and the buttons under it.
+* On Home a lesson's target block gets a cyan frame; a target elsewhere is named on the status line
+  (`FILTER: FILTER PAGE, ENV 1`). `app/lessons.h` holds the exact text.
 
 **v3.1 (pages, Master Design v2.4):**
 * Lessons run on the same **pages** as Free Synth (Filter, Oscillators, Amp and Filter Envelope, LFO, Effects,
@@ -57,13 +65,13 @@ when playing**, so what you learn carries straight over to Free Synth mode and t
 | Keys, MASTER, ARP (Note Latch) | Always work: you can always play and hear |
 | The step's allowed controls | Edit as normal |
 | Other knobs | **Soft-locked:** no change, a "Locked in this step" pop-up, and a boundary earcon (if earcons are on) |
-| Page buttons (EDIT, ENV, LFO, FX, SEQ, HOME) | Open and close as in Free Synth; locked knobs stay locked |
+| Page buttons (EDIT, ENV, LFO, FX, SEQ, HOME) | Open pages as in Free Synth; locked knobs stay locked |
 | **OCT+** | Next step (observe steps) / skip step (target steps) |
 | **OCT−** | Previous step |
 | **SEL + FX** | A/B compare: the chapter's starting sound (A) ↔ your edit (B); in a challenge, Init (A) |
 | **PLAY/STOP** | Plays the step's **reference**: a 2 s phrase on the target sound (lit while it plays) |
 | **SEL + PLAY/STOP** | Says the step's text again (screen reader) |
-| **HOME** | Releases latched SEL, closes the save screen or goes to the Filter page first (`EV_HOME`); on the Filter page, back to the Hub. HOME in the Hub leaves it, and the patch from before comes back |
+| **HOME** | Releases latched SEL, closes the save screen or goes Home first (`EV_HOME`); on Home, back to the Hub. HOME in the Hub leaves it, and the patch from before comes back |
 
 In Chapter 0 and Chapter 11, OCT− / OCT+ are the subject of a step: there the step's own `DO` event is checked first,
 and OCT+ moves on only once it has happened.
@@ -141,18 +149,18 @@ typedef struct {
 | :--- | :--- | :--- | :--- |
 | 0 | Getting Around | SELECT, SEL + FX, SEL, HOME, the page buttons, OCT, ARP, SAVE, the screen | — |
 | 1 | The Raw Wave | PRESETS (Oscillators page) | — |
-| 2 | The Second Oscillator | Oscillators KNOB 3–4 | `F07`, `F08`, `F16` |
-| 3 | Tuning Two Oscillators | ALGORITHM, SEL + ALGORITHM (Oscillators page) | `F09`, `F06`, `F02` |
-| 4 | Oscillator Modes | Oscillators KNOB 1–3, SEL + KNOB 2 | `F02`, `F05`, `F12` |
-| 5 | The Filter | Filter KNOB 1, 2, 4 | `F10`, `F13` |
-| 6 | Filter Character | Filter KNOB 4, SEL + KNOB 1–2; Voice KNOB 4 | `F03` |
+| 2 | The Second Oscillator | ALGORITHM, Home KNOB 1 | `F07`, `F08`, `F16` |
+| 3 | Tuning Two Oscillators | Home KNOB 2, Oscillators KNOB 3 | `F09`, `F06`, `F02` |
+| 4 | Oscillator Modes | Oscillators KNOB 1, 2, 4; PRESETS, ALGORITHM | `F02`, `F05`, `F12` |
+| 5 | The Filter | Home KNOB 3–4, Filter KNOB 1 | `F10`, `F13` |
+| 6 | Filter Character | Filter KNOB 1, 3, 4; Voice KNOB 4 | `F03` |
 | 7 | The Amp Envelope | Amp Envelope KNOB 1–4 | `F08` |
-| 8 | The Filter Envelope | Filter Envelope KNOB 1–4; Filter KNOB 2–3 | `F11`, `F03`, `F09` |
+| 8 | The Filter Envelope | Filter Envelope KNOB 1–4; Filter KNOB 2; Home KNOB 4 | `F11`, `F03`, `F09` |
 | 9 | LFO Waves | LFO KNOB 1–3 | `F14` |
-| 10 | LFO Destinations | LFO KNOB 1, 2, 4; Filter KNOB 1; Oscillators KNOB 1 | `F09`, `F08`, `F10` |
+| 10 | LFO Destinations | LFO KNOB 1, 2, 4; Home KNOB 3; Oscillators KNOB 1 | `F09`, `F08`, `F10` |
 | 11 | Playing Styles | Voice KNOB 1–3, OCT | `F07` |
-| 12 | Delay | Effects KNOB 1–2 | `F15` |
-| 13 | Chorus & Reverb | Effects KNOB 2–4, SEL + KNOB 1 | `F09`, `F08` |
+| 12 | Delay | Delay and Chorus KNOB 1–2 | `F15` |
+| 13 | Chorus & Reverb | Reverb KNOB 1–2, Delay and Chorus KNOB 2–3 | `F09`, `F08` |
 | 14 | Patch Design Challenge | everything | `F02`, `F09`, `F05`, `F14`, `F16` |
 
 #### Chapter 0: Getting Around
@@ -161,18 +169,17 @@ typedef struct {
    connected, it has already said this step; SEL + PLAY/STOP says it again (`EV_READER` is shown, not required).
 2. `DO` **Browse sounds:** turn SELECT to another patch (`EV_BROWSE`). The header and the reader name it (`F10 GLASS
    CHOIR`). F01–F16 are factory sounds, U01–U16 your own.
-3. `DO` **The second layer:** hold SEL: the cells show their extras (on the Filter page KNOB 1 is keytrack). Then
-   double-tap SEL to latch it (`EV_SEL_LATCHED`); its light stays on and the badge turns white.
-4. `DO` **The way home:** press HOME (`EV_HOME`): SEL lets go. HOME always brings you back to the Filter page, from
-   any page.
+3. `DO` **The shift key:** SEL is a shift for buttons (SEL + FX compares, SEL + SAVE starts from Init). Double-tap
+   SEL to latch it (`EV_SEL_LATCHED`); its light stays on and the badge turns white.
+4. `DO` **The way home:** press HOME (`EV_HOME`): SEL lets go. Home shows the whole synth, sound flowing left to right.
 5. `DO` **Hands free and range:** press ARP (`EV_LATCH_ON`) and play a chord: it keeps sounding. Press OCT+ twice
    (`EV_OCTAVE`), then OCT− and OCT+ together to come back (`EV_OCTAVE_RESET`). Press ARP to let go.
-6. `COMPARE` **Before and after:** turn KNOB 1 a little (allowed in this step), then hold SEL and press FX: `A` is
+6. `COMPARE` **Before and after:** turn KNOB 3 (cutoff) a little (allowed in this step), then hold SEL and press FX: `A` is
    the sound before, `B` your edit. Again for B.
 7. `DO` **Start clean, keep your work:** SEL + SAVE loads the Init patch (`EV_INIT`). SAVE, turn SELECT to a U slot,
    SAVE again stores it (`EV_SAVED`). The badge `B` goes; the SAVE light goes out.
-8. `OBSERVE` **The pages:** EDIT, ENV, LFO, FX and SEQ open pages; HOME is the Filter page. Each page draws its curve
-   over four cells, KNOB 1–4; the lit cell is the one you turned.
+8. `OBSERVE` **The pages:** each block on Home has its button under it. EDIT, ENV, LFO, FX and SEQ open pages; pressed
+   again, a button goes to its next page (`ENV 2/3`). Each page draws its curve over four cells, KNOB 1–4.
 9. `OBSERVE` **Settings:** SEL + GLO opens them: SELECT picks, KNOB 1 changes, HOME keeps them. MIDI channel and Local
    Control (for playing with a computer), Master Tune (to match another instrument), Button Glow (how
    brightly the buttons in use glow), Page Auto-Exit. Accessibility switches join them as they arrive: High-Contrast
@@ -190,8 +197,8 @@ typedef struct {
    own.
 
 #### Chapter 2: The Second Oscillator
-*Start:* `F01` (Saw, Mix `0`), the Oscillators page. *Allowed:* Mix (KNOB 4, or `SEL + PRESETS`), OSC 2 Wave (KNOB 3).
-1. `OBSERVE` **OSC 2 is silent at mix 0:** turn KNOB 3: the header says `OSC2 SILENT: RAISE MIX`. Nothing
+*Start:* `F01` (Saw, Mix `0`), Home. *Allowed:* Mix (KNOB 1), OSC 2 Wave (ALGORITHM).
+1. `OBSERVE` **OSC 2 is silent at mix 0:** turn ALGORITHM: the header says `OSC2 SILENT: RAISE MIX`. Nothing
    changes in the sound until OSC 2 is mixed in.
 2. `TARGET` **Blend OSC 2:** Mix `64` (50/50, detent).
 3. `TARGET` **OSC 2 alone, triangle:** Mix `127` (OSC 2 only), OSC 2 Wave `Tri`. `F07`'s second oscillator.
@@ -202,7 +209,7 @@ typedef struct {
    It is the start of wind, surf and breath (`F16`).
 
 #### Chapter 3: Tuning Two Oscillators
-*Start:* `F01`, Mix `64`, OSC 2 Saw, the Oscillators page. *Allowed:* Detune (`ALGORITHM`), Semitone (`SEL + ALGORITHM`).
+*Start:* `F01`, Mix `64`, OSC 2 Saw, Home. *Allowed:* Detune (Home KNOB 2), Semitone (Oscillators KNOB 3; the step says EDIT).
 1. `TARGET` **Unison detune:** Detune `+18` c (±5). The scope shows slow beating. This is `F09`'s detune.
 2. `TARGET` **Wider beating:** Detune `-40` c (±5), then back to `0`. The further apart, the faster the beating:
    detune goes ±50 c either way.
@@ -212,8 +219,8 @@ typedef struct {
    octave. `F02`'s OSC 2. The panel steps through −12, −7, 0, +7, +12.
 
 #### Chapter 4: Oscillator Modes
-*Start:* `F01`, Mix `64`, the Oscillators page. *Allowed:* Mode (KNOB 1), Mod Depth (KNOB 2), OSC 2 Wave (KNOB 3),
-Mix (KNOB 4), Sub Octave (`SEL + KNOB 2`), OSC 1 Wave (`PRESETS`).
+*Start:* `F01`, Mix `64`, the Oscillators page. *Allowed:* Mode (KNOB 1), Mod Depth (KNOB 2), Sub Octave (KNOB 4),
+OSC 1 Wave (`PRESETS`), OSC 2 Wave (`ALGORITHM`), Mix (Home KNOB 1).
 1. `OBSERVE` **Mix mode:** what Chapters 1–3 used: the two oscillators side by side. Mod Depth does nothing here
    (the header says so).
 2. `TARGET` **Hard sync:** Mode `Sync`, Mod Depth `90`. Sweep it and listen to the tearing overtones; `F05` sits at
@@ -222,19 +229,19 @@ Mix (KNOB 4), Sub Octave (`SEL + KNOB 2`), OSC 1 Wave (`PRESETS`).
    `F12`'s bell. In X-FM, OSC 2 bends OSC 1 even at mix 0.
 4. `TARGET` 🎧 **Sub weight:** Mode `Sub`, OSC 1 Wave `42` (Tri), Mod Depth (sub level) `105`. This is `F02`'s
    oscillator.
-5. `TARGET` 🎧 **Deeper sub:** Sub Octave `-2` (`SEL + KNOB 2`). Two octaves down: felt more than heard.
+5. `TARGET` 🎧 **Deeper sub:** Sub Octave `-2` (KNOB 4). Two octaves down: felt more than heard.
 
 #### Chapter 5: The Filter
-*Start:* `F01`, Mix `64`, LPF 24, Cutoff `127`, the Filter page. *Allowed:* Cutoff (KNOB 1), Resonance (KNOB 2),
-Filter type (KNOB 4).
+*Start:* `F01`, Mix `64`, LPF 24, Cutoff `127`, Home. *Allowed:* Cutoff (KNOB 3), Resonance (KNOB 4), Filter type
+(the Filter page, ENV 1/3, KNOB 1).
 1. `TARGET` **Low-pass roll-off:** Cutoff `64` (650 Hz). The upper bars drop away.
 2. `TARGET` **Resonance:** Resonance `89` (70%). A peak forms at the cutoff. Sweep the cutoff and hear it sing.
 3. `TARGET` **Band-pass:** Filter `BPF`. Only a band around the cutoff is left: `F10`'s choir.
 4. `TARGET` **High-pass:** Filter `HPF`. The lows go and the bite stays: `F13`'s clav.
 
 #### Chapter 6: Filter Character
-*Start:* `F01`, Mix `64`, LPF 24, Cutoff `64` (650 Hz), Resonance `40`, the Filter page. *Allowed:* Filter type
-(KNOB 4), Keytrack (`SEL + KNOB 1`), Drive (`SEL + KNOB 2`), Cutoff (KNOB 1), Level (the Voice page, KNOB 4).
+*Start:* `F01`, Mix `64`, LPF 24, Cutoff `64` (650 Hz), Resonance `40`, the Filter page (ENV 1/3). *Allowed:* Filter
+type (KNOB 1), Keytrack (KNOB 3), Drive (KNOB 4), Cutoff (Home KNOB 3), Level (the Voice page, KNOB 4).
 1. `TARGET` **Gentler slope:** Filter `LPF 12`. SEL + FX compares with LPF 24: 12 dB per octave lets more of the
    top through, 24 dB is darker and steeper. `F06`–`F09` use 12.
 2. `TARGET` **Keytrack off:** Keytrack `0`. Play F3 then G5: the high notes go dull, because the cutoff stays put.
@@ -255,10 +262,10 @@ Filter type (KNOB 4).
 5. `TARGET` **Long tail:** Release `88` (about 2 s): let go and the note rings on. Pads and bells live here.
 
 #### Chapter 8: The Filter Envelope (Filter Envelope page)
-*Start:* `F01`, Mix `64`, LPF 24, Cutoff `52` (350 Hz), Resonance `32` (25%), the Amp Envelope page. *Allowed:*
-Filter ADSR (Filter Envelope KNOB 1–4), Env Amount and Resonance (Filter page KNOB 3 and 2).
-1. `FOCUS` **Select the Filter envelope:** press ENV once more for the Filter Envelope page.
-2. `TARGET` **Brass swell:** Env Amount `+42` (+65%, Filter page KNOB 3), Filter Attack `38` (162 ms), Filter Decay `45`
+*Start:* `F01`, Mix `64`, LPF 24, Cutoff `52` (350 Hz), Resonance `32` (25%), the Filter page (ENV 1/3).
+*Allowed:* Filter ADSR (Filter Envelope KNOB 1–4), Env Amount (Filter KNOB 2), Resonance (Home KNOB 4).
+1. `FOCUS` **Select the Filter envelope:** press ENV again for the Filter Envelope page (2/3).
+2. `TARGET` **Brass swell:** Env Amount `+42` (+65%, Filter page KNOB 2), Filter Attack `38` (162 ms), Filter Decay `45`
    (268 ms). This is `F11`'s filter envelope.
 3. `TARGET` **Acid snap:** Resonance `96` (75%), Env Amount `+54` (+85%), Filter Decay `33` (106 ms), Filter Sustain
    `0`. This is `F03`'s filter.
@@ -279,7 +286,7 @@ Filter ADSR (Filter Envelope KNOB 1–4), Env Amount and Resonance (Filter page 
 
 #### Chapter 10: LFO Destinations
 *Start:* `F09` dry, LFO Depth `0`, LFO Wave `Sine`, the LFO page. *Allowed:* Destination (KNOB 4), Rate (KNOB 1),
-Depth (KNOB 2), Cutoff (Filter page KNOB 1), Mode (Oscillators page KNOB 1), OSC 1 Wave (`PRESETS`).
+Depth (KNOB 2), Cutoff (Home KNOB 3), Mode (Oscillators page KNOB 1), OSC 1 Wave (`PRESETS`).
 1. `TARGET` **Pitch: vibrato:** Dest `Pitch`, Rate `96` (5.5 Hz), Depth `15` (12%). Up to ±2 semitones at full
    depth.
 2. `TARGET` **Cutoff: auto-wah:** Dest `Cutoff`, Cutoff `68` (810 Hz), Depth `64` (50%). Up to ±3 octaves. `F09`
@@ -304,21 +311,20 @@ Glide (KNOB 2), Retrigger (KNOB 3), OCT, SEL + OCT.
 5. `DO` **Octave and transpose:** OCT+ (`EV_OCTAVE`) moves the keys an octave (−2 to +2); SEL + OCT+ (`EV_TRANSPOSE`)
    a semitone (±12). Both are kept with your settings.
 
-#### Chapter 12: Delay (Effects page)
-*Start:* `F15` with Delay Mix `0` and Reverb Mix `0`. *Allowed:* Delay Time (Effects KNOB 1), Delay Mix/FB (Effects
-KNOB 2).
-1. `FOCUS` **Open the Effects page:** `FX`.
+#### Chapter 12: Delay (Delay and Chorus page)
+*Start:* `F15` with Delay Mix `0` and Reverb Mix `0`. *Allowed:* Delay Time (KNOB 1), Delay Mix/FB (KNOB 2).
+1. `FOCUS` **Open the Delay and Chorus page:** `FX`.
 2. `TARGET` **Slapback:** Delay Time `29` (111 ms), Mix/FB `64` (30%).
 3. `TARGET` **Rhythmic cascade:** Delay Time `72` (216 ms), Mix/FB `72` (34%). This is `F15`'s delay. Play short notes
    and hear the repeats bounce left–right, darker each time.
 4. `COMPARE` **Dry vs wet:** SEL + FX for the dry pluck (A), again for the echo (B).
 
-#### Chapter 13: Chorus & Reverb (Effects page)
-*Start:* `F09` with Reverb Mix `0`, Delay Mix `0`, Chorus Off, the Effects page. *Allowed:* Reverb Size (KNOB 3), Reverb
-Mix (KNOB 4), Chorus (`SEL + KNOB 1`), Delay Mix/FB (KNOB 2).
+#### Chapter 13: Chorus & Reverb (Reverb, then Delay and Chorus)
+*Start:* `F09` with Reverb Mix `0`, Delay Mix `0`, Chorus Off, the Reverb page (FX 2/2). *Allowed:* Reverb Size (KNOB 1), Reverb
+Mix (KNOB 2), Chorus (Delay and Chorus KNOB 3), Delay Mix/FB (Delay and Chorus KNOB 2).
 1. `TARGET` **Studio room:** Reverb Size `32` (25%), Reverb Mix `42` (20%).
 2. `TARGET` **Warm hall:** Reverb Size `94` (74%), Reverb Mix `96` (45%). This is `F09`'s reverb. Hold a chord.
-3. `TARGET` **Chorus I:** Chorus `I` (`SEL + KNOB 1`): slow and subtle, `F09`'s.
+3. `TARGET` **Chorus I:** Chorus `I` (FX for Delay and Chorus, KNOB 3): slow and subtle, `F09`'s.
 4. `TARGET` **Chorus II:** Chorus `II`: faster and deeper, `F08`'s string ensemble. Then `Off` to hear what it added.
 5. `OBSERVE` **Your signature patch:** add some delay (try Mix/FB ~`53`, 25%), then SAVE it to a U slot from Free
    Synth mode.
@@ -388,19 +394,19 @@ A row with no chapter is a bug in this document. Steps are `chapter.step`; "EAR"
 | Parameter (id) | Values | Control | Taught in |
 | :--- | :--- | :--- | :--- |
 | OSC 1 Wave (`P_OSC1_WAVE`) | Sine 0, Tri 42, Saw 85, Square 127, blends between | PRESETS | 1.1–1.5; EAR |
-| OSC Mix (`P_MIX`) | 0 (OSC 1) … 64 (50/50) … 127 (OSC 2) | Oscillators KNOB 4; SEL + PRESETS | 2.1–2.3, 4.2 |
-| OSC 2 Wave (`P_OSC2_WAVE`) | Sine, Tri, Saw, Square, Noise | Oscillators KNOB 3 | 2.3 (Tri), 2.4 (Sine, Square), 3.1 (Saw), 2.5 (Noise); EAR |
-| Semitone (`P_SEMI`) | −12, −7, 0, +7, +12 on the panel (patches hold ±24) | SEL + ALGORITHM | 3.3 (+7), 3.4 (−7, +12), 3.5 (−12), 3.2 (0); EAR |
-| Detune (`P_DETUNE`) | −50 … +50 c | ALGORITHM | 3.1, 3.2; EAR |
+| OSC Mix (`P_MIX`) | 0 (OSC 1) … 64 (50/50) … 127 (OSC 2) | Home KNOB 1 | 2.1–2.3, 4.2 |
+| OSC 2 Wave (`P_OSC2_WAVE`) | Sine, Tri, Saw, Square, Noise | ALGORITHM | 2.3 (Tri), 2.4 (Sine, Square), 3.1 (Saw), 2.5 (Noise); EAR |
+| Semitone (`P_SEMI`) | −12, −7, 0, +7, +12 on the panel (patches hold ±24) | Oscillators KNOB 3 | 3.3 (+7), 3.4 (−7, +12), 3.5 (−12), 3.2 (0); EAR |
+| Detune (`P_DETUNE`) | −50 … +50 c | Home KNOB 2 | 3.1, 3.2; EAR |
 | Osc Mode (`P_MODE`) | Mix, Sync, X-FM, Sub | Oscillators KNOB 1 | 4.1–4.4; 10.4–10.5; EAR |
 | Mod Depth (`P_MOD_DEPTH`) | sync sweep / FM index / sub level; nothing in Mix | Oscillators KNOB 2 | 4.1–4.4 |
-| Sub Octave (`P_SUB_OCT`) | −1, −2 | Oscillators SEL + KNOB 2 | 4.4 (−1), 4.5 (−2); EAR |
-| Filter type (`P_FTYPE` = `P_FMODE` + `P_SLOPE`) | LPF 24, LPF 12, BPF, HPF | Filter KNOB 4 | 5.1 (LPF 24), 6.1 (LPF 12), 5.3 (BPF), 5.4 (HPF); EAR |
-| Cutoff (`P_CUTOFF`) | 20 Hz – 20 kHz | Filter KNOB 1 | 5.1, 5.2; EAR |
-| Resonance (`P_RES`) | 0–100% | Filter KNOB 2 | 5.2, 8.3; EAR |
-| Env Amount (`P_ENV_AMT`) | −100% … +100% | Filter KNOB 3 | 8.2, 8.3 (+), 8.5 (−) |
-| Keytrack (`P_KEYTRACK`) | 0–100% | Filter SEL + KNOB 1 | 6.2, 6.3 |
-| Drive (`P_DRIVE`) | 0–100% | Filter SEL + KNOB 2 | 6.4 |
+| Sub Octave (`P_SUB_OCT`) | −1, −2 | Oscillators KNOB 4 | 4.4 (−1), 4.5 (−2); EAR |
+| Filter type (`P_FTYPE` = `P_FMODE` + `P_SLOPE`) | LPF 24, LPF 12, BPF, HPF | Filter (ENV 1/3) KNOB 1 | 5.1 (LPF 24), 6.1 (LPF 12), 5.3 (BPF), 5.4 (HPF); EAR |
+| Cutoff (`P_CUTOFF`) | 20 Hz – 20 kHz | Home KNOB 3 | 5.1, 5.2; EAR |
+| Resonance (`P_RES`) | 0–100% | Home KNOB 4 | 5.2, 8.3; EAR |
+| Env Amount (`P_ENV_AMT`) | −100% … +100% | Filter KNOB 2 | 8.2, 8.3 (+), 8.5 (−) |
+| Keytrack (`P_KEYTRACK`) | 0–100% | Filter KNOB 3 | 6.2, 6.3 |
+| Drive (`P_DRIVE`) | 0–100% | Filter KNOB 4 | 6.4 |
 | Amp Attack, Decay, Sustain, Release (`P_AMP_A`, `P_AMP_D`, `P_AMP_S`, `P_AMP_R`) | 1 ms – 6 s; sustain 0–100% | Amp Envelope KNOB 1–4 | 7.1–7.5; EAR |
 | Filter Attack, Decay, Sustain, Release (`P_FLT_A`, `P_FLT_D`, `P_FLT_S`, `P_FLT_R`) | as Amp | Filter Envelope KNOB 1–4 | 8.2 (A, D), 8.3 (D, S), 8.4 (S, R) |
 | LFO Wave (`P_LFO_WAVE`) | Sine, Tri, Square, S&H | LFO KNOB 3 | 9.1–9.4; 14.4; EAR |
@@ -409,11 +415,11 @@ A row with no chapter is a bug in this document. Steps are `chapter.step`; "EAR"
 | LFO Depth (`P_LFO_DEPTH`) | 0–100% | LFO KNOB 2 | 9.4, 9.5, 10.1–10.5 |
 | Voice (`P_MONO`) | Poly (6), Mono (last-note priority) | Voice KNOB 1 | 11.1, 11.2; EAR |
 | Glide (`P_GLIDE`) | 0–500 ms, in poly and mono | Voice KNOB 2 | 11.3 |
-| Delay Time (`P_DLY_TIME`) | 40–350 ms | Effects KNOB 1 | 12.2, 12.3 |
-| Delay Mix/FB (`P_DLY_MIX`) | wet and feedback together | Effects KNOB 2 | 12.2–12.4, 13.5 |
-| Reverb Size (`P_REV_SIZE`) | 0–100% | Effects KNOB 3 | 13.1, 13.2 |
-| Reverb Mix (`P_REV_MIX`) | 0–100% | Effects KNOB 4 | 13.1, 13.2 |
-| Chorus (`P_CHORUS`) | Off, I, II | Effects SEL + KNOB 1 | 13.3 (I), 13.4 (II, Off); EAR |
+| Delay Time (`P_DLY_TIME`) | 40–350 ms | Delay and Chorus (FX 1/2) KNOB 1 | 12.2, 12.3 |
+| Delay Mix/FB (`P_DLY_MIX`) | wet and feedback together | Delay and Chorus KNOB 2 | 12.2–12.4, 13.5 |
+| Reverb Size (`P_REV_SIZE`) | 0–100% | Reverb (FX 2/2) KNOB 1 | 13.1, 13.2 |
+| Reverb Mix (`P_REV_MIX`) | 0–100% | Reverb KNOB 2 | 13.1, 13.2 |
+| Chorus (`P_CHORUS`) | Off, I, II | Delay and Chorus KNOB 3 | 13.3 (I), 13.4 (II, Off); EAR |
 | Level (`P_GAIN`) | −50 … +13.5 dB (0 dB detent) | Voice KNOB 4 | 6.5 |
 
 #### A.2 Controls (every turn and press, direct and with SEL)
@@ -421,17 +427,17 @@ A row with no chapter is a bug in this document. Steps are `chapter.step`; "EAR"
 | :--- | :--- | :--- | :--- |
 | MASTER | volume | — | 0.1 |
 | SELECT | browse patches; save slot; Hub chapter | — (reserved) | 0.2, 0.7; 1 (Hub) |
-| PRESETS | OSC 1 Wave | Mix | 1, 2 |
-| ALGORITHM | Detune | Semitone | 3 |
-| KNOB 1–4 | the open page's four (Master Design 3C) | the page's extras | 2–13 (see A.1) |
+| PRESETS | OSC 1 Wave | — | 1, 4 |
+| ALGORITHM | OSC 2 Wave | — | 2, 4 |
+| KNOB 1–4 | the open page's four (Master Design 3C) | the same (SEL changes no knob) | 2–13 (see A.1) |
 | OCT− / OCT+ | octave; both: reset; lessons: back / next | transpose | 0.5, 11.5; §2.1 |
-| FX | Effects page | A/B compare | 12.1, 13; 0.6, 12.4 |
-| SEL | hold: the extras; double-tap: latch | — | 0.3, 0.4 |
-| ENV | Amp Envelope → Filter Envelope → Filter page | — | 7, 8.1 |
+| FX | Delay and Chorus ↔ Reverb | A/B compare | 12.1, 13; 0.6, 12.4 |
+| SEL | hold: a shift for buttons; double-tap: latch | — | 0.3, 0.4 |
+| ENV | Filter → Filter Envelope → Amp Envelope | — | 5.3, 6, 7, 8.1 |
 | LFO | LFO page | — | 9, 10 |
 | EDIT | Oscillators page | — | 1–4, 10.4 |
 | GLO | hold 1.5 s: Zoom | Global settings | 0.8, 0.9 |
-| HOME | the Filter page; releases SEL | Learning Hub | 0.4, 5, 8.2; §1 |
+| HOME | Home (the chain); releases SEL | Learning Hub | 0.4, 0.8, 2, 3, 5; §1 |
 | SAVE | save flow | Init patch | 0.7, 13.5 |
 | ARP | Note Latch | — (reserved) | 0.5, 1.1 |
 | SEQ | Voice page; hold 1 s: sonify | — (reserved) | 6.5, 11; 0.8 |
@@ -443,7 +449,7 @@ A row with no chapter is a bug in this document. Steps are `chapter.step`; "EAR"
 #### A.3 The screen, sound and access
 | Item | Taught in |
 | :--- | :--- |
-| Header (what changed), badges A / B / SEL, the page's name and curve, cells, lit cell, scope, status line (octave, voices, load) | 0.2, 0.3, 0.6, 0.8 |
+| Header (what changed), badges A / B / SEL, the battery, Home's chain, the page's name and curve, cells, lit cell, the plain-language line, scope, status line (octave, voices, load) | 0.2, 0.3, 0.6, 0.8 |
 | Spectrum, ghost curves, View A / B | 1.1 (spectrum), every TARGET step (ghosts); 0.8 |
 | `OSC2 SILENT` hint, `NOT IN THIS VIEW`, `Locked in this step` | 2.1; §2.1 |
 | Screen reader (spoken changes, step text, SEL + PLAY/STOP) | 0.1; §1 |

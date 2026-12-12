@@ -46,7 +46,7 @@ check(loud > 0.01, `a key sounds (peak ${loud.toFixed(3)})`);
 check((ex.web_lit_keys() >>> 7 & 1) === 1, "the key's light follows it");
 ex.web_keys(0);
 render(600);
-ex.web_enc(3, -20);                              // K1: cutoff down
+ex.web_enc(5, -20);                              // K3 (Home: cutoff) down
 render(100);
 ex.web_keys(1 << 7);
 const dark = render(400);

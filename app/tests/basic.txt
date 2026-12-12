@@ -15,16 +15,19 @@ expect peak_db_min -40
 key 7 up
 wait 600
 expect voices 0
-# K1 is cutoff; the engine's copy follows
-turn K1 -20
+# Home: KNOB 3 is cutoff; the engine's copy follows
+turn K3 -20
 wait 30
 expect cutoff 107
 expect eng_cutoff 107
 expect edited 1
-# K4 is the filter type (LPF 24 -> LPF 12); one click, one step
-turn K4 1
+# SEL changes no knob: SEL + KNOB 3 is still cutoff
+press SEL
+turn K3 -1
 wait 30
-expect ftype 1
+release SEL
+expect cutoff 106
+expect shift 0
 # A/B compare: SEL + FX plays the patch as it was, a knob goes back to the edit
 press SEL
 tap FX
@@ -32,12 +35,11 @@ release SEL
 wait 30
 expect compare 1
 expect cutoff 127
-expect shift 0
-turn K1 -1
+turn K3 1
 wait 30
 expect compare 0
-expect cutoff 106
-# SEL double tap latches the layer; a tap releases it
+expect cutoff 107
+# SEL double tap latches it; a tap releases it
 tap SEL
 wait 60
 tap SEL
@@ -47,25 +49,19 @@ expect shift 1
 tap SEL
 wait 60
 expect latched_sel 0
-# pages: FX opens Effects, K1 is delay time, SEL + K1 chorus; HOME leaves
-tap FX
-wait 30
-expect focus 3
-turn K1 5
-wait 30
-expect delay_time 69
-press SEL
-turn K1 1
-release SEL
-wait 30
-expect chorus 1
-tap HOME
-wait 30
-expect focus 0
-# ENV: Amp -> Filter -> Home; on the Amp page K1 is attack, K4 release
+# ENV: Filter -> Filter Envelope -> Amp Envelope -> Filter, never Home; the filter type moves one per click
 tap ENV
 wait 30
-expect focus 1
+expect focus 2
+turn K1 1
+wait 30
+expect ftype 1
+tap ENV
+wait 30
+expect focus 3
+tap ENV
+wait 30
+expect focus 4
 turn K1 20
 turn K4 18
 wait 30
@@ -74,26 +70,39 @@ expect amp_release 31
 tap ENV
 wait 30
 expect focus 2
-tap ENV
-wait 30
-expect focus 0
-# SEQ toggles Voice, LFO toggles LFO
-tap SEQ
-wait 30
-expect focus 4
-tap SEQ
-wait 30
-expect focus 0
-tap LFO
+# FX: Delay and Chorus <-> Reverb; KNOB 1 delay time, KNOB 3 chorus
+tap FX
 wait 30
 expect focus 6
+turn K1 5
+wait 30
+expect delay_time 69
+turn K3 1
+wait 30
+expect chorus 1
+tap FX
+wait 30
+expect focus 7
+tap FX
+wait 30
+expect focus 6
+# SEQ, LFO and EDIT open their pages and stay; HOME goes home
+tap SEQ
+wait 30
+expect focus 8
+tap SEQ
+wait 30
+expect focus 8
 tap LFO
 wait 30
+expect focus 5
+tap HOME
+wait 30
 expect focus 0
-# EDIT opens Oscillators: K1 is the mode
+# EDIT opens Oscillators: KNOB 1 is the mode
 tap EDIT
 wait 30
-expect focus 5
+expect focus 1
 turn K1 1
 wait 30
 expect mode 1
@@ -112,7 +121,7 @@ reboot
 wait 600
 expect slot 16
 expect mode 1
-expect cutoff 106
+expect cutoff 107
 # SELECT browses: back to F09 WARM PAD, a chord sounds through chorus and reverb
 turn SELECT -8
 wait 30

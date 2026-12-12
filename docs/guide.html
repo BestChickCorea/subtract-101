@@ -77,34 +77,35 @@ footer { margin-top: 48px; color: var(--dim); font-size: 13px; border-top: 1px s
   <li><b>Try it first.</b> Open <a href="Subtract 101 Emulator.html">Subtract 101 Emulator.html</a> in Chrome or Edge and click the screen. The computer keyboard plays the keys (<kbd>A</kbd> to <kbd>'</kbd>); see <a href="#emulator">The emulator</a>.</li>
   <li><b>Play.</b> The keys play the current patch, six notes at a time. <b>MASTER</b> is the volume.</li>
   <li><b>Choose a sound.</b> Turn <b>SELECT</b>: F01–F16 are the factory patches, U01–U16 are yours.</li>
-  <li><b>Shape it.</b> Turn any knob: <b>KNOB 1</b> opens and closes the filter, <b>KNOB 2</b> makes it ring. The top of the screen names what you turned and its value.</li>
-  <li><b>Go deeper.</b> The buttons open pages, each giving KNOB 1–4 one part of the synth: <b>EDIT</b> oscillators, <b>ENV</b> envelopes, <b>LFO</b>, <b>FX</b> effects, <b>SEQ</b> voice. <b>HOME</b> always brings you back to the Filter page.</li>
+  <li><b>Look at Home.</b> It draws the whole synth as a chain, sound flowing left to right, lit as you play. Under each block is the button that opens it.</li>
+  <li><b>Shape it.</b> <b>PRESETS</b> and <b>ALGORITHM</b> pick the two oscillators' waves. On Home, <b>KNOB 1</b> mixes them, <b>KNOB 2</b> detunes, <b>KNOB 3</b> opens and closes the filter, <b>KNOB 4</b> makes it ring. The screen names what you turned and says in plain words what it does.</li>
+  <li><b>Go deeper.</b> The buttons open pages: <b>EDIT</b> oscillators, <b>ENV</b> the filter and the envelopes, <b>LFO</b>, <b>FX</b> effects, <b>SEQ</b> voice. Press a button again for its next page; <b>HOME</b> brings you back.</li>
   <li><b>Keep it.</b> Press <b>SAVE</b>, turn <b>SELECT</b> to a U slot, press <b>SAVE</b> again.</li>
 </ol>
 
 <h2 id="panel">The panel</h2>
-<p>Every encoder turns endlessly, so a value always continues from where it is: nothing jumps when you touch a knob. KNOB 1–4 work the <a href="#pages">page</a> that is open; the other controls always do the same job. <b>SEL</b> is the shift button: hold it to reach a few extras.</p>
+<p>Every encoder turns endlessly, so a value always continues from where it is: nothing jumps when you touch a knob. KNOB 1–4 work the <a href="#pages">page</a> that is open; the other controls always do the same job.</p>
 <table>
-  <thead><tr><th>Control</th><th>Turn</th><th>SEL + turn</th></tr></thead>
+  <thead><tr><th>Control</th><th>Turn</th></tr></thead>
   <tbody>
-    <tr><td><b>MASTER</b></td><td>Volume</td><td>—</td></tr>
-    <tr><td><b>SELECT</b></td><td>Patch: F01–F16, then U01–U16. On the save screen: the slot</td><td>—</td></tr>
-    <tr><td><b>PRESETS</b></td><td>OSC 1 wave: Sine → Triangle → Saw → Square, with blends between</td><td>OSC 1 / OSC 2 mix (50/50 in the middle)</td></tr>
-    <tr><td><b>ALGORITHM</b></td><td>OSC 2 detune, ±50 cents</td><td>OSC 2 interval: −12, −7, 0, +7, +12 semitones</td></tr>
-    <tr><td><b>KNOB 1–4</b></td><td colspan="2">The open page's four settings: see <a href="#pages">The pages</a></td></tr>
+    <tr><td><b>MASTER</b></td><td>Volume</td></tr>
+    <tr><td><b>SELECT</b></td><td>Patch: F01–F16, then U01–U16. On the save screen: the slot</td></tr>
+    <tr><td><b>PRESETS</b></td><td>OSC 1's wave: Sine → Triangle → Saw → Square, with blends between</td></tr>
+    <tr><td><b>ALGORITHM</b></td><td>OSC 2's wave: Sine, Triangle, Saw, Square, Noise</td></tr>
+    <tr><td><b>KNOB 1–4</b></td><td>The open page's four settings: see <a href="#pages">The pages</a></td></tr>
   </tbody>
 </table>
 <table>
   <thead><tr><th>Button</th><th>Press</th><th>SEL + press</th></tr></thead>
   <tbody>
     <tr><td><b>OCT− / OCT+</b></td><td>Octave −2 to +2; both together: back to 0</td><td>Transpose a semitone</td></tr>
-    <tr><td><b>SEL</b></td><td>Hold: the extras. Double-tap: latch them; tap again to release</td><td>—</td></tr>
-    <tr><td><b>HOME</b></td><td>The Filter page, from anywhere: closes a page, releases SEL, cancels a save</td><td><a href="#hub">The Learning Hub</a></td></tr>
-    <tr><td><b>EDIT</b></td><td>The Oscillators page (again: back to Filter)</td><td>—</td></tr>
-    <tr><td><b>ENV</b></td><td>The Amp Envelope page, then the Filter Envelope page, then back to Filter</td><td>—</td></tr>
-    <tr><td><b>LFO</b></td><td>The LFO page (again: back to Filter)</td><td>—</td></tr>
-    <tr><td><b>FX</b></td><td>The Effects page (again: back to Filter)</td><td><a href="#save">Compare</a>: the patch as it was (A) or your edit (B)</td></tr>
-    <tr><td><b>SEQ</b></td><td>The Voice page (again: back to Filter)</td><td>—</td></tr>
+    <tr><td><b>SEL</b></td><td>Hold: a shift for the buttons. Double-tap: latch it; tap again to release</td><td>—</td></tr>
+    <tr><td><b>HOME</b></td><td>Home, from anywhere: leaves a page, releases SEL, cancels a save</td><td><a href="#hub">The Learning Hub</a></td></tr>
+    <tr><td><b>EDIT</b></td><td>The Oscillators page</td><td>—</td></tr>
+    <tr><td><b>ENV</b></td><td>Filter (1/3) → Filter Envelope (2/3) → Amp Envelope (3/3) → Filter …</td><td>—</td></tr>
+    <tr><td><b>LFO</b></td><td>The LFO page</td><td>—</td></tr>
+    <tr><td><b>FX</b></td><td>Delay and Chorus (1/2) ↔ Reverb (2/2)</td><td><a href="#save">Compare</a>: the patch as it was (A) or your edit (B)</td></tr>
+    <tr><td><b>SEQ</b></td><td>The Voice page</td><td>—</td></tr>
     <tr><td><b>GLO</b></td><td><span class="tag">coming</span> Hold 1.5 s: Zoom</td><td><a href="#settings">Settings</a></td></tr>
     <tr><td><b>SAVE</b></td><td>The save screen; press again to store</td><td>Load the Init patch (nothing is written)</td></tr>
     <tr><td><b>ARP</b></td><td>Note latch on/off: hear a sound without holding the keys</td><td>—</td></tr>
@@ -112,25 +113,25 @@ footer { margin-top: 48px; color: var(--dim); font-size: 13px; border-top: 1px s
     <tr><td><b>REC</b></td><td>— (not used)</td><td>—</td></tr>
   </tbody>
 </table>
-<p>The 27 keys (F3 to G5) always play notes. No key is a shortcut, so a stray key never changes a setting.</p>
+<p>A page button never takes you Home by surprise: pressed again, it goes to its next page or stays. The 27 keys (F3 to G5) always play notes; no key is a shortcut, so a stray key never changes a setting.</p>
 
 <h2 id="screen">Reading the screen</h2>
 <figure>
-  <img src="img/screen-home.png" alt="The Filter page on F09 WARM PAD: the filter's curve over four cells, cutoff, resonance, env amount and filter type, then the scope and the status line">
+  <img src="img/screen-home.png" alt="Home on F09 WARM PAD while a chord plays: the chain OSC 1 and OSC 2 into the mix, filter, amp, effects and out, lit, with ENV 1, 2, ENV 3, FX, EDIT and SEQ under the blocks and the LFO below the filter; then mix, detune, cutoff and resonance; a line about Home; the sound's waveform; the status line">
   <figcaption><ul>
-    <li><b>Top line:</b> the slot (F09) and the patch's name. For a moment after you turn a knob or press a button it says what changed instead (<i>CUTOFF 853 Hz</i>).</li>
-    <li><b>Badges, top right:</b> <b>B</b> when you have edited the patch, <b>A</b> while you compare, <b>SEL</b> while the extras are on (solid white when latched).</li>
-    <li><b>The page's name</b>, then one line for PRESETS and ALGORITHM.</li>
-    <li><b>The curve:</b> what the page shapes, drawn live: the filter's response, the wave, an envelope, the LFO, the echoes, the glide.</li>
+    <li><b>Top line:</b> the slot (F09) and the patch's name; for a moment after you turn a knob or press a button, what changed (<i>CUTOFF 853 Hz</i>). At the right: <b>B</b> when you have edited the patch, <b>A</b> while you compare, <b>SEL</b> while it is held (white when latched), and the battery (a bolt on USB power).</li>
+    <li><b>The page's name</b> and, at the right, its button and place (<i>ENV 1/3</i>); then OSC 1's and OSC 2's waves (PRESETS, ALGORITHM).</li>
+    <li><b>Home's chain:</b> the oscillators, the mix, the filter, the amp, the effects, out. A block lights as sound passes through it: the oscillators while notes play, the filter and amp as their envelopes rise and fall, the effects while their tail rings. The block of the knob you turn gets a white frame. The LFO's dotted line pulses at its speed into what it moves. Under each block is its button.</li>
+    <li><b>On the other pages,</b> a curve of what the page shapes: one cycle of the wave, the filter's response, an envelope, two seconds of the LFO, the echoes, the glide.</li>
     <li><b>Four cells:</b> KNOB 1–4, left to right, each with its value in real units and a bar for where it sits in its range. The cell you just turned lights up.</li>
-    <li><b>The scope:</b> the voices' sound, live. <b>Status line:</b> octave, voices sounding, the processor's load.</li>
+    <li><b>In plain words:</b> what the knob you turned does (or what the page is for), then the sound itself, live, and the status line: octave, voices, the processor's load.</li>
   </ul></figcaption>
 </figure>
 <figure>
-  <img src="img/screen-turn.png" alt="KNOB 1 turned: the header reads CUTOFF 853 Hz and the cutoff cell is lit">
-  <figcaption>Turning KNOB 1: the header names it with its value, and its cell is lit.</figcaption>
+  <img src="img/screen-turn.png" alt="KNOB 3 turned on Home: the header reads CUTOFF 853 Hz, the filter block is framed, the cutoff cell lit, and the line below says where the filter cuts">
+  <figcaption>Turning KNOB 3 on Home: the header names it, the filter block is framed, and the line under the cells says what cutoff does. The screen reader says it too, the first time.</figcaption>
 </figure>
-<p>Text is kept small so the curve and the four settings fit together; a large-print Zoom is <a href="#access">coming</a>.</p>
+<p>Text is kept small so the chain or curve and the four settings fit together; a large-print Zoom is <a href="#access">coming</a>.</p>
 
 <h2 id="sounds">Choosing sounds</h2>
 <p>Turn <b>SELECT</b>. The sixteen factory patches are levelled to the same loudness, so you can compare them fairly. They are a starting point to change.</p>
@@ -161,18 +162,16 @@ footer { margin-top: 48px; color: var(--dim); font-size: 13px; border-top: 1px s
 <h3>Oscillators</h3>
 <ul>
   <li><b>OSC 1</b> morphs: Sine at the far left, Triangle, Saw, Square at the far right, with blends between (PRESETS, on every page). The named waves sit at exact positions, and the screen names them.</li>
-  <li><b>OSC 2</b> has five waves: sine, triangle, saw, square, noise (Oscillators page, KNOB 3). Detune it with ALGORITHM; set its interval with SEL + ALGORITHM; mix it in with KNOB 4 on the Oscillators page, or SEL + PRESETS anywhere. <b>At mix 0 you won't hear it</b> (F01 and F03 start there): the screen then says <i>OSC2 SILENT: RAISE MIX</i> when you turn its controls. In X-FM mode it bends OSC 1 even at mix 0.</li>
-  <li><b>Oscillator mode</b> (Oscillators page, KNOB 1): <b>Mix</b> blends the two. <b>Sync</b> restarts OSC 2 with each cycle of OSC 1: turn Mod Depth (KNOB 2) for the tearing sync sweep. <b>X-FM</b> lets OSC 2 bend OSC 1's phase for bells and metal: Mod Depth is how much. <b>Sub</b> adds a square one or two octaves down (SEL + KNOB 2): Mod Depth is its level.</li>
+  <li><b>OSC 2</b> has five waves: sine, triangle, saw, square, noise (ALGORITHM, on every page). Mix it in with KNOB 1 on Home and detune it with KNOB 2; set its interval on the Oscillators page (KNOB 3). <b>At mix 0 you won't hear it</b> (F01 and F03 start there): the screen then says <i>OSC2 SILENT: RAISE MIX</i> when you turn its controls. In X-FM mode it bends OSC 1 even at mix 0.</li>
+  <li><b>Oscillator mode</b> (Oscillators page, KNOB 1): <b>Mix</b> blends the two. <b>Sync</b> restarts OSC 2 with each cycle of OSC 1: turn Mod Depth (KNOB 2) for the tearing sync sweep. <b>X-FM</b> lets OSC 2 bend OSC 1's phase for bells and metal: Mod Depth is how much. <b>Sub</b> adds a square one or two octaves down (KNOB 4): Mod Depth is its level.</li>
 </ul>
 <h3>Filter</h3>
 <ul>
-  <li><b>Cutoff</b> (KNOB 1) and <b>resonance</b> (KNOB 2). At high resonance the filter rings at the cutoff.</li>
-  <li><b>Envelope amount</b> (KNOB 3): how far the filter envelope moves the cutoff, up or down, up to six octaves.</li>
-  <li><b>Type</b> (KNOB 4): LPF 24 (steep, dark), LPF 12 (gentler), BPF (a band), HPF (removes the lows).</li>
-  <li><b>Keytrack</b> and <b>drive</b> (SEL + KNOB 1 and 2): keytrack makes the filter follow the keys; drive warms and saturates the sound before the filter.</li>
+  <li><b>Cutoff</b> and <b>resonance</b> are on Home (KNOB 3 and 4). At high resonance the filter rings at the cutoff.</li>
+  <li><b>The Filter page</b> (ENV 1/3): <b>type</b> (KNOB 1: LPF 24 steep and dark, LPF 12 gentler, BPF a band, HPF removes the lows), <b>envelope amount</b> (KNOB 2: how far the filter envelope moves the cutoff, up or down, up to six octaves), <b>keytrack</b> (KNOB 3: the filter follows the keys) and <b>drive</b> (KNOB 4: warms and saturates the sound before the filter).</li>
 </ul>
 <h3>Envelopes</h3>
-<p>Two envelopes shape every note: <b>Amp</b> (loudness) and <b>Filter</b> (the cutoff's movement). Each has its page, with attack, decay, sustain and release on KNOB 1–4. Times run from 1 ms to 6 s.</p>
+<p>Two envelopes shape every note, each on its own page with attack, decay, sustain and release on KNOB 1–4: the <b>Filter Envelope</b> (ENV 2/3, the cutoff's movement) and the <b>Amp Envelope</b> (ENV 3/3, the loudness). Times run from 1 ms to 6 s.</p>
 <h3>LFO</h3>
 <ul>
   <li><b>Rate</b> (KNOB 1) 0.1–20 Hz, <b>depth</b> (KNOB 2).</li>
@@ -181,43 +180,44 @@ footer { margin-top: 48px; color: var(--dim); font-size: 13px; border-top: 1px s
 </ul>
 
 <h2 id="pages">The pages</h2>
-<p>Each page gives KNOB 1–4 one part of the synth, in the order the sound flows, and draws that part above the four cells. A setting with a few choices (a type, a wave, a mode) moves one choice per click.</p>
+<p>Each page gives KNOB 1–4 one part of the synth, and draws it above the four cells. A setting with a few choices (a type, a wave, a mode) moves one choice per click. Every knob has one place, and SEL changes none of them.</p>
 <table>
-  <thead><tr><th>Page (button)</th><th>KNOB 1</th><th>KNOB 2</th><th>KNOB 3</th><th>KNOB 4</th><th>With SEL</th></tr></thead>
+  <thead><tr><th>Page (button)</th><th>KNOB 1</th><th>KNOB 2</th><th>KNOB 3</th><th>KNOB 4</th></tr></thead>
   <tbody>
-    <tr><td><b>Filter</b> (HOME)</td><td>Cutoff</td><td>Resonance</td><td>Env amount</td><td>Filter type</td><td>K1 keytrack, K2 drive</td></tr>
-    <tr><td><b>Oscillators</b> (EDIT)</td><td>Mode</td><td>Mod depth</td><td>OSC 2 wave</td><td>Mix</td><td>K2 sub octave</td></tr>
-    <tr><td><b>Amp Envelope</b> (ENV)</td><td>Attack</td><td>Decay</td><td>Sustain</td><td>Release</td><td>—</td></tr>
-    <tr><td><b>Filter Envelope</b> (ENV twice)</td><td>Attack</td><td>Decay</td><td>Sustain</td><td>Release</td><td>—</td></tr>
-    <tr><td><b>LFO</b> (LFO)</td><td>Rate</td><td>Depth</td><td>Wave</td><td>Destination</td><td>—</td></tr>
-    <tr><td><b>Effects</b> (FX)</td><td>Delay time</td><td>Delay mix</td><td>Reverb size</td><td>Reverb mix</td><td>K1 chorus</td></tr>
-    <tr><td><b>Voice</b> (SEQ)</td><td>Poly / Mono</td><td>Glide</td><td>Retrigger</td><td>Level</td><td>—</td></tr>
+    <tr><td><b>Home</b> (HOME)</td><td>Mix</td><td>Detune</td><td>Cutoff</td><td>Resonance</td></tr>
+    <tr><td><b>Oscillators</b> (EDIT)</td><td>Mode</td><td>Mod depth</td><td>Semitone</td><td>Sub octave</td></tr>
+    <tr><td><b>Filter</b> (ENV 1/3)</td><td>Type</td><td>Env amount</td><td>Keytrack</td><td>Drive</td></tr>
+    <tr><td><b>Filter Envelope</b> (ENV 2/3)</td><td>Attack</td><td>Decay</td><td>Sustain</td><td>Release</td></tr>
+    <tr><td><b>Amp Envelope</b> (ENV 3/3)</td><td>Attack</td><td>Decay</td><td>Sustain</td><td>Release</td></tr>
+    <tr><td><b>LFO</b> (LFO)</td><td>Rate</td><td>Depth</td><td>Wave</td><td>Destination</td></tr>
+    <tr><td><b>Delay and Chorus</b> (FX 1/2)</td><td>Delay time</td><td>Delay mix</td><td>Chorus</td><td>—</td></tr>
+    <tr><td><b>Reverb</b> (FX 2/2)</td><td>Size</td><td>Mix</td><td>—</td><td>—</td></tr>
+    <tr><td><b>Voice</b> (SEQ)</td><td>Poly / Mono</td><td>Glide</td><td>Retrigger</td><td>Level</td></tr>
   </tbody>
 </table>
 <ul>
   <li>Only KNOB 1–4 change meaning. PRESETS, ALGORITHM, SELECT, MASTER and the keys always do their usual job.</li>
-  <li>The open page's button is lit, and the screen names the page.</li>
-  <li>To leave: press its button again (ENV: once more after Filter Envelope), press <b>HOME</b>, or open another page. Nothing times out on its own, unless you turn on <a href="#settings">Page auto-exit</a>.</li>
+  <li>The open page's button is lit, and the screen names the page and its place (<i>ENV 2/3</i>).</li>
+  <li>To leave, press <b>HOME</b> or another page's button. Nothing times out on its own, unless you turn on <a href="#settings">Page auto-exit</a>.</li>
 </ul>
 <figure>
-  <img src="img/screen-sel.png" alt="SEL held on the Filter page: the cells show KEYTRACK and DRIVE, the encoder line OSC MIX and SEMITONE, and a SEL badge">
-  <figcaption><h3>The SEL extras</h3><b>Hold SEL</b> and the cells show their extras, with a <b>SEL</b> badge at the top; let go and they change back. <b>Double-tap SEL</b> to latch it: the badge turns white and the SEL light stays on, so you can turn the extras with one hand. A single tap, or HOME, releases it.</figcaption>
-</figure>
-<figure>
-  <img src="img/screen-osc.png" alt="The Oscillators page: the wave drawn, then OSC MODE, MOD DEPTH, OSC2 WAVE and OSC MIX">
+  <img src="img/screen-osc.png" alt="The Oscillators page: the wave drawn, then OSC MODE, MOD DEPTH, SEMITONE, SUB OCT">
   <figcaption><h3>Oscillators (EDIT)</h3>The curve is one cycle of the mixed wave. KNOB 2, mod depth, is the sync sweep, the FM depth or the sub's level, by mode.</figcaption>
 </figure>
 <figure>
+  <img src="img/screen-filter.png" alt="The Filter page: the filter's response drawn, then FILTER type, ENV AMOUNT, KEYTRACK, DRIVE">
+  <img src="img/screen-env-filter.png" alt="The Filter Envelope page: the envelope drawn, then F ATTACK, F DECAY, F SUSTAIN, F RELEASE">
   <img src="img/screen-env.png" alt="The Amp Envelope page: the envelope drawn, then ATTACK, DECAY, SUSTAIN, RELEASE">
-  <figcaption><h3>Envelopes (ENV)</h3>The Amp envelope; press ENV again for the Filter envelope, and once more to go back to Filter. Times are shown in ms or s.</figcaption>
+  <figcaption><h3>Filter and envelopes (ENV)</h3>ENV goes through them in the order the sound flows: the filter, how the filter moves over a note, how the loudness moves. Times are shown in ms or s.</figcaption>
 </figure>
 <figure>
   <img src="img/screen-lfo.png" alt="The LFO page: the LFO's wave drawn, then LFO RATE, LFO DEPTH, LFO WAVE, LFO DEST">
   <figcaption><h3>LFO (LFO)</h3>The curve is the LFO's movement over two seconds.</figcaption>
 </figure>
 <figure>
-  <img src="img/screen-fx.png" alt="The Effects page: the echoes drawn, then DELAY TIME, DELAY MIX, REV SIZE, REV MIX">
-  <figcaption><h3>Effects (FX)</h3>Delay time 40–350 ms, delay mix and feedback together, reverb size, reverb mix. <b>SEL + KNOB 1</b>: chorus Off, I (slow, subtle) or II (faster, deeper). The delay bounces between left and right, and its repeats darken as they fade.</figcaption>
+  <img src="img/screen-fx.png" alt="The Delay and Chorus page: the echoes drawn, then DELAY TIME, DELAY MIX, CHORUS">
+  <img src="img/screen-reverb.png" alt="The Reverb page: the tail drawn, then REV SIZE, REV MIX">
+  <figcaption><h3>Effects (FX)</h3>Delay time 40–350 ms, delay mix and feedback together, chorus Off, I (slow, subtle) or II (faster, deeper); FX again for the reverb's size and mix. The delay bounces between left and right, and its repeats darken as they fade.</figcaption>
 </figure>
 <figure>
   <img src="img/screen-voice.png" alt="The Voice page: the glide drawn, then VOICE, GLIDE, RETRIGGER, LEVEL">
@@ -260,7 +260,7 @@ SUB (−1/−2 oct)    X-FM, Sub)     │      │      │     ▼
 <p>Fifteen short chapters on sound design, on the same knobs you play with. Every parameter and every option of the synth is taught in one of them. Each step is shown and spoken, and tells you what to do; most ask you to reach a sound, and the screen shows where you are against where to go.</p>
 <figure>
   <img src="img/screen-hub.png" alt="The Learning Hub: chapters 0 to 5 with their progress, chapter 3 picked">
-  <img src="img/screen-lesson.png" alt="A lesson step on the Oscillators page: step 2 of 5, TRIANGLE; OSC 1 wave on its way to TRI in cyan, the target wave dotted cyan under yours, and the step's instruction below">
+  <img src="img/screen-lesson.png" alt="A lesson step on the Oscillators page: step 2 of 5, TRIANGLE; OSC 1's wave on its way to TRI in cyan, the target wave dotted cyan under yours, and the step's instruction below">
 </figure>
 <table>
   <thead><tr><th>Control</th><th>In the Hub</th><th>In a lesson</th></tr></thead>
@@ -271,13 +271,13 @@ SUB (−1/−2 oct)    X-FM, Sub)     │      │      │     ▼
     <tr><td><b>PLAY/STOP</b></td><td>—</td><td>Hear the step's sound: where the targets lead, or the patch to rebuild</td></tr>
     <tr><td><b>SEL + PLAY/STOP</b></td><td>—</td><td>Say the step again</td></tr>
     <tr><td><b>SEL + FX</b></td><td>—</td><td>Compare the sound the chapter started from (A) with yours (B)</td></tr>
-    <tr><td><b>HOME</b></td><td>Leave the Hub: your patch from before comes back</td><td>Release SEL or go to the Filter page first; on the Filter page, back to the Hub</td></tr>
+    <tr><td><b>HOME</b></td><td>Leave the Hub: your patch from before comes back</td><td>Release SEL or go Home first; on Home, back to the Hub</td></tr>
     <tr><td>Keys, MASTER, ARP</td><td colspan="2">Always play</td></tr>
   </tbody>
 </table>
 <ul>
-  <li>Lessons use the same <a href="#pages">pages</a> you play with, so what you learn is where you will find it. The page's curve shows the target as a <b>dotted cyan</b> ghost, your sound as a white line over it; a cell with a target has a cyan frame and its target value under yours. The step's instruction is below.</li>
-  <li>When a target is on another page, the bottom line says where (<i>RESONANCE: ON FILTER PAGE</i>).</li>
+  <li>Lessons use the same <a href="#pages">pages</a> you play with, so what you learn is where you will find it. The page's curve shows the target as a <b>dotted cyan</b> ghost, your sound as a white line over it; a cell with a target has a cyan frame and its target value under yours. On Home, the block a step is about has a cyan frame. The step's instruction is below.</li>
+  <li>When a target is on another page, the bottom line says where (<i>FILTER: FILTER PAGE, ENV 1</i>).</li>
   <li>A target is reached when every value is within reach of it for a second and a half: the screen says <i>ON TARGET</i>, then <i>DONE</i>, and the next step begins.</li>
   <li>Knobs a step doesn't use are locked: the screen says <i>LOCKED IN THIS STEP</i>. Page buttons always work.</li>
   <li>Steps marked <b>HEADPHONES</b> have low notes the speaker can't play.</li>
@@ -312,7 +312,7 @@ SUB (−1/−2 oct)    X-FM, Sub)     │      │      │     ▼
     <tr><td><b>Local Control</b></td><td>On, Off</td><td>Off: the keys only send MIDI, and the synth plays only what comes in by MIDI. For a computer that plays the notes back.</td></tr>
     <tr><td><b>Master Tune</b></td><td>−50 to +50 cents</td><td>Tunes everything, shown as A's pitch (440 Hz at 0) to match another instrument.</td></tr>
     <tr><td><b>Button glow</b></td><td>Off, Low, High</td><td>How brightly the buttons in use glow when they are not lit. A lit button shows a state (a page open, SEL latched, latch on, unsaved changes); REC does nothing and never glows.</td></tr>
-    <tr><td><b>Page auto-exit</b></td><td>Off, after 8 s</td><td>Goes back to the Filter page by itself when nothing has been turned or pressed for 8 seconds. Off: a page stays until you leave it.</td></tr>
+    <tr><td><b>Page auto-exit</b></td><td>Off, after 8 s</td><td>Goes back Home by itself when nothing has been turned or pressed for 8 seconds. Off: a page stays until you leave it.</td></tr>
   </tbody>
 </table>
 
@@ -325,7 +325,7 @@ SUB (−1/−2 oct)    X-FM, Sub)     │      │      │     ▼
 
 <h2 id="access">Accessibility</h2>
 <ul>
-  <li><b>Screen reader.</b> Subtract 101 talks to <a href="https://github.com/charlesvestal/fm1-reader">fm1-reader</a>: every change you make is said (<i>CUTOFF 853 Hz</i>, <i>ENV: FILTER</i>, <i>STORED U01</i>), and the whole screen is read when the reader asks.</li>
+  <li><b>Screen reader.</b> Subtract 101 talks to <a href="https://github.com/charlesvestal/fm1-reader">fm1-reader</a>: every change you make is said (<i>CUTOFF 853 Hz</i>, <i>FILTER ENV 1 OF 3</i>, <i>STORED U01</i>); the first time you turn each control it also says what that control does, and the whole screen is read when the reader asks.</li>
   <li><b>In the emulator</b>, what the firmware says appears under the panel as live text (screen readers announce it), and <i>Speak the screen</i> says it aloud with the browser's voice. Every knob and button can be reached with Tab.</li>
   <li><b>No accidental changes.</b> Keys only play notes, and the panel's only hold gestures are deliberate (SEL, GLO).</li>
   <li><span class="tag">coming</span> High-Contrast Zoom, Low-Motion, musical earcons and curve sonification (all off unless you switch them on), and key lights that show what to play in lessons.</li>

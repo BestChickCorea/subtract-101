@@ -1,11 +1,24 @@
 # Subtract 101 — M-VAVE FM-1 Subtractive Synthesizer Firmware
-## Master Design Document (v2.4)
+## Master Design Document (v2.5)
 
-Document set: Master Design v2.4, Curriculum v3.1, Patch Spec v2.3, Engineering Notes v1.3. Hardware reference: `knowledge-base.md` and the fm1-dev wiki snapshot (`fm1-wiki/`).
+Document set: Master Design v2.5, Curriculum v3.2, Patch Spec v2.3, Engineering Notes v1.3. Hardware reference: `knowledge-base.md` and the fm1-dev wiki snapshot (`fm1-wiki/`).
 
 ---
 
 ### 0. Revision notes
+
+**v2.5 (Home and the buttons, for a first-time player):**
+* **HOME is a real home:** the whole synth as a live signal chain (OSC 1, OSC 2, mix, filter, amp, effects, out), each
+  block lit by what passes through it, the touched block framed, the LFO's line pulsing into what it moves, and under
+  each block the button that opens it. KNOB 1–4 on Home: Mix, Detune, Cutoff, Resonance.
+* **PRESETS is OSC 1's wave and ALGORITHM OSC 2's,** on every page.
+* **A page button never goes Home.** Pressed again it moves to its next page, shown as `1/3`: ENV is Filter → Filter
+  Envelope → Amp Envelope (the order the sound flows), FX is Delay and Chorus ↔ Reverb; EDIT, LFO and SEQ have one page.
+* **SEL changes no knob.** Every setting has one place on one page; SEL is a shift for buttons (Hub, settings, compare,
+  Init, transpose) and is kept for accessibility features to come.
+* **Every control explained in plain words** under the page while you turn it (the page's purpose otherwise), and said
+  by the reader the first time each control is turned.
+* **The battery** at the top right (Evenkeel-FM1's reading: the stock scale, 501 empty to 591 full; a bolt on USB power).
 
 **v2.4 (pages):**
 * **KNOB 1–4 work pages.** SEL + KNOB 1/2 left KNOB 3/4 idle while reaching the next setting, so each part of the
@@ -63,8 +76,8 @@ Document set: Master Design v2.4, Curriculum v3.1, Patch Spec v2.3, Engineering 
 Transform the M-VAVE FM-1 from a 6-operator FM pocket synth into a **dedicated subtractive synthesizer** with an optional, built-in learning mode.
 
 * **Instrument First:** Powers straight into a playable **2-Oscillator Subtractive Synthesizer** with Chorus, Stereo Delay and Reverb.
-* **Zero Menu Diving:** Every core sound parameter is on a faceplate knob or the **SEL** layer. Each part of the synth is a page of four knobs, one button each (3C).
-* **Predictable Navigation:** `HOME` is the universal way out (of a page, latched SEL, menus, lessons). `SEL` holds the secondary hubs: Lessons (`SEL + HOME`) and Global Settings (`SEL + GLO`).
+* **Zero Menu Diving:** Every core sound parameter is on a faceplate knob or the **SEL** layer. Home shows the whole synth; each part is a page of four knobs behind its button (3C).
+* **Predictable Navigation:** `HOME` is the universal way home (from a page, latched SEL, menus, lessons). `SEL` holds the secondary hubs: Lessons (`SEL + HOME`) and Global Settings (`SEL + GLO`).
 * **Intentional, Toggleable Accessibility:** High-Contrast Zoom, Low-Motion UI, Musical Earcons and Curve Sonification are switches in `SEL + GLO`. Their only shortcuts are guarded holds.
 
 ---
@@ -72,14 +85,14 @@ Transform the M-VAVE FM-1 from a 6-operator FM pocket synth into a **dedicated s
 ### 2. Operating Modes & Navigation
 1. **Free Synth Mode (default):** the 6-voice engine, Chorus/Delay/Reverb, patch browser (`SELECT`) and Note Latch (`ARP`).
    * `HOME` returns here from anywhere.
-   * `HOME` returns to the Filter page (section 3C).
+   * `HOME` returns to Home, the signal chain (section 3C).
 2. **Guided Lessons (`SEL + HOME` → Lessons):** step-by-step exercises on the same pages, with dotted cyan "ghost" targets (your sound in white over them), and unrelated knobs soft-locked. See the Curriculum.
 3. **Ear Trainer (`SEL + HOME` → Ear Trainer):** the page's curve hidden behind a lock card; `PLAY/STOP` to listen, `OCT+` to check the match.
 4. **Global Settings (`SEL + GLO`):** `SELECT` picks a setting, `KNOB 1` changes it, `HOME` leaves; saved to flash
    when you leave, only if something changed. The keys keep playing. Each setting is spoken.
    * **Built (v2.3):** MIDI Channel (`Omni` / `1–16`: in, and out on that channel), Local Control (`On/Off`), Master
      Tune (± 50 c, shown as A in Hz), Button Glow (`Off` / `Low` / `High`: the buttons in use, REC never), Page
-     Auto-Exit (`Off` / `8 s`: back to the Filter page).
+     Auto-Exit (`Off` / `8 s`: back to Home).
    * **Brightness: withdrawn.** The FM-1's backlight pin (PA2) is also the key and knob matrix's enable, so
      fm1-base's dimming (PA2 switched on 16-tick cycles) blanks the matrix while dark: at 25 % the knobs missed steps
      on a unit (2026-12-11), and every dimmed level blanks it some of the time. The screen stays full until dimming
@@ -95,13 +108,13 @@ Transform the M-VAVE FM-1 from a 6-operator FM pocket synth into a **dedicated s
 ### 3. Hardware Control Surface Mapping
 
 #### A. Knobs (MASTER pot + 7 encoders)
-| Control | Direct turn | `SEL` + turn |
-| :--- | :--- | :--- |
-| **MASTER** | Output volume | — |
-| **SELECT** | Patch scroll `F01–F16`, `U01–U16` / menu navigate | — (reserved) |
-| **PRESETS** | **OSC 1 Wave Morph** (Sine → Tri → Saw → Square), on every page | **OSC 1 / OSC 2 Mix** (center detent = 50/50) |
-| **ALGORITHM** | **OSC 2 Fine Detune** (± 50 c, center detent), on every page | **OSC 2 Semitone** (−12, −7, 0, +7, +12) |
-| **KNOB 1–4** | The open page's four settings (3C) | The page's extras (3C) |
+| Control | Turn |
+| :--- | :--- |
+| **MASTER** | Output volume |
+| **SELECT** | Patch scroll `F01–F16`, `U01–U16` / menu navigate |
+| **PRESETS** | **OSC 1 Wave Morph** (Sine → Tri → Saw → Square), on every page |
+| **ALGORITHM** | **OSC 2 Wave** (Sine, Tri, Saw, Square, Noise), on every page |
+| **KNOB 1–4** | The open page's four settings (3C). SEL changes none of them. |
 
 A setting with 8 values or fewer (a type, wave, mode, destination, switch) moves one value per click.
 
@@ -109,13 +122,13 @@ A setting with 8 values or fewer (a type, wave, mode, destination, switch) moves
 | Button | Direct press | `SEL` + press |
 | :--- | :--- | :--- |
 | **OCT− / OCT+** | Octave −2..+2. Both together: reset. In hubs: OCT+ = next/confirm, OCT− = back | Transpose ±1 semitone |
-| **SEL** | Momentary **shift**. Double-tap: latch (SEL LED solid); tap again or HOME to release | — |
-| **HOME** | **Filter page**, from anywhere (closes a page, releases SEL, cancels a save) | **Learning Hub** |
-| **EDIT** | **Oscillators** page on/off | — |
-| **ENV** | **Amp Envelope** → **Filter Envelope** → Filter page | — |
-| **LFO** | **LFO** page on/off | — |
-| **FX** | **Effects** page on/off | **A/B Compare** (as it was, A ↔ edited, B) |
-| **SEQ** | **Voice** page on/off. **Hold 1 s:** Sonify the current curve (when enabled) | — (reserved) |
+| **SEL** | **Shift for buttons.** Double-tap: latch (SEL LED solid); tap again or HOME to release. Reserved for accessibility features | — |
+| **HOME** | **Home** (the chain), from anywhere: leaves a page, releases SEL, cancels a save | **Learning Hub** |
+| **EDIT** | **Oscillators** | — |
+| **ENV** | **Filter** (1/3) → **Filter Envelope** (2/3) → **Amp Envelope** (3/3) → Filter … | — |
+| **LFO** | **LFO** | — |
+| **FX** | **Delay and Chorus** (1/2) ↔ **Reverb** (2/2) | **A/B Compare** (as it was, A ↔ edited, B) |
+| **SEQ** | **Voice**. **Hold 1 s:** Sonify the current curve (when enabled) | — (reserved) |
 | **GLO** | **Hold 1.5 s:** High-Contrast Zoom on/off | **Global Settings** |
 | **SAVE** | **Save:** SELECT picks a U-slot, KNOB 1/2 edit the name, SAVE again stores, HOME cancels | Load **Init Patch** (F01) into the edit buffer |
 | **ARP** | **Note Latch**: notes keep sounding after you let go; a new chord replaces them; ARP again releases | — (reserved) |
@@ -127,26 +140,28 @@ A setting with 8 values or fewer (a type, wave, mode, destination, switch) moves
 * Turning a knob while on A switches back to B first, so the stored patch is never edited by mistake.
 
 #### C. Pages (only KNOB 1–4 change; nothing else does)
-| Page | Opened by | KNOB 1 | KNOB 2 | KNOB 3 | KNOB 4 | `SEL` + KNOB |
-| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| **Filter** (home) | `HOME` | Cutoff | Resonance | Env Amount (−100% … +100%) | Type (LPF 24 → LPF 12 → BPF → HPF) | K1: Keytrack; K2: Drive |
-| **Oscillators** | `EDIT` | Mode (Mix → Sync → X-FM → Sub) | Mod Depth (sync sweep / FM index / sub level) | OSC 2 Wave | Mix | K2: Sub Octave (−1/−2) |
-| **Amp Envelope** | `ENV` | Attack | Decay | Sustain | Release | — |
-| **Filter Envelope** | `ENV` twice | Attack | Decay | Sustain | Release | — |
-| **LFO** | `LFO` | Rate (0.1–20 Hz) | Depth | Wave (Sine → Tri → Sq → S&H) | Destination (Pitch → Cutoff → Shape) | — |
-| **Effects** | `FX` | Delay Time | Delay Mix/FB | Reverb Size | Reverb Mix | K1: **Chorus** Off / I / II |
-| **Voice** | `SEQ` | Poly (6) / Mono Legato | Glide Time | Retrigger (mono: `On` restarts the attack from where it is / `Off` continues) | **Patch Level** (−50 … +13.5 dB, 0 dB detent) | — |
+| Page | Opened by | KNOB 1 | KNOB 2 | KNOB 3 | KNOB 4 |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| **Home** | `HOME` | Mix (OSC 1 … 50/50 … OSC 2) | Detune (± 50 c) | Cutoff | Resonance |
+| **Oscillators** | `EDIT` | Mode (Mix → Sync → X-FM → Sub) | Mod Depth (sync sweep / FM index / sub level) | Semitone (−12, −7, 0, +7, +12) | Sub Octave (−1/−2) |
+| **Filter** | `ENV` 1/3 | Type (LPF 24 → LPF 12 → BPF → HPF) | Env Amount (−100% … +100%) | Keytrack | Drive |
+| **Filter Envelope** | `ENV` 2/3 | Attack | Decay | Sustain | Release |
+| **Amp Envelope** | `ENV` 3/3 | Attack | Decay | Sustain | Release |
+| **LFO** | `LFO` | Rate (0.1–20 Hz) | Depth | Wave (Sine → Tri → Sq → S&H) | Destination (Pitch → Cutoff → Shape) |
+| **Delay and Chorus** | `FX` 1/2 | Delay Time | Delay Mix/FB | **Chorus** Off / I / II | — |
+| **Reverb** | `FX` 2/2 | Reverb Size | Reverb Mix | — | — |
+| **Voice** | `SEQ` | Poly (6) / Mono Legato | Glide Time | Retrigger (mono: `On` restarts the attack from where it is / `Off` continues) | **Patch Level** (−50 … +13.5 dB, 0 dB detent) |
 
-The order follows the sound: the filter first, because it is what a player reaches for most, then the source, the
-envelopes, the movement, the space, and how the keys play.
+The buttons follow the sound: the source (EDIT), then the filter and the two envelopes in the order the signal meets
+them (ENV), the movement (LFO), the space (FX), how the keys play (SEQ). Home holds what a first-time player reaches for:
+the oscillator mix and the filter's two main controls.
 
-**Exit strategy:**
+**Rules:**
 1. **One page at a time.** Opening another replaces the current one.
-2. **Visible state.** The page's button LED is lit (the Filter page lights none) and the screen names the page.
-3. **Three ways out:** press its button again (ENV: after Filter Envelope), press `HOME`, or open another page.
-4. **No timeout by default,** because a knob that changes meaning on its own is a surprise. GLO offers `Page auto-exit: Off / 8 s idle`.
-5. **The same rules apply to latched SEL:** its LED is solid, and a SEL tap or HOME releases it.
-6. **Always available, whatever the state:** keys, MASTER, PRESETS, ALGORITHM and SELECT never change meaning on a page.
+2. **No hidden Home.** A page button pressed again goes to its next page (or stays); only `HOME` goes Home.
+3. **Visible state.** The page's button LED is lit (HOME's on Home), and the screen names the page and its place (`ENV 2/3`).
+4. **No timeout by default,** because a knob that changes meaning on its own is a surprise. GLO offers `Page auto-exit: Off / 8 s idle` (back to Home).
+5. **Always available, whatever the state:** keys, MASTER, PRESETS, ALGORITHM and SELECT never change meaning on a page.
 
 #### D. Keyboard
 The 27 keys **always play notes.** The `SEL` + key shortcuts are removed (no patch or chapter jumping; OSC 2 Wave is on the Oscillators page), so a key can never change a setting. Chapters and patches are chosen with `SELECT`.
@@ -186,16 +201,26 @@ REC, PLAY, OCT− and OCT− + OCT+ held at power-on belong to bootloaders and r
 
 ### 5. 240×240 Display UI
 16-row strips over SPI DMA; only changed strips are sent; 30 FPS target.
-1. **The page (v2.4), top to bottom:**
-   * Header: the slot and patch name (for a moment, what just changed), badges `A`/`B` and `SEL`.
-   * The page's name (in a lesson: step n/N and its title, the page's name at the right), then one line for PRESETS and ALGORITHM.
-   * **The curve** (58 px): what the page shapes, live — the filter's response, one cycle of the wave, the envelope, two seconds of the LFO, the echo and reverb tail, the glide.
+1. **Every page, top to bottom:**
+   * Header: the slot and patch name (for a moment, what just changed); badges `A`/`B`, `SEL`, and the battery.
+   * The page's name, its button and place at the right (`ENV 1/3`); one line for OSC 1's and OSC 2's waves.
+   * **Home: the signal chain** (60 px): OSC 1 and OSC 2 into the mix, the filter (cutoff shown), the amp, the
+     effects (what they hold: DRY, CHORUS, ECHO, ROOM), out; each block's fill follows the voices, the envelopes and
+     the output; the block just touched has a white frame, a lesson's target block a cyan one; the LFO box (rate) with
+     a dotted line to the filter or the oscillators, pulsing with the LFO; the buttons under the blocks.
+   * **Other pages: the curve** (58 px): one cycle of the wave, the filter's response, the envelope, two seconds of
+     the LFO, the echo and reverb tail, the glide.
    * **Four cells** (56 × 50 px): label in FONT_T, value in FONT_XS, a 2 px bar for the range; the cell just turned lit.
-   * The bottom strip: in Free Synth a slim scope; in a lesson the step's instruction (three lines); in the Ear Trainer the tries, stars and a hint. A status line under it.
-   * Text is deliberately small and sparse (no full-screen grid of every value): large print belongs to High-Contrast Zoom.
-2. **Targets (lessons, a revealed Ear Trainer round):** dotted cyan ghost on the curve, a cyan frame and `> value` in the cell, `> value` on the encoder line. A target on another page is named in the status line (`RESONANCE: ON FILTER PAGE`).
-3. **Planned:** a 14-bar spectrum (View A) and the Signal Chain (View B), as alternatives to the scope.
-4. **High-Contrast Zoom:** the parameter name (yellow), the value in 32 px digits, a 16-segment bar and a 2-line explanation.
+   * The bottom strip: in Free Synth, **what the control just turned does, in plain words** (or what the page is for),
+     then the sound, live; in a lesson the step's instruction; in the Ear Trainer the tries, stars and a hint. A
+     status line under it.
+   * Text is deliberately small and sparse (no full-screen grid of every value): large print belongs to Zoom.
+2. **Targets (lessons, a revealed Ear Trainer round):** dotted cyan ghost on the curve, a cyan frame and `> value` in
+   the cell, `> value` on the wave line, a cyan frame on Home's block. A target on another page is named in the status
+   line (`FILTER: FILTER PAGE, ENV 1`). A hidden Ear Trainer round shows Home's chain without values.
+3. **Planned:** a 14-bar spectrum, as an alternative to the scope.
+4. **High-Contrast Zoom:** the parameter name (yellow), the value in 32 px digits, a 16-segment bar and the
+   explanation's two lines.
 5. **Low-Motion:** static visuals redrawn only on change; no blinking.
 
 ---
@@ -244,7 +269,7 @@ REC, PLAY, OCT− and OCT− + OCT+ held at power-on belong to bootloaders and r
 0. **Bring-up:** clock, voltages, panel (both types), keys/encoders/MASTER, key and button LEDs, codec tone, flash ID, install and rescue round trip, TIMER4 load meter.
 1. **Voice engine** on one core: oscillators, modes, filter, envelopes, LFO, poly/mono/glide, overload handling.
 2. **Space FX** on core 0. **Core decision:** add the core-1 FX job only if the busiest case exceeds ~60%.
-3. **Controls & patches:** pages and the SEL extras, A/B, patch format v2, factory and user banks, GLO, MIDI.
+3. **Controls & patches:** Home and the pages, A/B, patch format v2, factory and user banks, GLO, MIDI.
 4. **Display:** the pages and their curves, Zoom, Low-Motion; View A/B planned.
 5. **Note Latch** (done), and the screen redesign: View A/B, spectrum, ghost curves.
 6. **Earcons & sonification.**
@@ -262,14 +287,14 @@ REC, PLAY, OCT− and OCT− + OCT+ held at power-on belong to bootloaders and r
 ### 9. Resolution of the review points
 | # | Point | Resolution |
 | :--- | :--- | :--- |
-| 1 | Chorus | Added, with no button of its own: `SEL + KNOB 1` on the Effects page (Off/I/II), one byte in the patch |
+| 1 | Chorus | Added, with no button of its own: KNOB 3 on the Delay and Chorus page (Off/I/II), one byte in the patch |
 | 2 | Delay memory | Full stereo 350 ms fits (62 KB) |
 | 3 | Loop recorder | v2.2: a note-event loop. **v2.3: removed** with the arpeggiator: Subtract 101 is for learning and accessibility |
 | 4 | Jumping | Key shortcuts and patch/chapter jumps removed; Knob Catch removed (relative encoders) |
 | 5 | Envelope pairs | One time curve, 1 ms – 6 s; real ADSR on the envelope pages (v2.4: the A/R and D/S macros removed) |
 | 6 | LFO | The wiki gives no LFO curve, only "compute at control rate". Kept the 0.1–20 Hz log curve; factory bytes recomputed |
 | 7 | Exit strategy | Page rules (3C) |
-| 8 | Filter extras | v2.4: Type on the Filter page's KNOB 4, Keytrack and Drive its SEL extras; Sub Octave on the Oscillators page; Glide on the Voice page (SEQ) |
+| 8 | Filter extras | v2.5: Type, Keytrack and Drive on the Filter page (ENV 1/3); Sub Octave on the Oscillators page; Glide on the Voice page (SEQ) |
 | 9 | Lessons vs patches | All targets matched to the factory bank (Curriculum v2.1) |
 | 10 | Mono & glide | Not mutually exclusive: glide works in mono and poly. Both are per patch only (removed from Global) |
 | 11 | Lesson engine | Specified in the Curriculum |

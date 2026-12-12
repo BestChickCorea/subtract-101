@@ -52,28 +52,28 @@ try {
   await page.keyboard.up("g");
   check(peak > 0.005, `a key sounds (peak ${peak.toFixed(3)})`);
   check(keyLit, "the key's light follows it");
-  await page.keyboard.press("1"); await page.keyboard.press("1"); await page.keyboard.press("1");   // KNOB 1 down
+  await page.keyboard.press("5"); await page.keyboard.press("5"); await page.keyboard.press("5");   // KNOB 3 (Home: cutoff) down
   await new Promise((r) => setTimeout(r, 400));
   const said = await page.$eval("#saidText", (e) => e.textContent);
   check(/CUTOFF/.test(said), `the caption reads the screen ("${said}")`);
   const saveLit = await page.evaluate(() => document.querySelectorAll(".btn")[7].classList.contains("lit"));
   check(saveLit, "SAVE lights: the patch is edited");
-  // SEL held (Shift) and KNOB 1: keytrack, its SEL extra on the Filter page
-  await page.keyboard.down("Shift"); await page.keyboard.press("2"); await page.keyboard.up("Shift");
+  // SEL held (Shift) changes no knob: KNOB 3 is still cutoff
+  await page.keyboard.down("Shift"); await page.keyboard.press("6"); await page.keyboard.up("Shift");
   await new Promise((r) => setTimeout(r, 300));
   const said2 = await page.$eval("#saidText", (e) => e.textContent);
-  check(/KEYTRACK/.test(said2), `SEL + KNOB 1 is keytrack ("${said2}")`);
+  check(/CUTOFF/.test(said2), `SEL + KNOB 3 is still cutoff ("${said2}")`);
   // save to U01: Enter (SAVE), Enter again
   await page.keyboard.press("Enter"); await new Promise((r) => setTimeout(r, 200));
   await page.keyboard.press("Enter"); await new Promise((r) => setTimeout(r, 600));
   const kept = await page.evaluate(() => !!localStorage.getItem("subtract101.emu.obj0"));
   check(kept, "the saved patches are kept in the browser");
-  // a mouse drag on KNOB 2 (resonance)
+  // a mouse drag on KNOB 2 (Home: detune)
   const k = await page.$$(".knob"); const box = await k[5].boundingBox();   // master, SELECT, PRESETS, ALGO, K1, K2
   await page.mouse.move(box.x + 25, box.y + 25); await page.mouse.down(); await page.mouse.move(box.x + 25, box.y - 30, { steps: 8 }); await page.mouse.up();
   await new Promise((r) => setTimeout(r, 300));
   const said3 = await page.$eval("#saidText", (e) => e.textContent);
-  check(/RESONANCE/.test(said3), `dragging KNOB 2 sets resonance ("${said3}")`);
+  check(/DETUNE/.test(said3), `dragging KNOB 2 sets detune ("${said3}")`);
   // reload: the saved patch is still there
   await page.reload();
   await page.click(".off");
