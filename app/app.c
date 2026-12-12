@@ -6,6 +6,7 @@
 #include "fastmath.h"
 #include "sub_engine.h"
 #include "lessons.h"
+#include "gen.h"
 
 /* --------------------------------------------------------------- themes --- */
 /* GLO > THEME (Master Design v2.6): the screen's colours. Each theme pairs its values' hue with a target colour
@@ -56,6 +57,9 @@ static sub_engine_t eng;
 static float ren_l[APP_BLOCK], ren_r[APP_BLOCK];
 static float gain_now;
 static volatile uint8_t midi_ch_in;      /* GLO MIDI channel: 0 = omni, 1..16 (read in the render) */
+static gen_t gen;                        /* the rhythm generator (gen.h): its clock runs in the render */
+static uint8_t gen_p[GEN_NP];            /* its settings, as the render reads them (a copy of set.gen) */
+static volatile uint8_t gen_tempo = 110;
 
 void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
 {
@@ -75,6 +79,7 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
     }
     while (done < n) {
         uint32_t len = n - done < APP_BLOCK ? n - done : APP_BLOCK;
+        gen_audio(&gen, &eng, gen_p, gen_tempo, SR, len);
         sub_render(&eng, ren_l, ren_r, len);
         for (i = 0; i < len; i++) {
             gain_now += (gain - gain_now) * 0.004f;   /* MASTER glides: no step at a block's edge */
@@ -139,6 +144,7 @@ static void settings_defaults(void)
     set.theme = set.comfort = set.rest = 0;
     set.tempo = 110;
     memset(set.gen, 0, sizeof set.gen);
+    gen_defaults(set.gen);
 }
 
 static void storage_load(void)
@@ -151,8 +157,11 @@ static void storage_load(void)
         set.theme = set.comfort = set.rest = 0;
         set.tempo = 110;
         memset(set.gen, 0, sizeof set.gen);
+        gen_defaults(set.gen);
         set.version = 3;
     }
+    if (n > 0 && !gen_valid(set.gen))
+        gen_defaults(set.gen);
     if (n > 0 && (set.theme >= NTHEMES || set.comfort > 1u || set.rest > 3u || set.tempo < 40u || set.tempo > 240u))
         n = 0;                           /* (out of range: the defaults) */
     if ((n != (int)sizeof set && n != (int)SET_V1_SIZE && n != (int)SET_V2_SIZE) || set.magic != SET_MAGIC
@@ -199,6 +208,8 @@ static void apply_settings(void)         /* GLO's settings, into the engine and 
     eng.retrigger = set.retrigger;
     eng.comfort = set.comfort;
     theme_set(set.theme);
+    memcpy(gen_p, set.gen, GEN_NP);
+    gen_tempo = set.tempo;
 }
 
 void app_init(void)
@@ -217,10 +228,12 @@ void app_init(void)
  * PRESETS is always OSC 1's wave, ALGORITHM OSC 2's; SEL changes no knob (it is a shift for buttons). */
 enum { RETRIG = 102, NONE = -1 };        /* (RETRIG: the Voice page's retrigger, a setting, not the patch's) */
 static const char *const PAGE_NAME[F_N] = {"HOME", "OSCILLATORS", "FILTER", "FILTER ENVELOPE", "AMP ENVELOPE", "LFO",
-                                           "DELAY AND CHORUS", "REVERB", "VOICE"};
-static const char *const PAGE_BTN[F_N] = {"HOME", "EDIT", "ENV", "ENV", "ENV", "LFO", "FX", "FX", "SEQ"};
-static const uint8_t PAGE_OF[F_N] = {1, 1, 1, 2, 3, 1, 1, 2, 1};    /* its place in its button's pages */
-static const uint8_t PAGE_NN[F_N] = {1, 1, 3, 3, 3, 1, 2, 2, 1};    /* how many pages its button has */
+                                           "DELAY AND CHORUS", "REVERB", "VOICE", "ARPEGGIO", "CHORDS", "EUCLID",
+                                           "TURING"};
+static const char *const PAGE_BTN[F_N] = {"HOME", "EDIT", "ENV", "ENV", "ENV", "LFO", "FX", "FX", "SEQ",
+                                          "ARP", "ARP", "ARP", "ARP"};
+static const uint8_t PAGE_OF[F_N] = {1, 1, 1, 2, 3, 1, 1, 2, 1, 1, 2, 3, 4};    /* its place in its button's pages */
+static const uint8_t PAGE_NN[F_N] = {1, 1, 3, 3, 3, 1, 2, 2, 1, 4, 4, 4, 4};    /* how many pages its button has */
 static const int16_t PAGE_K[F_N][4] = {
     {P_MIX, P_DETUNE, P_CUTOFF, P_RES},
     {P_MODE, P_MOD_DEPTH, P_SEMI, P_SUB_OCT},
@@ -231,6 +244,10 @@ static const int16_t PAGE_K[F_N][4] = {
     {P_DLY_TIME, P_DLY_MIX, P_CHORUS, NONE},
     {P_REV_SIZE, P_REV_MIX, NONE, NONE},
     {P_MONO, P_GLIDE, RETRIG, P_GAIN},
+    {GEN_ID0 + GA_PAT, GEN_ID0 + GA_RATE, GEN_ID0 + GA_OCT, GEN_ID0 + GA_GATE},
+    {GEN_ID0 + GC_PROG, GEN_ID0 + GC_VOICE, GEN_ID0 + GC_RHY, GEN_ID0 + GC_KEY},
+    {GEN_ID0 + GE_STEPS, GEN_ID0 + GE_HITS, GEN_ID0 + GE_ROT, GEN_ID0 + GE_RATE},
+    {GEN_ID0 + GT_LEN, GEN_ID0 + GT_CHANGE, GEN_ID0 + GT_RANGE, GEN_ID0 + GT_RATE},
 };
 /* what each part does, in plain words: shown under the page while you turn it (and said once by the reader) */
 static const char *const PAGE_ABOUT[F_N] = {
@@ -242,7 +259,11 @@ static const char *const PAGE_ABOUT[F_N] = {
     "A slow wave that moves the pitch, the cutoff or the shape by itself.",
     "Echoes that bounce left and right, and a chorus that thickens the sound.",
     "The room around the sound: its size, and how much of it you hear.",
-    "How the keys play: six notes or one, sliding between them, and the level."};
+    "How the keys play: six notes or one, sliding between them, and the level.",
+    "The keys you hold, played one at a time in a pattern. PLAY starts it; hold some keys.",
+    "A chord progression that plays itself. A key you play sets its key. PLAY starts it.",
+    "Hits spread as evenly as they fit over the steps: the rhythms of the world. PLAY starts it.",
+    "A melody that loops and slowly changes. CHANGE 0 locks it, more lets it wander. PLAY starts it."};
 static const char *explain(int32_t id)
 {
     static const char *const E[P_N] = {
@@ -284,6 +305,26 @@ static const char *explain(int32_t id)
         "Which part the filter keeps: LPF the lows, BPF a band, HPF the highs. 24 dB is steeper."};
     if (id == RETRIG)
         return "Mono only. On: each new note restarts the envelope. Off: notes slur into each other.";
+    if (id >= GEN_ID0 && id < GEN_ID0 + GEN_NP) {
+        static const char *const G[GEN_NP] = {"",
+            "The order of the notes: up, down, up and down, random, or the order you played them.",
+            "How fast it steps, in notes of the tempo: quarters to thirty-seconds; T is triplets.",
+            "How many octaves the pattern climbs before it starts again.",
+            "How long each note sounds, as a share of its step: short and plucky to legato.",
+            "Which chords follow each other: pop, jazz, rock, doo-wop, epic, minor, sad pop, the blues.",
+            "How each chord is built: three notes, a seventh added, spread out, or root and fifth.",
+            "When the chords play in each bar: once, twice, on each beat, every eighth, off the beat, pushed.",
+            "The progression's key. The last key you play sets it too.",
+            "How long the pattern is, in steps.",
+            "How many hits, spread as evenly as they fit. 3 of 8 is the tresillo.",
+            "Turns the pattern, so it starts on a different step.",
+            "How long each step is, in notes of the tempo.",
+            "How many steps before the melody repeats.",
+            "How often a note changes as it comes round. 0 locks the melody; more lets it wander.",
+            "How many octaves the melody can use.",
+            "How long each step is, in notes of the tempo."};
+        return G[id - GEN_ID0];
+    }
     return id >= 0 && id < (int32_t)P_N && E[id] ? E[id] : "";
 }
 
@@ -305,6 +346,8 @@ static struct {
     int32_t touched_enc;                 /* the last encoder turned, and when: its card lit */
     int32_t touched_id;                  /* what it turned (the Home chain's block, the explanation) */
     uint32_t played_ms, rest_t, quiet_ms; /* the rest reminder: time spent playing, the last look, quiet since */
+    uint8_t gen_dirty;                   /* the generator's settings changed: saved when it stops or a page closes */
+    uint32_t tap_t;                      /* SEL + PLAY: the last tap (tap tempo) */
     uint64_t explained;                  /* explanations the reader has said, once each (1 << id; bit 63 retrigger) */
     uint32_t touched_at;
     uint32_t glo_down;
@@ -411,11 +454,11 @@ static int osc2_silent(uint32_t id)
 /* --------------------------------------------------------- GLO settings --- */
 /* SEL + GLO opens the page; SELECT picks a setting, KNOB 1 changes it, HOME (or SEL + GLO) leaves and saves them,
  * only if something changed (one flash write). The keys keep playing, so Master Tune can be heard as it moves. */
-enum { G_MIDI_CH, G_LOCAL, G_TUNE, G_THEME, G_GLOW, G_FOCUS_EXIT, G_COMFORT, G_REST, G_N };
+enum { G_MIDI_CH, G_LOCAL, G_TUNE, G_TEMPO, G_THEME, G_GLOW, G_FOCUS_EXIT, G_COMFORT, G_REST, G_N };
 /* (no Brightness: the FM-1 dims its backlight by switching PA2, which also enables the key and knob matrix, so a
  * dimmed screen made the knobs miss steps on a unit, 2026-12-11; fm1-base's plat_backlight. Until that is solved there,
  * the screen stays full; set.dim is kept, unused) */
-static const char *const G_NAME[G_N] = {"MIDI CHANNEL", "LOCAL CONTROL", "MASTER TUNE", "THEME", "BUTTON GLOW",
+static const char *const G_NAME[G_N] = {"MIDI CHANNEL", "LOCAL CONTROL", "MASTER TUNE", "TEMPO", "THEME", "BUTTON GLOW",
                                         "PAGE AUTO-EXIT", "EAR COMFORT", "REST REMINDER"};
 
 static void int_text(char *t, int32_t v, int plus)   /* appended */
@@ -461,6 +504,7 @@ static void glo_text(uint32_t i, char *t)          /* the setting's value, in wo
     }
     case G_GLOW: text_cat(t, GLOW[set.glow % 3u]); break;
     case G_THEME: text_cat(t, THEMES[set.theme % NTHEMES].name); break;
+    case G_TEMPO: int_text(t, set.tempo, 0); text_cat(t, " BPM"); break;
     case G_COMFORT: text_cat(t, set.comfort ? "ON" : "OFF"); break;
     case G_REST: {
         static const char *const R[4] = {"OFF", "AFTER 20 MIN", "AFTER 30 MIN", "AFTER 45 MIN"};
@@ -521,6 +565,7 @@ static void glo_change(int32_t e)                 /* KNOB 1 on the page */
         break;
     }
     case G_THEME: set.theme = (uint8_t)clamp((int32_t)set.theme + d, 0, (int32_t)NTHEMES - 1); break;
+    case G_TEMPO: set.tempo = (uint8_t)clamp((int32_t)set.tempo + e, 40, 240); break;
     case G_COMFORT: set.comfort = (uint8_t)(d > 0); break;
     case G_REST: set.rest = (uint8_t)clamp((int32_t)set.rest + d, 0, 3); break;
     default: set.focus_exit = (uint8_t)(d > 0); break;
@@ -550,7 +595,9 @@ static struct {
     uint8_t keep_slot;
     uint16_t prog_was[16];               /* progress as the Hub opened: saved on leaving only if changed */
     uint32_t ref_t0;                     /* the reference phrase: started at (0: not playing) */
-    uint8_t ref_notes[3], ref_n, ref_off, ref_base, ref_two;   /* (ref_two: then the same on your sound) */
+    uint8_t ref_base, ref_two;           /* the phrase's lowest note; ref_two: then the same on your sound */
+    uint8_t ref_mono[2];                 /* each part's patch is mono (one note at a time) */
+    uint32_t ref_on, ref_off;            /* the phrase's notes started and ended (a bit each, 8 a part) */
     Patch_t ref;
     /* the Ear Trainer (Curriculum 4): a round's target, what it varied, attempts, the last score */
     uint8_t tier, attempt, pass, reveal, tr_ref;
@@ -756,6 +803,7 @@ static void les_open(void)
     les.mode = HUB_MENU;
     ui.focus = F_HOME;
     ui.sel_latched = 0;
+    gen.run = 0;                         /* (the generator stops: the Hub plays its own sounds) */
     ui.saving = 0;
     if (ui.compare) {
         cur = ui.keep;
@@ -766,13 +814,60 @@ static void les_open(void)
     ui.redraw = 1;
 }
 
+/* The reference: a short phrase rather than one held chord (fewer drones, less tiring): up the chord a note at a
+ * time, then the chord. A mono patch plays the run and ends on the root. Twice for the Ear Trainer: the target, then
+ * the same on your sound. */
+static const struct { uint16_t on, off; uint8_t d; } REF_PH[7] = {
+    {0, 170, 0}, {190, 360, 4}, {380, 550, 7}, {570, 740, 12}, {760, 1550, 0}, {760, 1550, 4}, {760, 1550, 7}};
+#define REF_PART 2000u
+
+static void ref_start(const Patch_t *p, uint32_t base, int two)
+{
+    les.ref_two = (uint8_t)two;
+    les.ref_base = (uint8_t)base;
+    les.ref_mono[0] = p->voice_mono;
+    les.ref_mono[1] = cur.voice_mono;
+    les.ref_on = les.ref_off = 0;
+    sub_post_patch(&eng, p);
+    les.ref_t0 = plat_ms() | 1u;
+}
+
+static void ref_tick(uint32_t t)          /* the phrase's notes due by t ms */
+{
+    uint32_t part, i;
+    for (part = 0; part < (les.ref_two ? 2u : 1u); part++) {
+        uint32_t t0 = part * REF_PART;
+        if (t < t0)
+            break;
+        if (part == 1u && !(les.ref_on >> 31 & 1u)) {   /* the second part: your sound */
+            les.ref_on |= 1u << 31;
+            sub_post_patch(&eng, &cur);
+            app_say("YOURS", "");
+        }
+        for (i = 0; i < 7u; i++) {
+            uint32_t bit = 1u << (part * 8u + i);
+            if (les.ref_mono[part] && i > 4u)
+                continue;
+            if (!(les.ref_on & bit) && t >= t0 + REF_PH[i].on) {
+                les.ref_on |= bit;
+                sub_post_note(&eng, les.ref_base + REF_PH[i].d, 100);
+            }
+            if ((les.ref_on & bit) && !(les.ref_off & bit) && t >= t0 + REF_PH[i].off) {
+                les.ref_off |= bit;
+                sub_post_note(&eng, les.ref_base + REF_PH[i].d, 0);
+            }
+        }
+    }
+}
+
 static void les_ref_stop(void)
 {
     uint32_t i;
     if (!les.ref_t0)
         return;
-    for (i = 0; i < les.ref_n; i++)
-        sub_post_note(&eng, les.ref_notes[i], 0);
+    for (i = 0; i < 16u; i++)            /* the notes still sounding end */
+        if ((les.ref_on >> i & 1u) && !(les.ref_off >> i & 1u))
+            sub_post_note(&eng, les.ref_base + REF_PH[i % 8u].d, 0);
     les.ref_t0 = 0;
     sub_post_patch(&eng, &cur);
 }
@@ -860,52 +955,17 @@ static void les_ref_play(void)           /* PLAY/STOP: the step's sound, a short
     } else {
         les.ref = cur;
     }
-    les.ref_two = 0;
-    sub_post_patch(&eng, &les.ref);
-    les.ref_base = (uint8_t)base;
-    les.ref_n = les.ref.voice_mono ? 1u : 3u;
-    les.ref_notes[0] = (uint8_t)base;
-    les.ref_notes[1] = (uint8_t)(base + 4u);
-    les.ref_notes[2] = (uint8_t)(base + 7u);
-    for (i = 0; i < les.ref_n; i++)
-        sub_post_note(&eng, les.ref_notes[i], 100);
-    les.ref_t0 = plat_ms();
-    les.ref_off = 0;
+    ref_start(&les.ref, base, 0);
     app_say(st->type == L_CHALLENGE ? "TARGET SOUND" : "REFERENCE", "");
 }
 
 static void les_tick(uint32_t now)
 {
     const lstep_t *st;
-    if (les.ref_t0) {                    /* the reference: a mono patch slides up a fifth; then off, then back */
-        uint32_t t = now - les.ref_t0, i;
-        if (les.ref_n == 1u && t >= 700u && les.ref_off == 0) {
-            sub_post_note(&eng, (int32_t)les.ref_notes[2], 100);   /* (overlapping: it glides) */
-            sub_post_note(&eng, (int32_t)les.ref_notes[0], 0);
-            les.ref_notes[0] = les.ref_notes[2];
-            les.ref_off = 1;
-        }
-        if (t >= 1600u && les.ref_off < 2u) {
-            for (i = 0; i < les.ref_n; i++)
-                sub_post_note(&eng, les.ref_notes[i], 0);
-            les.ref_off = 2;
-        }
-        if (les.ref_two && les.ref_off == 2u && t >= 2200u) {   /* then the same, on your sound */
-            sub_post_patch(&eng, &cur);
-            les.ref_n = cur.voice_mono ? 1u : 3u;
-            for (i = 0; i < 3u; i++)
-                les.ref_notes[i] = (uint8_t)(les.ref_base + (i == 1u ? 4u : i == 2u ? 7u : 0u));
-            for (i = 0; i < les.ref_n; i++)
-                sub_post_note(&eng, les.ref_notes[i], 100);
-            les.ref_off = 3;
-            app_say("YOURS", "");
-        }
-        if (les.ref_off == 3u && t >= 3800u) {
-            for (i = 0; i < les.ref_n; i++)
-                sub_post_note(&eng, les.ref_notes[i], 0);
-            les.ref_off = 4;
-        }
-        if (t >= (les.ref_two ? 5400u : 3200u)) {
+    if (les.ref_t0) {                    /* the reference phrase (ref_tick); then back to your sound */
+        uint32_t t = now - les.ref_t0;
+        ref_tick(t);
+        if (t >= (les.ref_two ? REF_PART + 1800u : 1800u)) {
             les.ref_t0 = 0;
             sub_post_patch(&eng, &cur);
         }
@@ -1438,18 +1498,8 @@ static int tr_press(uint32_t b, int sh)
         } else if (les.ref_t0) {
             les_ref_stop();
         } else {
-            uint32_t i;
             les.ref = les.tgt;
-            les.ref_two = 1;
-            les.ref_base = les.tgt.voice_mono || les.tgt.category == 1u ? 48u : 60u;
-            sub_post_patch(&eng, &les.ref);
-            les.ref_n = les.ref.voice_mono ? 1u : 3u;
-            for (i = 0; i < 3u; i++)
-                les.ref_notes[i] = (uint8_t)(les.ref_base + (i == 1u ? 4u : i == 2u ? 7u : 0u));
-            for (i = 0; i < les.ref_n; i++)
-                sub_post_note(&eng, les.ref_notes[i], 100);
-            les.ref_t0 = plat_ms();
-            les.ref_off = 0;
+            ref_start(&les.ref, les.tgt.voice_mono || les.tgt.category == 1u ? 48u : 60u, 1);
             app_say("TARGET", "");
         }
         return 1;
@@ -1500,7 +1550,8 @@ static void wrap_draw(int32_t x, int32_t y, int32_t w, const felucca_font_t *f, 
  * and the four knob cells. In a lesson (or a trainer round once shown), a target has a cyan border and value. */
 static uint32_t page_curve(void)
 {
-    static const uint8_t K[F_N] = {GH_NONE, GH_WAVE, GH_FILTER, GH_FLT, GH_AMP, GH_LFO, GH_TAIL, GH_TAIL, GH_GLIDE};
+    static const uint8_t K[F_N] = {GH_NONE, GH_WAVE, GH_FILTER, GH_FLT, GH_AMP, GH_LFO, GH_TAIL, GH_TAIL, GH_GLIDE,
+                                   GH_NONE, GH_NONE, GH_NONE, GH_NONE};
     return K[ui.focus % F_N];
 }
 
@@ -1561,6 +1612,13 @@ static void cell(int32_t x, int32_t y, int32_t w, int32_t h, int32_t id, int lit
         v = set.retrigger;
         t[0] = 0;
         text_cat(t, v ? "ON" : "OFF");
+    } else if (id >= GEN_ID0 && id < GEN_ID0 + GEN_NP) {
+        uint32_t k = (uint32_t)(id - GEN_ID0);
+        label = GEN_P[k].name;
+        v = set.gen[k];
+        lo = GEN_P[k].lo;
+        hi = k == GE_HITS ? set.gen[GE_STEPS] : GEN_P[k].hi;
+        gen_text(k, v, t);
     } else {
         const sub_param_t *d = sub_param((uint32_t)id);
         label = d->name;
@@ -1761,6 +1819,92 @@ static void chain_draw(int32_t y, uint32_t now, int hide)
 #undef FR
 }
 
+/* ------------------------------------------------------ the generator's view --- */
+/* In place of a curve: what the generator will play, the step now lit. Arp: the notes of a cycle as bars; Chords:
+ * the progression's chords by name, and the bar's rhythm; Euclid: the steps, hits filled; Turing: the register. */
+static void gen_draw(int32_t y, uint32_t f)
+{
+    char t[40];
+    uint8_t l[16];
+    uint32_t i, n, cur_step = gen.step ? gen.step - 1u : 0u;
+    int run = gen.run && gen_p[GEN_MODE] == f - F_ARP;
+    t[0] = 0;
+    int_text(t, set.tempo, 0);
+    text_cat(t, run ? " BPM   PLAYING" : " BPM   PLAY STARTS IT");
+    cv_text(6, y, &FONT_T, t, run ? C_WHITE : C_GRAY);
+    y += 14;
+    switch (f) {
+    case F_ARP:
+        n = gen_arp_list(&gen, set.gen, l);
+        if (!n) {
+            cv_text(6, y + 12, &FONT_T, "HOLD SOME KEYS, OR LATCH THEM (SEL + ARP)", C_GRAY);
+            break;
+        }
+        {
+            uint32_t lo = 127, hi = 0, w = 228u / n;
+            for (i = 0; i < n; i++) {
+                lo = l[i] < lo ? l[i] : lo;
+                hi = l[i] > hi ? l[i] : hi;
+            }
+            for (i = 0; i < n; i++) {
+                int32_t h = 6 + (int32_t)((l[i] - lo) * 32u / (hi > lo ? hi - lo : 1u));
+                int lit = run && gen_p[GA_PAT] != 3u && cur_step % n == i;
+                cv_rect(6 + (int32_t)(i * w), y + 40 - h, (int32_t)w - 2, h, lit ? C_WHITE : C_HI);
+            }
+        }
+        break;
+    case F_CHORD: {
+        uint32_t prog = set.gen[GC_PROG] % 8u, len = GEN_PROG_LEN[prog], bar = run ? cur_step / 8u : 0u;
+        uint32_t first = len > 4u ? (bar % len) / 4u * 4u : 0u, pos = cur_step % 8u, rhy = set.gen[GC_RHY] % 6u;
+        for (i = 0; i < 4u && first + i < len; i++) {
+            uint32_t c = first + i, now = run && bar % len == c;
+            t[0] = 0;
+            text_cat(t, GEN_NOTE[(set.gen[GC_KEY] + (uint32_t)(GEN_PROG_ROOT[prog][c] + 12)) % 12u]);
+            if (GEN_PROG_MIN[prog][c])
+                text_cat(t, "m");
+            if (set.gen[GC_VOICE] == 1u)
+                text_cat(t, GEN_PROG_MIN[prog][c] || prog == 7u || GEN_PROG_ROOT[prog][c] == 7 ? "7" : "maj7");
+            if (set.gen[GC_VOICE] == 3u)
+                text_cat(t, "5");
+            cv_rect(6 + (int32_t)i * 57, y, 53, 24, now ? C_DIM : C_LINE);
+            cv_text(10 + (int32_t)i * 57, y + 5, &FONT_XS, t, now ? C_WHITE : C_HI);
+        }
+        for (i = 0; i < 8u; i++) {       /* the bar's eighths: where the chords play */
+            int on = GEN_RHY_MASK[rhy] >> i & 1u;
+            int32_t x = 6 + (int32_t)i * 28;
+            cv_rect(x, y + 32, 24, 8, on ? (run && pos == i ? C_WHITE : C_HI) : C_LINE);
+        }
+        break;
+    }
+    case F_EUCLID: {
+        uint32_t st = set.gen[GE_STEPS], w = 228u / st;
+        for (i = 0; i < st; i++) {
+            int hit = gen_euclid_hit(i, st, set.gen[GE_HITS], set.gen[GE_ROT]);
+            int lit = run && cur_step % st == i;
+            int32_t x = 6 + (int32_t)(i * w);
+            cv_rect(x, y + 8, (int32_t)w - 3, 24, lit ? C_WHITE : hit ? C_HI : C_LINE);
+        }
+        t[0] = 0;
+        int_text(t, set.gen[GE_HITS], 0);
+        text_cat(t, " HITS IN ");
+        int_text(t, (int32_t)st, 0);
+        text_cat(t, " STEPS");
+        cv_text(6, y + 34, &FONT_T, t, C_GRAY);
+        break;
+    }
+    default: {                           /* Turing: the register's bits; the newest at the right */
+        uint32_t len = set.gen[GT_LEN], w = 228u / len, reg = gen.reg ? gen.reg : 0xA5u;
+        for (i = 0; i < len; i++) {
+            int bit = reg >> (len - 1u - i) & 1u;
+            cv_rect(6 + (int32_t)(i * w), y + 8, (int32_t)w - 3, 24, bit ? C_HI : C_LINE);
+        }
+        cv_text(6, y + 34, &FONT_T, set.gen[GT_CHANGE] ? "THE BITS SHIFT LEFT; SOME FLIP AS THEY COME ROUND"
+                                                     : "LOCKED: THE SAME MELODY EACH TIME ROUND", C_GRAY);
+        break;
+    }
+    }
+}
+
 static void page_view(uint32_t now, int sh)
 {
     Patch_t g;
@@ -1802,6 +1946,8 @@ static void page_view(uint32_t now, int sh)
     /* Home: the chain. Elsewhere the curve: the trainer's stays hidden until the round ends */
     if (ui.focus == F_HOME) {
         chain_draw(28, now, les.mode == HUB_TRAIN && !les.reveal);
+    } else if (ui.focus >= F_ARP && ui.focus <= F_TURING) {
+        gen_draw(28, ui.focus);
     } else if (les.mode == HUB_TRAIN && !les.reveal) {
         cv_rect(3, 28, 234, 58, C_LINE);
         cv_text(120 - text_w(&FONT_XS, "HIDDEN: USE YOUR EARS") / 2, 49, &FONT_XS, "HIDDEN: USE YOUR EARS", C_GRAY);
@@ -1928,7 +2074,7 @@ static void les_draw_menu(void)
 /* the first turn of each part after power-on: the reader also says what it does (the screen shows it every time) */
 static void say_explained(int32_t id, const char *name, const char *val)
 {
-    uint64_t bit = 1ull << (id == RETRIG ? 63 : id);
+    uint64_t bit = 1ull << (id == RETRIG ? 63 : id >= GEN_ID0 ? 40 + (id - GEN_ID0) : id);
     char t[200];
     if ((ui.explained & bit) || !ann_on())
         return;
@@ -2001,6 +2147,24 @@ static void turn(uint32_t enc, int32_t e)
         app_say("RETRIGGER", set.retrigger ? "ON" : "OFF");
         say_explained(id, "RETRIGGER", set.retrigger ? "ON" : "OFF");
         les_event(EV_RETRIGGER);
+        return;
+    }
+    if (id >= GEN_ID0 && id < GEN_ID0 + GEN_NP) {   /* the generator's: settings, not the patch */
+        uint32_t k = (uint32_t)(id - GEN_ID0);
+        int32_t hi = GEN_P[k].hi;
+        char g[16];
+        if (k == GE_HITS)
+            hi = set.gen[GE_STEPS];
+        set.gen[k] = (uint8_t)clamp((int32_t)set.gen[k] + (e > 0 ? 1 : -1), GEN_P[k].lo, hi);
+        if (k == GE_STEPS && set.gen[GE_HITS] > set.gen[GE_STEPS])
+            set.gen[GE_HITS] = set.gen[GE_STEPS];
+        if (k == GE_ROT && set.gen[GE_ROT] >= set.gen[GE_STEPS])
+            set.gen[GE_ROT] = 0;
+        memcpy(gen_p, set.gen, GEN_NP);
+        ui.gen_dirty = 1;
+        gen_text(k, set.gen[k], g);
+        app_say(GEN_P[k].name, g);
+        say_explained(id, GEN_P[k].name, g);
         return;
     }
     if (les.mode == HUB_LESSON && !les_allowed(id)) {
@@ -2076,7 +2240,17 @@ static void keys_in(uint32_t keys)
     uint32_t k;
     for (k = 0; k < NKEYS; k++) {
         uint32_t bit = 1u << k;
-        if ((keys & bit) && !(ui.keys & bit)) {
+        if ((keys & bit) && !(ui.keys & bit) && gen.run) {   /* the generator runs: the keys feed it */
+            int32_t note = clamp(53 + (int32_t)k + 12 * set.octave + set.transpose, 0, 127);
+            ui.held_note[k] = (int8_t)note;
+            gen_key_down(&gen, note, !(ui.keys & ((1u << NKEYS) - 1u)));
+            if (gen_p[GEN_MODE] == 1u) { /* Chords: the key's name is the key */
+                set.gen[GC_KEY] = gen_p[GC_KEY] = (uint8_t)(note % 12);
+                ui.gen_dirty = 1;
+            }
+        } else if (!(keys & bit) && (ui.keys & bit) && gen.run) {
+            gen_key_up(&gen, ui.held_note[k], ui.latch);
+        } else if ((keys & bit) && !(ui.keys & bit)) {
             int32_t note = clamp(53 + (int32_t)k + 12 * set.octave + set.transpose, 0, 127);
             if (ui.latch && !(ui.keys & ((1u << NKEYS) - 1u)))   /* a new chord replaces the latched one */
                 latch_release(0);
@@ -2272,19 +2446,57 @@ static void press(uint32_t b, uint32_t btn)
         }
         break;
     case B_ARP:
-        if (sh) {
-            app_say("SEL + ARP", "NOT USED");
-        } else {
+        if (sh) {                        /* SEL + ARP: note latch */
             ui.latch = (uint8_t)!ui.latch;
-            if (!ui.latch)
+            if (!ui.latch) {
                 latch_release(ui.keys);
+                gen.nheld = 0;
+            }
             app_say("LATCH", ui.latch ? "ON" : "OFF");
             if (ui.latch)
                 les_event(EV_LATCH_ON);
+        } else {                         /* the generator's pages: the one shown is the one that plays */
+            uint8_t f = ui.focus >= F_ARP && ui.focus <= F_TURING ? (uint8_t)(ui.focus == F_TURING ? F_ARP : ui.focus + 1)
+                                                                   : (uint8_t)(F_ARP + set.gen[GEN_MODE] % 4u);
+            set.gen[GEN_MODE] = (uint8_t)(f - F_ARP);
+            gen_p[GEN_MODE] = set.gen[GEN_MODE];
+            ui.gen_dirty = 1;
+            focus_set(f);
         }
         break;
     case B_PLAY:
-        app_say("PLAY/STOP", "PLAYS A LESSON'S SOUND");
+        if (sh) {                        /* SEL + PLAY: tap tempo (two taps, under 2 s apart) */
+            uint32_t now = plat_ms(), dt = now - ui.tap_t;
+            char t[12];
+            ui.tap_t = now;
+            if (dt >= 250u && dt <= 1500u) {
+                set.tempo = (uint8_t)clamp((int32_t)(60000u / dt), 40, 240);
+                gen_tempo = set.tempo;
+                ui.gen_dirty = 1;
+            }
+            t[0] = 0;
+            int_text(t, set.tempo, 0);
+            text_cat(t, " BPM");
+            app_say("TEMPO", t);
+        } else if (gen.run) {
+            gen.run = 0;
+            app_say(PAGE_NAME[F_ARP + gen_p[GEN_MODE] % 4u], "STOPPED");
+            if (ui.gen_dirty) {          /* (its settings kept: a flash write, now it is quiet) */
+                ui.gen_dirty = 0;
+                (void)plat_store_save(OBJ_SETTINGS, &set, sizeof set);
+            }
+        } else {
+            uint32_t k;
+            gen.nheld = 0;               /* the keys held now feed it */
+            for (k = 0; k < NKEYS; k++)
+                if (ui.keys >> k & 1u) {
+                    note_send(ui.held_note[k], 0);
+                    gen_key_down(&gen, ui.held_note[k], 0);
+                }
+            latch_release(0);
+            gen_start(&gen);
+            app_say(PAGE_NAME[F_ARP + gen_p[GEN_MODE] % 4u], "PLAYING");
+        }
         break;
     case B_REC:
         app_say("REC", "NOT USED");
@@ -2413,8 +2625,10 @@ static void input(void)
             lit |= 1u << B_LFO;
         if (ui.sel_latched)
             lit |= 1u << B_SEL;
-        if (ui.latch)
+        if (ui.latch || (ui.focus >= F_ARP && ui.focus <= F_TURING))
             lit |= 1u << B_ARP;
+        if (gen.run)
+            lit |= 1u << B_PLAY;
         if (ui.saving || edited())
             lit |= 1u << B_SAVE;
         if (ui.glo)
@@ -2572,6 +2786,12 @@ static void draw(void)
         }
         if (ui.latch)
             text_cat(t, "  LATCH");
+        if (gen.run) {
+            text_cat(t, "  ");
+            text_cat(t, PAGE_NAME[F_ARP + gen_p[GEN_MODE] % 4u]);
+            text_cat(t, " ");
+            int_text(t, set.tempo, 0);
+        }
         if (les.mode == HUB_TRAIN) {
             t[0] = 0;
             text_cat(t, les.reveal ? "OCT+ ANOTHER" : "OCT+ CHECK  OCT- ANOTHER");
@@ -2690,6 +2910,10 @@ int app_expect(const char *what, int *got)
         *got = ui.compare;
     else if (!strcmp(what, "edited"))
         *got = edited();
+    else if (!strcmp(what, "voices_any"))   /* at least one sounding, or three (a chord) */
+        *got = sub_voices_active(&eng) > 0u;
+    else if (!strcmp(what, "voices_3"))
+        *got = sub_voices_active(&eng) >= 3u;
     else if (!strcmp(what, "voices"))
         *got = (int)sub_voices_active(&eng);
     else if (!strcmp(what, "octave"))
@@ -2740,6 +2964,16 @@ int app_expect(const char *what, int *got)
         *got = set.focus_exit;
     else if (!strncmp(what, "name_c", 6))   /* the patch's name, a character: name_c0 .. name_c10 */
         *got = (uint8_t)cur.name[(what[6] - '0') * (what[7] ? 10 : 1) + (what[7] ? what[7] - '0' : 0)];
+    else if (!strcmp(what, "gen_run"))
+        *got = gen.run;
+    else if (!strcmp(what, "gen_mode"))
+        *got = set.gen[GEN_MODE];
+    else if (!strcmp(what, "gen_notes"))
+        *got = (int)gen.notes;
+    else if (!strcmp(what, "gen_key"))
+        *got = set.gen[GC_KEY];
+    else if (!strcmp(what, "tempo"))
+        *got = set.tempo;
     else if (!strcmp(what, "theme"))
         *got = set.theme;
     else if (!strcmp(what, "comfort"))

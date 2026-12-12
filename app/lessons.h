@@ -21,8 +21,9 @@ enum { EV_NONE, EV_SEL_LATCHED, EV_HOME, EV_OCTAVE, EV_OCTAVE_RESET, EV_TRANSPOS
 #define LA_ENV_AMP (LA(P_AMP_A) | LA(P_AMP_D) | LA(P_AMP_S) | LA(P_AMP_R))
 #define LA_ENV_FLT (LA(P_FLT_A) | LA(P_FLT_D) | LA(P_FLT_S) | LA(P_FLT_R))
 
-/* the pages (Master Design v2.5): HOME, EDIT, ENV (three), LFO, FX (two), SEQ */
-enum { F_HOME, F_OSC, F_FILTER, F_ENV_FLT, F_ENV_AMP, F_LFO, F_DLY, F_REV, F_VOICE, F_N };
+/* the pages (Master Design v2.6): HOME, EDIT, ENV (three), LFO, FX (two), SEQ, ARP (four) */
+enum { F_HOME, F_OSC, F_FILTER, F_ENV_FLT, F_ENV_AMP, F_LFO, F_DLY, F_REV, F_VOICE, F_ARP, F_CHORD, F_EUCLID,
+       F_TURING, F_N };
 #define OPEN(f) ((uint8_t)((f) + 1))     /* a step or chapter that opens page f (F_*); 0 keeps the page */
 
 typedef struct { uint8_t p, kind; int16_t v; uint8_t tol; } lt_t;   /* a target: parameter, kind, value, tolerance */
@@ -69,21 +70,23 @@ static const lstep_t CH0[] = {
     {.type = L_DO, .event = EV_HOME, .title = "THE WAY HOME",
      .text = "Press HOME: SEL lets go. Home shows the whole synth, sound flowing left to right."},
     {.type = L_DO, .event = EV_OCTAVE_RESET, .title = "HANDS FREE, AND RANGE",
-     .text = "ARP latches notes: play a chord. OCT+ twice, then OCT- and OCT+ together to come back. ARP lets go."},
+     .text = "SEL + ARP latches notes: play a chord. OCT+ twice, then OCT- and OCT+ together back. SEL + ARP lets go."},
     {.type = L_COMPARE, .allow = LA(P_CUTOFF), .title = "BEFORE AND AFTER",
      .text = "Turn KNOB 3 (CUTOFF) a little, then hold SEL and press FX: A is the sound before, B your edit."},
     {.type = L_DO, .event = EV_SAVED, .allow = LA_SAVE | LA(P_CUTOFF), .title = "KEEP YOUR WORK",
      .text = "SEL + SAVE starts from Init. SAVE, turn SELECT to a U slot, SAVE again to store it."},
     {.type = L_OBSERVE, .title = "THE PAGES",
      .text = "Each block on Home has a button under it. EDIT, ENV, LFO, FX and SEQ open pages; press again for the next."},
+    {.type = L_OBSERVE, .title = "PLAYING BY ITSELF",
+     .text = "ARP has four pages: arp, chords, euclid, turing. Outside lessons PLAY runs one; SEL + PLAY taps tempo."},
     {.type = L_OBSERVE, .title = "SETTINGS",
-     .text = "SEL + GLO opens the settings: MIDI channel, Local Control, Master Tune, button glow, page exit."},
+     .text = "SEL + GLO: MIDI, Local Control, tune, tempo, theme, button glow, page exit, ear comfort, rest reminder."},
 };
 
 /* ---- 1 The Raw Wave ----------------------------------------------------------------------------------------- */
 static const lstep_t CH1[] = {
     {.type = L_OBSERVE, .title = "PURE FUNDAMENTAL",
-     .text = "Press ARP and a key. PRESETS is OSC 1's wave: a sine now, one smooth curve, a pure tone."},
+     .text = "SEL + ARP (latch) and a key. PRESETS is OSC 1's wave: a sine now, one smooth curve, a pure tone."},
     {.type = L_TARGET, .allow = LA(P_OSC1_WAVE), .n = 1, .t = {N(P_OSC1_WAVE, 42)}, .title = "TRIANGLE",
      .text = "Turn PRESETS to TRI. Odd harmonics appear, falling away fast."},
     {.type = L_TARGET, .allow = LA(P_OSC1_WAVE), .n = 1, .t = {N(P_OSC1_WAVE, 85)}, .title = "SAW",

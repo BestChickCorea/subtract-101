@@ -39,6 +39,31 @@ shot screen-reverb.png
 tap SEQ
 wait 1500
 shot screen-voice.png
+tap ARP
+wait 300
+key 7 down
+key 11 down
+key 14 down
+wait 50
+tap PLAY
+wait 1300
+shot screen-arp.png
+key 7 up
+key 11 up
+key 14 up
+tap ARP
+wait 2100
+shot screen-chords.png
+tap ARP
+key 7 down
+wait 1500
+shot screen-euclid.png
+key 7 up
+tap ARP
+wait 1500
+shot screen-turing.png
+tap PLAY
+wait 3500
 tap HOME
 wait 100
 press SEL
@@ -51,6 +76,13 @@ tap FX
 release SEL
 wait 1500
 tap SAVE
+wait 100
+turn K3 1
+turn K2 13
+turn K1 1
+turn K2 25
+turn K1 1
+turn K2 15
 wait 300
 shot screen-save.png
 tap HOME

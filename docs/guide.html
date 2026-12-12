@@ -51,10 +51,10 @@ footer { margin-top: 48px; color: var(--dim); font-size: 13px; border-top: 1px s
     <li><a href="#screen">Reading the screen</a></li>
     <li><a href="#sounds">Choosing sounds</a></li>
     <li><a href="#shaping">Shaping a sound</a></li>
-    <li><a href="#sel">The SEL layer</a></li>
     <li><a href="#pages">The pages</a></li>
     <li><a href="#save">Compare and save</a></li>
     <li><a href="#playing">Playing</a></li>
+    <li><a href="#gen">The rhythm generator</a></li>
     <li><a href="#hub">Learning Hub, Ear Trainer</a></li>
     <li><a href="#settings">Settings</a></li>
     <li><a href="#flow">Signal flow</a></li>
@@ -108,8 +108,8 @@ footer { margin-top: 48px; color: var(--dim); font-size: 13px; border-top: 1px s
     <tr><td><b>SEQ</b></td><td>The Voice page</td><td>—</td></tr>
     <tr><td><b>GLO</b></td><td><span class="tag">coming</span> Hold 1.5 s: Zoom</td><td><a href="#settings">Settings</a></td></tr>
     <tr><td><b>SAVE</b></td><td>The save screen; press again to store</td><td>Load the Init patch (nothing is written)</td></tr>
-    <tr><td><b>ARP</b></td><td>Note latch on/off: hear a sound without holding the keys</td><td>—</td></tr>
-    <tr><td><b>PLAY/STOP</b></td><td>In lessons: play the step's sound</td><td>In lessons: say the step again</td></tr>
+    <tr><td><b>ARP</b></td><td><a href="#gen">The rhythm generator</a>: Arpeggio (1/4) → Chords → Euclid → Turing (4/4)</td><td>Note latch on/off: hear a sound without holding the keys</td></tr>
+    <tr><td><b>PLAY/STOP</b></td><td>Start or stop the generator on screen. In lessons: play the step's sound</td><td>Tap the tempo (twice). In lessons: say the step again</td></tr>
     <tr><td><b>REC</b></td><td>— (not used)</td><td>—</td></tr>
   </tbody>
 </table>
@@ -119,7 +119,7 @@ footer { margin-top: 48px; color: var(--dim); font-size: 13px; border-top: 1px s
 <figure>
   <img src="img/screen-home.png" alt="Home on F09 WARM PAD while a chord plays: the chain OSC 1 and OSC 2 into the mix, filter, amp, effects and out, lit, with ENV 1, 2, ENV 3, FX, EDIT and SEQ under the blocks and the LFO below the filter; then mix, detune, cutoff and resonance; a line about Home; the sound's waveform; the status line">
   <figcaption><ul>
-    <li><b>Top line:</b> the slot (F09) and the patch's name; for a moment after you turn a knob or press a button, what changed (<i>CUTOFF 853 Hz</i>). At the right: <b>B</b> when you have edited the patch, <b>A</b> while you compare, <b>SEL</b> while it is held (white when latched), and the battery (a bolt on USB power).</li>
+    <li><b>Top line:</b> the slot (F09) and the patch's name; for a moment after you turn a knob or press a button, what changed (<i>CUTOFF 853 Hz</i>). At the right: <b>EDITED</b> when you have changed the patch and not saved it, <b>A: BEFORE</b> while you compare, <b>SEL</b> while it is held (white when latched), and the battery (a bolt on USB power).</li>
     <li><b>The page's name</b> and, at the right, its button and place (<i>ENV 1/3</i>); then OSC 1's and OSC 2's waves (PRESETS, ALGORITHM).</li>
     <li><b>Home's chain:</b> the oscillators, the mix, the filter, the amp, the effects, out. A block lights as sound passes through it: the oscillators while notes play, the filter and amp as their envelopes rise and fall, the effects while their tail rings. The block of the knob you turn gets a white frame. The LFO's dotted line pulses at its speed into what it moves. Under each block is its button.</li>
     <li><b>On the other pages,</b> a curve of what the page shapes: one cycle of the wave, the filter's response, an envelope, two seconds of the LFO, the echoes, the glide.</li>
@@ -226,14 +226,15 @@ footer { margin-top: 48px; color: var(--dim); font-size: 13px; border-top: 1px s
 
 <h2 id="save">Compare and save</h2>
 <figure>
-  <img src="img/screen-compare.png" alt="Compare: the header reads COMPARE A: STORED and an A badge shows">
-  <figcaption><h3>Compare (SEL + FX)</h3>While you edit, the <b>B</b> badge shows and SAVE is lit. Hold <b>SEL</b> and press <b>FX</b> to hear the patch as stored (<b>A</b>); again for your edit. Turning any knob while on A goes back to your edit first, so the stored patch is never changed by accident.</figcaption>
+  <img src="img/screen-compare.png" alt="Compare: the header reads COMPARE A: BEFORE and an A: BEFORE tag shows">
+  <figcaption><h3>Compare (SEL + FX)</h3>While you edit, the <b>EDITED</b> tag shows and SAVE is lit. Hold <b>SEL</b> and press <b>FX</b> to hear the patch as it was (<b>A: BEFORE</b>); again for yours. Turning any knob while on A goes back to your edit first, so the stored patch is never changed by accident.</figcaption>
 </figure>
 <figure>
-  <img src="img/screen-save.png" alt="The save screen: SAVE TO U01, the slot's current name, and the instructions">
+  <img src="img/screen-save.png" alt="The save screen: SAVE TO U01, what U01 holds now, and the name MYO being given, the third place boxed">
   <figcaption><h3>Save (SAVE)</h3>
-    <ol><li>Press <b>SAVE</b>. The screen shows the slot it will store to and what is in it now.</li>
+    <ol><li>Press <b>SAVE</b>. The screen shows the slot it will store to, what is in it now, and the name, starting as the patch's own.</li>
     <li>Turn <b>SELECT</b> to choose U01–U16.</li>
+    <li>Name it: <b>KNOB 1</b> moves along the eleven places, <b>KNOB 2</b> changes the letter (A–Z, 0–9, space, - + &amp; . /), <b>KNOB 3</b> clears it. The reader says each letter.</li>
     <li>Press <b>SAVE</b> again to store, or <b>HOME</b> to cancel.</li></ol>
     The patches are kept through power-off, and storing one also keeps your octave and transpose. <b>SEL + SAVE</b> loads the Init patch to start from scratch; it writes nothing.</figcaption>
 </figure>
@@ -243,7 +244,7 @@ footer { margin-top: 48px; color: var(--dim); font-size: 13px; border-top: 1px s
   <li><b>Six voices</b>, or <b>mono</b> (Voice page, KNOB 1). In mono the last key held plays; let it go and the note still held comes back. A seventh note takes a voice that has been let go, or else the oldest one.</li>
   <li><b>Glide</b> (Voice page, KNOB 2) works in both: in mono between notes that overlap, in poly each new note slides from the last one played.</li>
   <li><b>Retrigger</b> (Voice page, KNOB 3), for mono: on, each overlapping note restarts the attack; off, the envelope carries on (legato).</li>
-  <li><b>Note latch</b> (ARP): notes keep sounding after you let go. A new chord replaces them; ARP again lets them go.</li>
+  <li><b>Note latch</b> (SEL + ARP): notes keep sounding after you let go. A new chord replaces them; SEL + ARP again lets them go.</li>
   <li><b>Octave</b> (OCT− / OCT+, −2 to +2) and <b>transpose</b> (SEL + OCT, ±12 semitones). Both OCT buttons together go back to 0.</li>
   <li>The keys have no velocity on a stock FM-1: every note plays at the same level.</li>
 </ul>
@@ -298,9 +299,28 @@ SUB (−1/−2 oct)    X-FM, Sub)     │      │      │     ▼
 <p><b>PLAY/STOP</b> plays the target, then the same on your sound. <b>OCT+</b> checks: three tries, and 85 % earns a star (kept; the Hub's list shows them). After three tries the target is shown and said, with your sound drawn over it. <b>OCT−</b> deals another sound; <b>SEL + FX</b> compares yours with where you started.</p>
 <ol start="0" class="small"><li>Getting Around</li><li>The Raw Wave</li><li>The Second Oscillator</li><li>Tuning Two Oscillators</li><li>Oscillator Modes</li><li>The Filter</li><li>Filter Character</li><li>The Amp Envelope</li><li>The Filter Envelope</li><li>LFO Waves</li><li>LFO Destinations</li><li>Playing Styles</li><li>Delay</li><li>Chorus and Reverb</li><li>Patch Design Challenge</li></ol>
 
+<h2 id="gen">The rhythm generator (ARP)</h2>
+<p>Four ways to make Subtract 101 play by itself, so you can shape a sound while it plays music rather than one held note. <b>ARP</b> opens them and steps through them; the one on screen is the one that plays. <b>PLAY/STOP</b> starts and stops it; <b>SEL + PLAY</b> twice taps the tempo (also in Settings). While it plays, the keys you press feed it instead of sounding. It only plays the synth's own six voices, so it costs the synth next to nothing.</p>
+<table>
+  <thead><tr><th>Page</th><th>KNOB 1</th><th>KNOB 2</th><th>KNOB 3</th><th>KNOB 4</th><th>The keys</th></tr></thead>
+  <tbody>
+    <tr><td><b>Arpeggio</b> (ARP 1/4)</td><td>Pattern: up, down, up-down, random, as played</td><td>Rate: 1/4 to 1/32, T triplets</td><td>Octaves: 1–4</td><td>Gate</td><td>The notes held, in turn (latch them with SEL + ARP)</td></tr>
+    <tr><td><b>Chords</b> (ARP 2/4)</td><td>Progression: pop, jazz, rock, doo-wop, epic, minor, sad pop, blues</td><td>Voicing: triad, seventh, open, power</td><td>Rhythm: whole, half, quarter, eighths, offbeat, push</td><td>Key</td><td>A key sets the key</td></tr>
+    <tr><td><b>Euclid</b> (ARP 3/4)</td><td>Steps: 1–16</td><td>Hits, spread as evenly as they fit</td><td>Rotate</td><td>Rate</td><td>The notes held play on each hit</td></tr>
+    <tr><td><b>Turing</b> (ARP 4/4)</td><td>Length: 2–16 steps</td><td>Change: 0 locks the melody, more lets it wander</td><td>Range: 1–3 octaves</td><td>Rate</td><td>The last key is the root (a major pentatonic over it)</td></tr>
+  </tbody>
+</table>
+<figure>
+  <img src="img/screen-arp.png" alt="The Arpeggio page while it plays: the notes of a cycle as bars, the step now lit, then PATTERN, RATE, OCTAVES, GATE">
+  <img src="img/screen-chords.png" alt="The Chords page while it plays: C, G, Am, F, Am lit, the bar's eighths below, then PROGRESSION, VOICING, RHYTHM, KEY">
+  <img src="img/screen-euclid.png" alt="The Euclid page: 3 hits in 8 steps, the step now lit, then STEPS, HITS, ROTATE, RATE">
+  <img src="img/screen-turing.png" alt="The Turing page: the register's bits, then LENGTH, CHANGE, RANGE, RATE">
+  <figcaption>Each page shows what it will play, with the step now lit, and the tempo. The generator's settings are kept (when it stops); they are not part of a patch.</figcaption>
+</figure>
+
 <h2 id="settings">Settings (SEL + GLO)</h2>
 <figure>
-  <img src="img/screen-glo.png" alt="The settings page: MIDI channel Omni, Local Control On, Master Tune 0 c 440.0 Hz, Button glow Low, Page auto-exit Off">
+  <img src="img/screen-glo.png" alt="The settings page: MIDI channel, Local Control, Master Tune, Tempo, Theme, Button glow, Page auto-exit, Ear comfort and Rest reminder">
   <figcaption>
     <p>Hold <b>SEL</b> and press <b>GLO</b>. Turn <b>SELECT</b> to pick a setting and <b>KNOB 1</b> to change it; the screen reader says each one. <b>HOME</b> leaves and keeps your changes (they survive power-off). The keys keep playing, so you can hear Master Tune as you turn it.</p>
   </figcaption>
@@ -311,8 +331,12 @@ SUB (−1/−2 oct)    X-FM, Sub)     │      │      │     ▼
     <tr><td><b>MIDI channel</b></td><td>Omni, 1–16</td><td>The channel Subtract 101 listens on (Omni: all), and sends its keys on (Omni sends on 1).</td></tr>
     <tr><td><b>Local Control</b></td><td>On, Off</td><td>Off: the keys only send MIDI, and the synth plays only what comes in by MIDI. For a computer that plays the notes back.</td></tr>
     <tr><td><b>Master Tune</b></td><td>−50 to +50 cents</td><td>Tunes everything, shown as A's pitch (440 Hz at 0) to match another instrument.</td></tr>
+    <tr><td><b>Tempo</b></td><td>40–240 BPM</td><td>The rhythm generator's speed (SEL + PLAY taps it too).</td></tr>
+    <tr><td><b>Theme</b></td><td>Amber, High Contrast, Gruvbox, Nord, Solarized, Phosphor</td><td>The screen's colours. Each pairs its colour with a lesson-target colour across the colour wheel from it (amber with cyan, green with magenta), so targets always stand out. <b>High Contrast</b> is the easiest to read: bright labels, yellow values, pure black.</td></tr>
     <tr><td><b>Button glow</b></td><td>Off, Low, High</td><td>How brightly the buttons in use glow when they are not lit. A lit button shows a state (a page open, SEL latched, latch on, unsaved changes); REC does nothing and never glows.</td></tr>
     <tr><td><b>Page auto-exit</b></td><td>Off, after 8 s</td><td>Goes back Home by itself when nothing has been turned or pressed for 8 seconds. Off: a page stays until you leave it.</td></tr>
+    <tr><td><b>Ear comfort</b></td><td>Off, On</td><td>For long sessions: softens the top end above about 6 kHz, keeps resonance below a whistle, and plays 3 dB quieter. Off by default: what you hear is then exactly the patch.</td></tr>
+    <tr><td><b>Rest reminder</b></td><td>Off, after 20, 30 or 45 min</td><td>After that much playing, the screen and the reader suggest a short break for your ears. Five quiet minutes count as a rest. Off by default.</td></tr>
   </tbody>
 </table>
 
@@ -327,6 +351,8 @@ SUB (−1/−2 oct)    X-FM, Sub)     │      │      │     ▼
 <ul>
   <li><b>Screen reader.</b> Subtract 101 talks to <a href="https://github.com/charlesvestal/fm1-reader">fm1-reader</a>: every change you make is said (<i>CUTOFF 853 Hz</i>, <i>FILTER ENV 1 OF 3</i>, <i>STORED U01</i>); the first time you turn each control it also says what that control does, and the whole screen is read when the reader asks.</li>
   <li><b>In the emulator</b>, what the firmware says appears under the panel as live text (screen readers announce it), and <i>Speak the screen</i> says it aloud with the browser's voice. Every knob and button can be reached with Tab.</li>
+  <li><b>Readable colours.</b> The High Contrast theme, and every theme's target colour set across the colour wheel from its own (Settings).</li>
+  <li><b>Easy on the ears</b> (both optional): Ear comfort for long sessions, and a rest reminder. Lessons play short phrases rather than held drones.</li>
   <li><b>No accidental changes.</b> Keys only play notes, and the panel's only hold gestures are deliberate (SEL, GLO).</li>
   <li><span class="tag">coming</span> High-Contrast Zoom, Low-Motion, musical earcons and curve sonification (all off unless you switch them on), and key lights that show what to play in lessons.</li>
 </ul>
@@ -340,7 +366,7 @@ SUB (−1/−2 oct)    X-FM, Sub)     │      │      │     ▼
     <tr><td><kbd>W</kbd> <kbd>E</kbd> <kbd>R</kbd> <kbd>Y</kbd> <kbd>U</kbd> <kbd>O</kbd> <kbd>P</kbd> <kbd>[</kbd></td><td>The sharps</td></tr>
     <tr><td><kbd>Shift</kbd> (held)</td><td>SEL</td></tr>
     <tr><td><kbd>Z</kbd> <kbd>X</kbd></td><td>OCT− / OCT+</td></tr>
-    <tr><td><kbd>Space</kbd> · <kbd>Esc</kbd> · <kbd>Enter</kbd></td><td>ARP (latch) · HOME · SAVE</td></tr>
+    <tr><td><kbd>Space</kbd> · <kbd>M</kbd> · <kbd>Esc</kbd> · <kbd>Enter</kbd></td><td>PLAY/STOP · ARP · HOME · SAVE</td></tr>
     <tr><td><kbd>←</kbd> <kbd>→</kbd> · <kbd>↑</kbd> <kbd>↓</kbd> · <kbd>,</kbd> <kbd>.</kbd></td><td>SELECT · PRESETS · ALGORITHM</td></tr>
     <tr><td><kbd>1</kbd> <kbd>2</kbd> · <kbd>3</kbd> <kbd>4</kbd> · <kbd>5</kbd> <kbd>6</kbd> · <kbd>7</kbd> <kbd>8</kbd></td><td>KNOB 1 · 2 · 3 · 4 (down, up)</td></tr>
     <tr><td><kbd>Tab</kbd>, then arrows or <kbd>Space</kbd></td><td>Any knob or button</td></tr>
@@ -368,7 +394,7 @@ SUB (−1/−2 oct)    X-FM, Sub)     │      │      │     ▼
   <tbody>
     <tr><td>The emulator makes no sound</td><td>Click the screen to turn it on. Check that the tab isn't muted and MASTER isn't at zero.</td></tr>
     <tr><td>A knob does something unexpected</td><td>Look under the top line: another page may be open, or SEL latched (white badge). Press HOME.</td></tr>
-    <tr><td>Notes keep sounding</td><td>Note latch is on (ARP lit): press ARP. Or a release is long: turn KNOB 3 left.</td></tr>
+    <tr><td>Notes keep sounding</td><td>The generator plays (PLAY lit): press PLAY/STOP. Note latch is on: press SEL + ARP. Or a release is long: Amp Envelope (ENV 3/3), KNOB 4 left.</td></tr>
     <tr><td>No sound from the speaker on bass patches</td><td>The FM-1's speaker gives almost nothing below about 250 Hz. Use headphones.</td></tr>
     <tr><td>"SAVE FAILED"</td><td>The flash write did not go through. Try again; if it keeps failing, back up and report it with your FM-1's flash chip (M-Flasher shows it).</td></tr>
     <tr><td>The screen shows wrong colours</td><td>Some newer FM-1 screens need a slower setting; report it with a photo.</td></tr>
@@ -378,11 +404,9 @@ SUB (−1/−2 oct)    X-FM, Sub)     │      │      │     ▼
 
 <h2 id="next">Coming next</h2>
 <ul>
-  <li><b>Lessons you can see more of:</b> ghost curves of the target on the screen, a spectrum, and earcons (sounds that mark a target reached).</li>
+  <li><b>Accessibility:</b> High-Contrast Zoom (large print), Low-Motion, earcons, curve sonification, and new jobs for SEL alone.</li>
   <li><b>More settings:</b> velocity (with the Velo mod), and the accessibility switches as they arrive.</li>
-  <li><b>A clearer screen:</b> a spectrum beside the scope, ghost curves for the lessons, and View B (the signal chain).</li>
-  <li><b>Accessibility:</b> High-Contrast Zoom, Low-Motion, earcons, curve sonification.</li>
-  <li><b>View B:</b> the signal chain on the screen, lighting the block you are turning.</li>
+  <li><b>A spectrum</b> beside the scope.</li>
 </ul>
 
 <h2 id="specs">Specifications</h2>

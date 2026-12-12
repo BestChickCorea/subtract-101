@@ -105,7 +105,7 @@ footer { margin-top: 28px; color: var(--dim); font-size: 12px; border-top: 1px s
         <li>Click the screen to turn it on (the browser needs a click before it makes sound).</li>
         <li><b>SELECT</b> chooses the patch: F01–F16 are the factory sounds, U01–U16 yours.</li>
         <li><b>OCT−</b> / <b>OCT+</b> shift the keys; both together go back to 0. <b>SEL</b> + OCT transposes by a semitone.</li>
-        <li><b>ARP</b> is note latch: notes keep sounding after you let go, until a new chord or ARP again.</li>
+        <li><b>ARP</b> opens the rhythm generator (arpeggio, chords, euclid, turing); <b>PLAY/STOP</b> runs it. <b>SEL + ARP</b> is note latch.</li>
         <li><b>MASTER</b> is the volume.</li>
       </ul>
     </section>
@@ -122,7 +122,7 @@ footer { margin-top: 28px; color: var(--dim); font-size: 12px; border-top: 1px s
       <h2>The computer keyboard</h2>
       <ul>
         <li><kbd>A</kbd>–<kbd>'</kbd> are the white keys from F3, <kbd>W</kbd> <kbd>E</kbd> <kbd>R</kbd> <kbd>Y</kbd> <kbd>U</kbd> <kbd>O</kbd> <kbd>P</kbd> <kbd>[</kbd> the sharps (the letters are on the keys).</li>
-        <li><kbd>Shift</kbd> is SEL held. <kbd>Z</kbd> <kbd>X</kbd> octave, <kbd>Space</kbd> ARP (latch), <kbd>Esc</kbd> HOME, <kbd>Enter</kbd> SAVE.</li>
+        <li><kbd>Shift</kbd> is SEL held. <kbd>Z</kbd> <kbd>X</kbd> octave, <kbd>Space</kbd> PLAY/STOP, <kbd>M</kbd> ARP, <kbd>Esc</kbd> HOME, <kbd>Enter</kbd> SAVE.</li>
         <li><kbd>←</kbd> <kbd>→</kbd> SELECT, <kbd>↑</kbd> <kbd>↓</kbd> PRESETS, <kbd>,</kbd> <kbd>.</kbd> ALGORITHM; <kbd>1</kbd> <kbd>2</kbd> KNOB 1, <kbd>3</kbd> <kbd>4</kbd> KNOB 2, <kbd>5</kbd> <kbd>6</kbd> KNOB 3, <kbd>7</kbd> <kbd>8</kbd> KNOB 4.</li>
         <li>Every knob and button can be reached with <kbd>Tab</kbd>: arrows turn a knob, <kbd>Space</kbd> presses a button. Drag a knob up or down, or use the mouse wheel.</li>
       </ul>
@@ -445,7 +445,7 @@ if (WASM_B64.charAt(0) === '{') {
 /* ---- the computer keyboard: A..' white keys from F3, the row above the sharps; Shift is SEL held ---- */
 const KEYMAP = { KeyA: 0, KeyW: 1, KeyS: 2, KeyE: 3, KeyD: 4, KeyR: 5, KeyF: 6, KeyG: 7, KeyY: 8, KeyH: 9, KeyU: 10, KeyJ: 11,
   KeyK: 12, KeyO: 13, KeyL: 14, KeyP: 15, Semicolon: 16, BracketLeft: 17, Quote: 18 };
-const HOLDKEYS = { ShiftLeft: 1, ShiftRight: 1, KeyZ: 12, KeyX: 13, Space: 8, Escape: 6, Enter: 7 };
+const HOLDKEYS = { ShiftLeft: 1, ShiftRight: 1, KeyZ: 12, KeyX: 13, Space: 10, KeyM: 8, Escape: 6, Enter: 7 };
 const TURNKEYS = { ArrowLeft: [EN.SELECT, -1], ArrowRight: [EN.SELECT, 1], ArrowDown: [EN.PRESET, -1], ArrowUp: [EN.PRESET, 1],
   Comma: [EN.ALGO, -1], Period: [EN.ALGO, 1], Digit1: [EN.K1, -1], Digit2: [EN.K1, 1], Digit3: [EN.K2, -1], Digit4: [EN.K2, 1],
   Digit5: [EN.K3, -1], Digit6: [EN.K3, 1], Digit7: [EN.K4, -1], Digit8: [EN.K4, 1] };

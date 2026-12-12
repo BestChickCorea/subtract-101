@@ -87,7 +87,8 @@ Working, and checked on the computer:
 - App: Home draws the whole synth as a live signal chain (mix, detune, cutoff, resonance on KNOB 1-4); eight more
   pages, each a curve over KNOB 1-4 (EDIT oscillators; ENV filter, filter envelope, amp envelope; LFO; FX delay and
   chorus, reverb; SEQ voice); PRESETS and ALGORITHM the two waves; a plain-language line for every control; the
-  battery; SEL a shift for buttons (hold, double-tap latch), A/B compare (SEL + FX), patch browse, save to U01-U16 (kept across power-off), note latch, octave and transpose, MIDI in
+  battery; six colour themes; SEL a shift for buttons (hold, double-tap latch), A/B compare (SEL + FX), patch naming,
+  the rhythm generator (ARP: arpeggio, chords, euclid, turing; PLAY runs it), optional ear comfort and rest reminder, patch browse, save to U01-U16 (kept across power-off), note latch, octave and transpose, MIDI in
   (USB, TRS) and out (USB), a scope, the load meter, screen-reader messages.
 
 GLO settings (MIDI channel, Local Control, Master Tune, button glow, page auto-exit).

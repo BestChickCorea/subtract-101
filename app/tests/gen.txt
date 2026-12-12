@@ -1,0 +1,95 @@
+# The rhythm generator (ARP's pages): ARP opens the one last used and steps through the four; PLAY runs the one
+# shown; held keys feed it; SEL + PLAY taps the tempo; SEL + ARP is note latch; the Hub stops it.
+wait 600
+turn SELECT 8
+wait 30
+tap ARP
+wait 30
+expect focus 9
+expect gen_mode 0
+expect gen_run 0
+# Arp: hold a chord, PLAY: it plays the notes in turn
+key 7 down
+key 11 down
+key 14 down
+wait 50
+tap PLAY
+wait 30
+expect gen_run 1
+wait 1200
+expect voices_any 1
+shot gen-arp.png
+key 7 up
+key 11 up
+key 14 up
+wait 300
+# with the keys let go (no latch) it plays nothing more: the pad's tails fade
+wait 3000
+expect voices 0
+# Chords: ARP again; a key sets the key (E)
+tap ARP
+wait 30
+expect focus 10
+expect gen_mode 1
+key 11 down
+wait 50
+key 11 up
+expect gen_key 4
+wait 2200
+expect voices_3 1
+shot gen-chords.png
+# Euclid: 3 hits in 8
+tap ARP
+wait 30
+expect gen_mode 2
+key 7 down
+wait 1500
+shot gen-euclid.png
+key 7 up
+# Turing
+tap ARP
+wait 30
+expect gen_mode 3
+key 7 down
+wait 50
+key 7 up
+wait 1500
+shot gen-turing.png
+# tap tempo: two taps about 580 ms apart (the simulator's tap holds the button too): 103 BPM
+press SEL
+tap PLAY
+wait 500
+tap PLAY
+release SEL
+wait 30
+expect tempo 103
+# PLAY stops it; the keys play again
+tap PLAY
+wait 3500
+expect gen_run 0
+expect voices 0
+key 7 down
+wait 50
+expect voices 1
+key 7 up
+wait 600
+# SEL + ARP is note latch
+press SEL
+tap ARP
+release SEL
+wait 30
+expect latch 1
+press SEL
+tap ARP
+release SEL
+wait 30
+expect latch 0
+# the Hub stops it
+tap PLAY
+wait 100
+expect gen_run 1
+press SEL
+tap HOME
+release SEL
+wait 100
+expect gen_run 0

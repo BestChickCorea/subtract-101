@@ -16,9 +16,12 @@ Things to try in the emulator
    cutoff (keys 5/6), KNOB 4 resonance (7/8); the screen says what each knob does.
 3. Open the pages: EDIT (oscillators), ENV (filter, then its envelope, then the amp's), LFO,
    FX (delay and chorus, then reverb), SEQ (voice). Press again for the next. HOME goes back.
-4. Hold Shift and press FX to compare your edit with the patch before; SAVE (Enter), pick a
-   U slot, SAVE again. Reload the page: your patch is still there.
-5. "Speak the screen" reads every change aloud; the line under the panel shows it as text.
-6. Connect a MIDI keyboard.
+4. The rhythm generator: press ARP (M), hold a chord, press PLAY (Space). ARP again for
+   chords, euclid and turing.
+5. Hold Shift and press FX to compare your edit with the patch before; SAVE (Enter), name it
+   with KNOB 1 and 2, SAVE again. Reload the page: your patch is still there.
+6. Settings (Shift + GLO): six colour themes, ear comfort, a rest reminder.
+7. "Speak the screen" reads every change aloud; the line under the panel shows it as text.
+8. Connect a MIDI keyboard.
 
 Built {{BUILD}}.

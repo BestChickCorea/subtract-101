@@ -25,6 +25,11 @@ turn K1 12
 wait 30
 expect tune 12
 expect eng_tune_c 12
+# Tempo: 110 -> 120 BPM
+turn SELECT 1
+turn K1 10
+wait 30
+expect tempo 120
 # Theme: AMBER -> GRUVBOX
 turn SELECT 1
 turn K1 2
@@ -85,6 +90,7 @@ expect theme 2
 expect comfort 1
 expect eng_comfort 1
 expect rest 2
+expect tempo 120
 # page auto-exit: a page goes back to Home after 8 s untouched
 tap SEQ
 wait 30
@@ -96,7 +102,7 @@ press SEL
 tap GLO
 release SEL
 wait 30
-turn SELECT -9
+turn SELECT -10
 turn K1 -16
 turn SELECT 1
 turn K1 -1

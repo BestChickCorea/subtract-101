@@ -1,5 +1,13 @@
 # Subtract 101 — M-VAVE FM-1 Subtractive Synthesizer Firmware
-## Guided Curriculum, Lesson Engine & Ear Trainer (v3.2)
+## Guided Curriculum, Lesson Engine & Ear Trainer (v3.3)
+
+**v3.3 (Master Design v2.6):**
+* **References are phrases:** PLAY plays the step's sound running up the chord (root, third, fifth, octave, 170 ms
+  each), then the chord; a mono patch the run alone. The Ear Trainer plays it on the target, then on yours. Fewer
+  held drones: less tiring to listen to for long.
+* Chapter 0 gains **Playing by itself** (step 9, an overview of ARP's four pages; not a rhythm course), and its
+  latch step uses SEL + ARP, as does chapter 1's first step. 78 steps.
+* Optional Ear Comfort and Rest Reminder (GLO) are taught in chapter 0's settings step with the others.
 
 **v3.2 (Home and the buttons, Master Design v2.5):**
 * Controls follow the new map: PRESETS and ALGORITHM are the two waves; Home's KNOB 1–4 are Mix, Detune, Cutoff,
@@ -32,7 +40,7 @@
   recreated by ear.
 * A `DO` step type for actions that are not parameters (latch SEL, change octave, save). `allow_mask` is 64 bits
   (there are 36 parameters).
-* No looper or arpeggiator (Master Design v2.3). `PLAY/STOP` plays a step's reference; Note Latch stays on `ARP`.
+* No looper or arpeggiator (Master Design v2.3). `PLAY/STOP` plays a step's reference; Note Latch stays on `ARP`. (v3.3: the generator returns as a listening aid; latch is SEL + ARP.)
 * Ear Trainer draws from every switch value too.
 
 **v2.2:** Note Latch is ARP. Bass steps ask for headphones (the speaker has almost no output below ~250 Hz).
@@ -172,7 +180,7 @@ typedef struct {
 3. `DO` **The shift key:** SEL is a shift for buttons (SEL + FX compares, SEL + SAVE starts from Init). Double-tap
    SEL to latch it (`EV_SEL_LATCHED`); its light stays on and the badge turns white.
 4. `DO` **The way home:** press HOME (`EV_HOME`): SEL lets go. Home shows the whole synth, sound flowing left to right.
-5. `DO` **Hands free and range:** press ARP (`EV_LATCH_ON`) and play a chord: it keeps sounding. Press OCT+ twice
+5. `DO` **Hands free and range:** press SEL + ARP (`EV_LATCH_ON`) and play a chord: it keeps sounding. Press OCT+ twice
    (`EV_OCTAVE`), then OCT− and OCT+ together to come back (`EV_OCTAVE_RESET`). Press ARP to let go.
 6. `COMPARE` **Before and after:** turn KNOB 3 (cutoff) a little (allowed in this step), then hold SEL and press FX: `A` is
    the sound before, `B` your edit. Again for B.
@@ -180,14 +188,16 @@ typedef struct {
    SAVE again stores it (`EV_SAVED`). The badge `B` goes; the SAVE light goes out.
 8. `OBSERVE` **The pages:** each block on Home has its button under it. EDIT, ENV, LFO, FX and SEQ open pages; pressed
    again, a button goes to its next page (`ENV 2/3`). Each page draws its curve over four cells, KNOB 1–4.
-9. `OBSERVE` **Settings:** SEL + GLO opens them: SELECT picks, KNOB 1 changes, HOME keeps them. MIDI channel and Local
+9. `OBSERVE` **Playing by itself:** ARP has four pages: arpeggio, chords, euclid, turing. Outside lessons PLAY runs
+   the one on screen, and SEL + PLAY taps the tempo. An overview only: chapters on rhythm may follow.
+10. `OBSERVE` **Settings:** SEL + GLO opens them: SELECT picks, KNOB 1 changes, HOME keeps them. MIDI channel and Local
    Control (for playing with a computer), Master Tune (to match another instrument), Button Glow (how
-   brightly the buttons in use glow), Page Auto-Exit. Accessibility switches join them as they arrive: High-Contrast
+   brightly the buttons in use glow), Page Auto-Exit, Tempo, Theme, Ear Comfort and the Rest Reminder. Accessibility switches join them as they arrive: High-Contrast
    Zoom (also GLO held 1.5 s), Low-Motion, earcons, curve sonification (SEQ held 1 s), key-light hints.
 
 #### Chapter 1: The Raw Wave (PRESETS)
 *Start:* `F01`, OSC 1 Wave `0` (Sine), Mix `0`, cutoff `127`, FX off, the Oscillators page (its curve is the wave). *Allowed:* OSC 1 Wave.
-1. `OBSERVE` **Pure fundamental:** press ARP (Note Latch) and a key. The scope shows one smooth curve; the spectrum
+1. `OBSERVE` **Pure fundamental:** press SEL + ARP (Note Latch) and a key. The scope shows one smooth curve; the spectrum
    shows one bar.
 2. `TARGET` **Triangle:** OSC 1 Wave `42` (Tri) ±6. Odd harmonics appear, falling fast.
 3. `TARGET` **Saw:** OSC 1 Wave `85` (Saw). Every harmonic appears.
@@ -436,12 +446,12 @@ A row with no chapter is a bug in this document. Steps are `chapter.step`; "EAR"
 | ENV | Filter → Filter Envelope → Amp Envelope | — | 5.3, 6, 7, 8.1 |
 | LFO | LFO page | — | 9, 10 |
 | EDIT | Oscillators page | — | 1–4, 10.4 |
-| GLO | hold 1.5 s: Zoom | Global settings | 0.8, 0.9 |
+| GLO | hold 1.5 s: Zoom | Global settings | 0.10 |
 | HOME | Home (the chain); releases SEL | Learning Hub | 0.4, 0.8, 2, 3, 5; §1 |
 | SAVE | save flow | Init patch | 0.7, 13.5 |
-| ARP | Note Latch | — (reserved) | 0.5, 1.1 |
+| ARP | the rhythm generator's four pages | Note Latch | 0.9 (generator); 0.5, 1.1 (latch) |
 | SEQ | Voice page; hold 1 s: sonify | — (reserved) | 6.5, 11; 0.8 |
-| PLAY/STOP | lessons: reference; Ear Trainer: listen | lessons: say the step again | §2.1, §4.2; 0.1 |
+| PLAY/STOP | Free Synth: run the generator; lessons: reference phrase; Ear Trainer: listen | Free Synth: tap tempo; lessons: say the step again | 0.9; §2.1, §4.2; 0.1 |
 | REC | — (reserved) | — | not used |
 | Keys | notes, 27 (F3–G5), no velocity on a stock unit | — | 0.1, 11.1–11.3 |
 | Pages and their SEL extras | as Master Design 3C | | 0.8; 2–13; 4.5, 6.2–6.4, 13.3 |
@@ -453,7 +463,7 @@ A row with no chapter is a bug in this document. Steps are `chapter.step`; "EAR"
 | Spectrum, ghost curves, View A / B | 1.1 (spectrum), every TARGET step (ghosts); 0.8 |
 | `OSC2 SILENT` hint, `NOT IN THIS VIEW`, `Locked in this step` | 2.1; §2.1 |
 | Screen reader (spoken changes, step text, SEL + PLAY/STOP) | 0.1; §1 |
-| GLO settings: MIDI Channel, Local Control, Master Tune, Button Glow, Page Auto-Exit | 0.9 |
+| GLO settings: MIDI Channel, Local Control, Master Tune, Tempo, Theme, Button Glow, Page Auto-Exit, Ear Comfort, Rest Reminder | 0.10 |
 | High-Contrast Zoom, Low-Motion, earcons, curve sonification, key-light hints | 0.9; 6.2 (key hint) |
 | Speaker below ~250 Hz (headphones flag) | 3.5, 4.4, 4.5, 14.1 |
 | MIDI in (USB, TRS) and out (USB) | not a lesson (needs other gear): the Guide's MIDI section |

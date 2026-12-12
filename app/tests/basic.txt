@@ -150,8 +150,10 @@ key 11 up
 key 14 up
 wait 2500
 expect voices 0
-# note latch: keys let go, the chord stays; ARP again lets it go
+# note latch (SEL + ARP): keys let go, the chord stays; SEL + ARP again lets it go
+press SEL
 tap ARP
+release SEL
 wait 30
 key 7 down
 wait 50
@@ -159,7 +161,9 @@ key 7 up
 wait 100
 expect latch 1
 expect voices 1
+press SEL
 tap ARP
+release SEL
 wait 3000
 expect voices 0
 # MIDI in plays too

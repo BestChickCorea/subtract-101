@@ -1,11 +1,28 @@
 # Subtract 101 — M-VAVE FM-1 Subtractive Synthesizer Firmware
-## Master Design Document (v2.5)
+## Master Design Document (v2.6)
 
-Document set: Master Design v2.5, Curriculum v3.2, Patch Spec v2.3, Engineering Notes v1.3. Hardware reference: `knowledge-base.md` and the fm1-dev wiki snapshot (`fm1-wiki/`).
+Document set: Master Design v2.6, Curriculum v3.3, Patch Spec v2.3, Engineering Notes v1.3. Hardware reference: `knowledge-base.md` and the fm1-dev wiki snapshot (`fm1-wiki/`).
 
 ---
 
 ### 0. Revision notes
+
+**v2.6 (listening comfort, looks, the generator):**
+* **The rhythm generator (3G)** returns as a listening aid, not a performance tool: something musical to listen to
+  while shaping a sound, instead of one held note. ARP opens four pages (Arpeggio, Chords, Euclid, Turing); PLAY/STOP
+  runs the one on screen; SEL + PLAY taps the tempo; note latch moves to SEL + ARP. Its clock runs in the audio
+  interrupt at block rate (2.9 ms), one step per block at most, never splitting a block (Engineering Notes §4).
+* **Lessons play phrases:** PLAY's reference runs up the chord a note at a time, then plays it (the Ear Trainer: the
+  target, then yours), instead of a held chord.
+* **Themes (GLO):** Amber, High Contrast, Gruvbox, Nord, Solarized, Phosphor. Each pairs its hue with a target colour
+  across the wheel (amber/cyan, yellow/aqua, frost/orange, green/magenta); High Contrast keeps cyan targets and bright
+  labels for readability.
+* **Ear comfort and the rest reminder (GLO, both off by default).** Comfort: 6 dB/oct above ~6 kHz, resonance capped
+  at 85 %, −3 dB. Reminder: after 20, 30 or 45 min of notes sounding (five quiet minutes reset it).
+* **EDITED** replaces the B badge; comparing shows **A: BEFORE**.
+* **Naming on the save screen:** KNOB 1 the place, KNOB 2 the letter, KNOB 3 clears.
+* The settings record is v3 (72 bytes: theme, comfort, rest, tempo, the generator's 17 bytes, 7 spare); v1 and v2
+  records load with these at their defaults.
 
 **v2.5 (Home and the buttons, for a first-time player):**
 * **HOME is a real home:** the whole synth as a live signal chain (OSC 1, OSC 2, mix, filter, amp, effects, out), each
@@ -93,6 +110,8 @@ Transform the M-VAVE FM-1 from a 6-operator FM pocket synth into a **dedicated s
    * **Built (v2.3):** MIDI Channel (`Omni` / `1–16`: in, and out on that channel), Local Control (`On/Off`), Master
      Tune (± 50 c, shown as A in Hz), Button Glow (`Off` / `Low` / `High`: the buttons in use, REC never), Page
      Auto-Exit (`Off` / `8 s`: back to Home).
+   * **Built (v2.6):** Tempo (40–240 BPM), Theme (six), Ear Comfort (`Off` / `On`), Rest Reminder (`Off` / 20 / 30 /
+     45 min).
    * **Brightness: withdrawn.** The FM-1's backlight pin (PA2) is also the key and knob matrix's enable, so
      fm1-base's dimming (PA2 switched on 16-tick cycles) blanks the matrix while dark: at 25 % the knobs missed steps
      on a unit (2026-12-11), and every dimmed level blanks it some of the time. The screen stays full until dimming
@@ -130,9 +149,9 @@ A setting with 8 values or fewer (a type, wave, mode, destination, switch) moves
 | **FX** | **Delay and Chorus** (1/2) ↔ **Reverb** (2/2) | **A/B Compare** (as it was, A ↔ edited, B) |
 | **SEQ** | **Voice**. **Hold 1 s:** Sonify the current curve (when enabled) | — (reserved) |
 | **GLO** | **Hold 1.5 s:** High-Contrast Zoom on/off | **Global Settings** |
-| **SAVE** | **Save:** SELECT picks a U-slot, KNOB 1/2 edit the name, SAVE again stores, HOME cancels | Load **Init Patch** (F01) into the edit buffer |
-| **ARP** | **Note Latch**: notes keep sounding after you let go; a new chord replaces them; ARP again releases | — (reserved) |
-| **PLAY/STOP** | Lessons: play the step's reference. Ear Trainer: listen. Free Synth: — (reserved) | — |
+| **SAVE** | **Save:** SELECT picks a U-slot, KNOB 1 the name's place, KNOB 2 its letter, KNOB 3 clears, SAVE again stores, HOME cancels | Load **Init Patch** (F01) into the edit buffer |
+| **ARP** | **Rhythm generator** (3G): Arpeggio (1/4) → Chords → Euclid → Turing (4/4) | **Note Latch**: notes keep sounding after you let go; a new chord replaces them; again releases |
+| **PLAY/STOP** | Free Synth: start/stop the generator on screen. Lessons: play the step's reference (a phrase). Ear Trainer: listen | Free Synth: tap tempo. Lessons: say the step again |
 | **REC** | — (reserved) | — |
 
 **A/B compare:**
@@ -173,6 +192,20 @@ The panel has an LED in every key and button [wiki: Controls, Teardown]:
   * Held notes stay lit while Note Latch is on.
   * In lessons, a step that asks for a note or interval lights the keys to press.
 
+#### G. The rhythm generator (ARP)
+| Page | KNOB 1 | KNOB 2 | KNOB 3 | KNOB 4 | The keys, while it runs |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| **Arpeggio** (1/4) | Pattern: up, down, up-down, random, as played | Rate: 1/4, 1/8, 1/8T, 1/16, 1/16T, 1/32 | Octaves 1–4 | Gate (1/16 steps) | the notes held, in turn |
+| **Chords** (2/4) | Progression: pop, jazz, rock, doo-wop, epic, minor, sad pop, 12-bar blues | Voicing: triad, seventh, open, power | Rhythm in a bar of eighths: whole, half, quarter, eighths, offbeat, push | Key | a key sets the key |
+| **Euclid** (3/4) | Steps 1–16 | Hits (≤ steps), spread by `(i·hits) mod steps < hits` | Rotate | Rate | the notes held, on each hit (none: the last key) |
+| **Turing** (4/4) | Length 2–16 | Change: the chance (n/16) a bit flips as it comes round | Range 1–3 octaves | Rate | the last key: the root of a major pentatonic |
+
+* The page shown is the one that plays; its view (in place of a curve) shows what it will play with the step lit.
+* While it runs the keys feed it and do not sound; with note latch the notes held stay held.
+* Tempo 40–240 BPM: SEL + PLAY twice, or GLO > Tempo. Its settings are not a patch's: kept in the settings record,
+  written when it stops (a quiet moment) or with GLO.
+* The Learning Hub stops it (PLAY is the lessons' own there).
+
 #### F. Power-on keys
 REC, PLAY, OCT− and OCT− + OCT+ held at power-on belong to bootloaders and rescue tools. This firmware claims no power-on combination.
 
@@ -202,7 +235,7 @@ REC, PLAY, OCT− and OCT− + OCT+ held at power-on belong to bootloaders and r
 ### 5. 240×240 Display UI
 16-row strips over SPI DMA; only changed strips are sent; 30 FPS target.
 1. **Every page, top to bottom:**
-   * Header: the slot and patch name (for a moment, what just changed); badges `A`/`B`, `SEL`, and the battery.
+   * Header: the slot and patch name (for a moment, what just changed); `EDITED` (or `A: BEFORE`), `SEL`, and the battery.
    * The page's name, its button and place at the right (`ENV 1/3`); one line for OSC 1's and OSC 2's waves.
    * **Home: the signal chain** (60 px): OSC 1 and OSC 2 into the mix, the filter (cutoff shown), the amp, the
      effects (what they hold: DRY, CHORUS, ECHO, ROOM), out; each block's fill follows the voices, the envelopes and

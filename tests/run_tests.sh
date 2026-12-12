@@ -10,7 +10,7 @@ python3 tests/libc_check.py
 mkdir -p app/build
 cc -std=gnu99 -Wall -Werror -Ibase/include -Iapp/dsp tests/lessons_check.c app/dsp/sub_patch.c -lm -o app/build/lessons_check
 app/build/lessons_check
-for t in basic backup osc2 glo lessons trainer; do
+for t in basic backup osc2 glo lessons trainer gen; do
     mkdir -p "app/build/host/$t"
     out=$(app/build/host/subtract-101_host "app/tests/$t.txt" "app/build/host/$t" 2>&1)
     echo "$out" | grep -E "^FAIL|^host:" || true
