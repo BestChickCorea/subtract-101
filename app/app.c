@@ -1526,8 +1526,8 @@ static int tr_press(uint32_t b, int sh)
     }
 }
 
-static void wrap_draw(int32_t x, int32_t y, int32_t w, const felucca_font_t *f, int32_t lh, uint32_t maxl,
-                      const char *s, uint16_t col)   /* words wrapped to width w */
+static uint32_t wrap_do(int32_t x, int32_t y, int32_t w, const felucca_font_t *f, int32_t lh, uint32_t maxl,
+                        const char *s, uint16_t col, int draw)   /* words wrapped to width w; the lines it takes */
 {
     char line[64];
     uint32_t n = 0, lines = 0;
@@ -1543,7 +1543,8 @@ static void wrap_draw(int32_t x, int32_t y, int32_t w, const felucca_font_t *f, 
         line[m] = 0;
         if (n && text_w(f, line) > w) {  /* the word goes on the next line */
             line[n] = 0;
-            cv_text(x, y + (int32_t)lines * lh, f, line, col);
+            if (draw)
+                cv_text(x, y + (int32_t)lines * lh, f, line, col);
             lines++;
             n = 0;
             continue;
@@ -1553,8 +1554,33 @@ static void wrap_draw(int32_t x, int32_t y, int32_t w, const felucca_font_t *f, 
     }
     if (n && lines < maxl) {
         line[n] = 0;
-        cv_text(x, y + (int32_t)lines * lh, f, line, col);
+        if (draw)
+            cv_text(x, y + (int32_t)lines * lh, f, line, col);
+        lines++;
     }
+    if (*s)                              /* (more than maxl lines: it does not fit) */
+        lines = maxl + 1u;
+    return lines;
+}
+
+static void wrap_draw(int32_t x, int32_t y, int32_t w, const felucca_font_t *f, int32_t lh, uint32_t maxl,
+                      const char *s, uint16_t col)
+{
+    (void)wrap_do(x, y, w, f, lh, maxl, s, col, 1);
+}
+
+/* Zoom's text: the largest face in which the words fit the box (23, 15, 12 or 10 px), wrapped at word ends */
+static void fit_draw(int32_t x, int32_t y, int32_t w, int32_t h, const char *s, uint16_t col)
+{
+    static const felucca_font_t *const F[4] = {&FONT_M, &FONT_S, &FONT_XS, &FONT_T};
+    static const int32_t LH[4] = {25, 18, 15, 12};
+    uint32_t i;
+    for (i = 0; i < 3u; i++) {
+        uint32_t maxl = (uint32_t)(h / LH[i]);
+        if (maxl && wrap_do(x, y, w, F[i], LH[i], maxl, s, col, 0) <= maxl)
+            break;
+    }
+    wrap_draw(x, y, w, F[i], LH[i], (uint32_t)(h / LH[i]), s, col);
 }
 
 /* -------------------------------------------------------------- the page --- */
@@ -1947,6 +1973,31 @@ static int32_t zoom_focus(uint32_t now)     /* the knob being turned, if it is s
     return NONE;
 }
 
+static void zoom_targets(void)           /* Zoom, a lesson's footer: yours and the target, a row each (two) */
+{
+    const lstep_t *st = les_step();
+    char t[40], g[24];
+    int32_t v, lo, hi;
+    const char *name;
+    uint32_t j, rows = 0;
+    for (j = 0; st->type == L_TARGET && j < st->n && rows < 2u; j++) {
+        if ((st->flags & LF_SEQ) && j != les.stage)
+            continue;
+        zoom_param(st->t[j].p, &v, &lo, &hi, &name, g);
+        t[0] = 0;
+        text_cat(t, name);
+        text_cat(t, " ");
+        text_cat(t, g);
+        cv_text(6, (int32_t)rows * 20, &FONT_S, t, C_WHITE);
+        sub_param_text(st->t[j].p, st->t[j].v, g, sizeof g);
+        t[0] = 0;
+        text_cat(t, "> ");
+        text_cat(t, g);
+        cv_text(234 - text_w(&FONT_S, t), (int32_t)rows * 20, &FONT_S, t, C_GHOST);
+        rows++;
+    }
+}
+
 static void zoom_view(uint32_t now)
 {
     char t[40], g[24];
@@ -2002,26 +2053,8 @@ static void zoom_view(uint32_t now)
         cv_text(6, 124, &FONT_XS, t, C_GRAY);
         return;
     }
-    if (les.mode == HUB_LESSON) {        /* a lesson: the instruction, then its targets */
-        const lstep_t *st = les_step();
-        uint32_t j, rows = 0;
-        wrap_draw(6, 18, 228, &FONT_XS, 15, st->type == L_TARGET ? 5 : 8, st->text, C_WHITE);
-        for (j = 0; st->type == L_TARGET && j < st->n && rows < 2u; j++) {
-            if ((st->flags & LF_SEQ) && j != les.stage)
-                continue;
-            zoom_param(st->t[j].p, &v, &lo, &hi, &name, g);
-            t[0] = 0;
-            text_cat(t, name);
-            text_cat(t, " ");
-            text_cat(t, g);
-            cv_text(6, 96 + (int32_t)rows * 22, &FONT_S, t, C_WHITE);
-            sub_param_text(st->t[j].p, st->t[j].v, g, sizeof g);
-            t[0] = 0;
-            text_cat(t, "> ");
-            text_cat(t, g);
-            cv_text(234 - text_w(&FONT_S, t), 96 + (int32_t)rows * 22, &FONT_S, t, C_GHOST);
-            rows++;
-        }
+    if (les.mode == HUB_LESSON) {        /* a lesson: the instruction, as large as it fits (its targets below) */
+        fit_draw(6, 16, 228, 128, les_step()->text, C_WHITE);
         return;
     }
     for (i = 0; i < 4; i++) {            /* the page's four knobs, a row each */
@@ -2153,6 +2186,9 @@ static void tr_footer(void)              /* the trainer's strip: tries, stars, a
         text_cat(t, " ");
         text_cat(t, les.tgt.name);
         cv_text(6, 14, &FONT_XS, t, C_GHOST);
+    } else if (set.zoom) {               /* Zoom: as large as it fits */
+        fit_draw(6, 13, 228, 30, les.reveal ? "The target is in cyan on each knob. OCT+ deals another." : HINT[les.tier],
+                 C_GRAY);
     } else if (les.reveal) {
         wrap_draw(6, 13, 228, &FONT_T, 12, 2, "The target is in cyan on each knob, yours in white. OCT+ deals another.", C_GRAY);
     } else {
@@ -2173,33 +2209,36 @@ static int32_t param_page(int32_t id, int *sel)   /* which page has this paramet
 
 static void les_draw_menu(void)
 {
-    uint32_t i, top = les.item > 3u ? les.item - 3u : 0u, all = NCHAPTERS + NTIERS;
+    uint32_t rows = set.zoom ? 4u : 6u, i, top = les.item > rows / 2u ? les.item - rows / 2u : 0u,
+             all = NCHAPTERS + NTIERS;
+    int32_t rh = set.zoom ? 28 : 20;     /* (Zoom: four rows in the larger face) */
+    const felucca_font_t *f = set.zoom ? &FONT_S : &FONT_XS;
     char t[24];
-    cv_text(6, 0, &FONT_T, les.item >= NCHAPTERS ? "EAR TRAINER" : "CHAPTERS", C_HI);
-    if (top + 6u > all)
-        top = all - 6u;
-    for (i = top; i < top + 6u && i < all; i++) {
-        int32_t y = 14 + (int32_t)(i - top) * 20;
+    cv_text(6, 0, set.zoom ? &FONT_XS : &FONT_T, les.item >= NCHAPTERS ? "EAR TRAINER" : "CHAPTERS", C_HI);
+    if (top + rows > all)
+        top = all - rows;
+    for (i = top; i < top + rows && i < all; i++) {
+        int32_t y = (set.zoom ? 18 : 14) + (int32_t)(i - top) * rh;
         int on = i == les.item;
         if (on)
-            cv_rect(2, y - 1, 236, 19, C_DIM);
+            cv_rect(2, y - 1, 236, rh - 1, C_DIM);
         if (i >= NCHAPTERS) {            /* the Ear Trainer's tiers, with their stars */
             uint32_t k = i - NCHAPTERS;
             t[0] = 0;
             text_cat(t, "E");
             int_text(t, (int32_t)k + 1, 0);
-            cv_text(8, y + 1, &FONT_XS, t, on ? C_WHITE : C_GRAY);
-            cv_text(30, y + 1, &FONT_XS, TIER_NAME[k] + 13, on ? C_WHITE : C_GRAY);   /* (after "EAR TRAINER: ") */
+            cv_text(8, y + (set.zoom ? 5 : 1), f, t, on ? C_WHITE : C_GRAY);
+            cv_text(30, y + (set.zoom ? 5 : 1), f, TIER_NAME[k] + 13, on ? C_WHITE : C_GRAY);   /* (after "EAR TRAINER: ") */
             t[0] = 0;
             int_text(t, (int32_t)tr_stars(k), 0);
             text_cat(t, " STARS");
-            cv_text(232 - text_w(&FONT_XS, t), y + 1, &FONT_XS, t, on ? C_WHITE : tr_stars(k) ? C_HI : C_DIM);
+            cv_text(232 - text_w(f, t), y + (set.zoom ? 5 : 1), f, t, on ? C_WHITE : tr_stars(k) ? C_HI : C_DIM);
             continue;
         }
         t[0] = 0;
         int_text(t, (int32_t)i, 0);
-        cv_text(8, y + 1, &FONT_XS, t, on ? C_WHITE : C_GRAY);
-        cv_text(30, y + 1, &FONT_XS, CHAPTERS[i].title, on ? C_WHITE : C_GRAY);
+        cv_text(8, y + (set.zoom ? 5 : 1), f, t, on ? C_WHITE : C_GRAY);
+        cv_text(30, y + (set.zoom ? 5 : 1), f, CHAPTERS[i].title, on ? C_WHITE : C_GRAY);
         t[0] = 0;
         if (set.progress[i] >> 15 & 1u) {
             text_cat(t, "DONE");
@@ -2208,9 +2247,10 @@ static void les_draw_menu(void)
             text_cat(t, "/");
             int_text(t, CHAPTERS[i].ns, 0);
         }
-        cv_text(232 - text_w(&FONT_XS, t), y + 1, &FONT_XS, t, on ? C_WHITE : (set.progress[i] >> 15 & 1u) ? C_HI : C_DIM);
+        cv_text(232 - text_w(f, t), y + (set.zoom ? 5 : 1), f, t, on ? C_WHITE : (set.progress[i] >> 15 & 1u) ? C_HI : C_DIM);
     }
-    cv_text(8, 131, &FONT_T, "SELECT: CHAPTER   OCT+: START   HOME: LEAVE", C_GRAY);
+    if (!set.zoom)                       /* (Zoom: the reader and the status line say it; no room) */
+        cv_text(8, 131, &FONT_T, "SELECT: CHAPTER   OCT+: START   HOME: LEAVE", C_GRAY);
 }
 
 
@@ -2901,9 +2941,11 @@ static void draw(void)
 
     /* footer: a scope of the voices (before FX), and the status line */
     cv_begin(240, 60, C_BLACK);
-    if (les.mode == HUB_LESSON && set.zoom) {   /* (Zoom: the instruction is above, in large print) */
-        const char *how = zoom_focus(now) != NONE ? explain(ui.touched_id) : "";
-        wrap_draw(6, 0, 228, &FONT_XS, 14, 3, how, C_AMB);
+    if (les.mode == HUB_LESSON && set.zoom) {   /* (Zoom: the instruction is above; here the targets, or what the knob does) */
+        if (zoom_focus(now) != NONE)
+            fit_draw(6, 0, 228, 42, explain(ui.touched_id), C_AMB);
+        else
+            zoom_targets();
     } else if (les.mode == HUB_LESSON) {        /* the step's instruction */
         wrap_draw(6, 0, 228, &FONT_T, 12, 3, les_step()->text, C_GRAY);
     } else if (les.mode == HUB_TRAIN) {
@@ -2914,12 +2956,13 @@ static void draw(void)
         int recent = now - ui.touched_at < 8000u && ui.touched_enc >= 0 && !ui.glo && !ui.saving
                      && knob_param((uint32_t)ui.touched_enc, 0) == tid;     /* (still on this page) */
         if (ui.glo) {                    /* the setting picked, in plain words */
-            wrap_draw(6, 0, 228, set.zoom ? &FONT_XS : &FONT_T, set.zoom ? 14 : 11, set.zoom ? 3 : 2,
-                      G_ABOUT[ui.glo_item % G_N], C_AMB);
+            if (set.zoom)
+                fit_draw(6, 0, 228, 42, G_ABOUT[ui.glo_item % G_N], C_AMB);
+            else
+                wrap_draw(6, 0, 228, &FONT_T, 11, 2, G_ABOUT[ui.glo_item % G_N], C_AMB);
             x = 236u;
         } else if (les.mode == HUB_OFF && !ui.glo && !ui.saving && set.zoom) {   /* Zoom: the words larger, no scope */
-            wrap_draw(6, 0, 228, &FONT_XS, 14, 3, recent ? explain(tid) : PAGE_ABOUT[ui.focus % F_N],
-                      recent ? C_AMB : C_GRAY);
+            fit_draw(6, 0, 228, 42, recent ? explain(tid) : PAGE_ABOUT[ui.focus % F_N], recent ? C_AMB : C_GRAY);
             x = 236u;
         } else if (les.mode == HUB_OFF && !ui.glo && !ui.saving) {
             wrap_draw(6, 0, 228, &FONT_T, 11, 2, recent ? explain(tid) : PAGE_ABOUT[ui.focus % F_N],
@@ -3005,7 +3048,10 @@ static void draw(void)
                 break;
             }
         }
-        cv_text(6, 44, &FONT_T, t, C_GRAY);
+        if (set.zoom && text_w(&FONT_XS, t) <= 232)   /* (Zoom: larger, where it fits) */
+            cv_text(6, 44, &FONT_XS, t, C_GRAY);
+        else
+            cv_text(6, 44, &FONT_T, t, C_GRAY);
     }
     cv_blit(0, 180);
 }

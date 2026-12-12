@@ -256,7 +256,8 @@ REC, PLAY, OCT− and OCT− + OCT+ held at power-on belong to bootloaders and r
 4. **High-Contrast Zoom (built, v2.6):** the same page in large print, a few things at a time. The knob just turned
    (6 s): its name (FONT_M, the theme's value colour), its value (FONT_L, 31 px), a 16-segment bar, a lesson's target
    (cyan, FONT_S), which knob, and its explanation in FONT_XS (mixed case). Otherwise the page's four knobs a row each
-   (FONT_S name, FONT_M value); in a lesson the instruction (FONT_XS) and its targets. No curve or chain, no scope.
+   (FONT_S name, FONT_M value); in a lesson the instruction in the largest face it fits (M, S, XS: fit_draw), its
+   targets in the footer; the Hub's list four rows in FONT_S; the explanations fitted the same way. No curve or chain, no scope.
    Works in lessons and the Ear Trainer (whose hidden round shows `?`). Any theme; High Contrast pairs best.
 5. **Low-Motion:** static visuals redrawn only on change; no blinking.
 
