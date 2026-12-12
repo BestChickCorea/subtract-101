@@ -1,0 +1,74 @@
+# The end of a chapter: THE AMP ENVELOPE (chapter 7) done start to end is 5 of 5; OCT+ pressed while ON TARGET
+# counts the step; OCT+ on a step not reached leaves it, the chapter ends as not done, and opening it again starts
+# there. Progress is kept at each chapter's end, not only on leaving the Hub.
+wait 600
+press SEL
+tap HOME
+release SEL
+wait 30
+turn SELECT 7
+wait 30
+expect hub_item 7
+tap OCT+
+wait 100
+expect les_ch 7
+expect les_step 0
+# PLUCK: attack 0, decay ~300 ms, sustain 0, release ~30 ms
+turn K2 30
+turn K3 -127
+turn K4 8
+wait 1700
+expect les_done 1
+wait 900
+expect les_step 1
+# SLOW PAD: on target, then OCT+ at once (before the 1.5 s hold): done all the same
+turn K1 57
+turn K3 127
+turn K4 46
+wait 300
+tap OCT+
+wait 100
+expect les_step 2
+expect progress_ch 3
+# ORGAN GATE: passed by with OCT+, not reached
+tap OCT+
+wait 100
+expect les_step 3
+expect progress_ch 3
+# SOFT START and LONG TAIL by their targets (attack still 59 and release 67 from SLOW PAD)
+turn K1 -28
+wait 1700
+wait 900
+expect les_step 4
+turn K4 21
+wait 1700
+wait 900
+# back in the Hub: 4 of 5, not done, and kept through a power cycle
+expect hub 1
+expect progress_ch 27
+reboot
+wait 600
+expect progress_ch 27
+# (the simulator keeps the app's RAM through a reboot, the FM-1 does not: HOME closes the Hub it remembers)
+tap HOME
+wait 30
+expect hub 0
+press SEL
+tap HOME
+release SEL
+wait 30
+turn SELECT -20
+turn SELECT 7
+wait 30
+tap OCT+
+wait 100
+# it opens on the step left
+expect les_ch 7
+expect les_step 2
+expect progress_ch 27
+turn K1 -59
+turn K4 -67
+turn K3 127
+wait 1700
+wait 900
+expect les_step 3

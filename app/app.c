@@ -969,6 +969,12 @@ static void les_back_to_menu(void)
     les.mode = HUB_MENU;
     ui.focus = F_HOME;
     ui.compare = 0;
+    if (memcmp(set.progress, les.prog_was, sizeof les.prog_was) || ui.zoom_dirty) {   /* kept at each chapter's
+                                         * end, so turning off in the Hub loses at most the chapter open */
+        (void)plat_store_save(OBJ_SETTINGS, &set, sizeof set);
+        memcpy(les.prog_was, set.progress, sizeof les.prog_was);
+        ui.zoom_dirty = 0;
+    }
     les_menu_say();
     ui.redraw = 1;
 }
@@ -988,6 +994,9 @@ static void les_next(int dir)            /* OCT+ / OCT-: a step on or back */
     les_ref_stop();
     if (dir > 0 && les_step()->type == L_OBSERVE)   /* an observe step is done when you move on */
         set.progress[les.ch] |= (uint16_t)(1u << les.step);
+    if (dir > 0 && les_step()->type == L_TARGET && les.hit_at &&   /* OCT+ while ON TARGET: done, not skipped */
+        (!(les_step()->flags & LF_SEQ) || les.stage + 1u >= les_step()->n))
+        set.progress[les.ch] |= (uint16_t)(1u << les.step);
     if (dir < 0) {
         if (les.step)
             les.step--;
@@ -1002,7 +1011,19 @@ static void les_next(int dir)            /* OCT+ / OCT-: a step on or back */
     if (les_done_steps(les.ch) == c->ns)
         set.progress[les.ch] |= 0x8000u;
     les_back_to_menu();
-    app_say(set.progress[les.ch] & 0x8000u ? "CHAPTER DONE" : "END OF CHAPTER", CHAPTERS[les.ch].title);
+    if (set.progress[les.ch] & 0x8000u)
+        app_say("CHAPTER DONE", CHAPTERS[les.ch].title);
+    else {                               /* which step was passed by: the chapter opens there next time */
+        char t[32];
+        uint32_t i = 0;
+        while (i + 1u < c->ns && (set.progress[les.ch] >> i & 1u))
+            i++;
+        t[0] = 0;
+        text_cat(t, "STEP ");
+        int_text(t, (int)(i + 1u), 0);
+        text_cat(t, " LEFT: OPEN TO FINISH");
+        app_say("END OF CHAPTER", t);
+    }
 }
 
 static void les_event(uint32_t ev)       /* something happened that a DO step may be waiting for */
@@ -3489,6 +3510,8 @@ int app_expect(const char *what, int *got)
         *got = set.progress[1];
     else if (!strcmp(what, "progress14"))
         *got = set.progress[14];
+    else if (!strcmp(what, "progress_ch"))   /* (tests: the open chapter's steps done, bit 15 the chapter) */
+        *got = set.progress[les.ch];
     else if (!strcmp(what, "osc1"))
         *got = cur.osc1_morph;
     else if (!strcmp(what, "tr_tier"))
