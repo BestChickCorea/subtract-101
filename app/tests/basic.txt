@@ -121,18 +121,34 @@ shot save.png
 tap SAVE
 wait 30
 expect saving 0
-expect slot 16
+expect slot 64
 expect store_writes 2
 reboot
 wait 600
-expect slot 16
+expect slot 64
 expect mode 1
 expect cutoff 107
 expect name_c0 72
 expect name_c1 73
 expect name_c2 0
 # SELECT browses: back to F09 WARM PAD, a chord sounds through chorus and reverb
-turn SELECT -8
+# SEL + SELECT: the other bank at the same number (U01 <-> F01); then SELECT to F09
+press SEL
+turn SELECT 1
+release SEL
+wait 30
+expect slot 0
+press SEL
+turn SELECT 1
+release SEL
+wait 30
+expect slot 64
+press SEL
+turn SELECT -1
+release SEL
+wait 30
+expect slot 0
+turn SELECT 8
 wait 30
 expect slot 8
 key 7 down

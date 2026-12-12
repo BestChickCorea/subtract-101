@@ -50,7 +50,8 @@ static void theme_set(uint32_t i)
 }
 
 #define SR 44117.647f                    /* the FM-1's measured rate (fm1-dev wiki: Audio Output) */
-#define NSLOTS 32u                       /* F01-F16, then U01-U16 */
+#define NUSER 64u                        /* U01-U64 */
+#define NSLOTS (SUB_NFACTORY + NUSER)    /* F01-F64, then U01-U64 */
 #define SET_MAGIC 0x53314D46u            /* "FM1S" settings record */
 
 /* --------------------------------------------------------------- engine --- */
@@ -129,7 +130,7 @@ typedef struct {
 #define SET_V1_SIZE 16u                  /* a v1 record (no progress): loaded, the progress zero */
 #define SET_V2_SIZE 48u                  /* a v2 record (no look or generator): loaded, those at their defaults */
 static settings_t set;
-static Patch_t user[16];                 /* U01-U16 (OBJ_USER, 1,024 bytes) */
+static Patch_t user[NUSER];              /* U01-U32 in OBJ_USER, U33-U64 in OBJ_USER2 (2,048 bytes each) */
 
 static Patch_t stored;                   /* the slot as saved: A */
 static Patch_t cur;                      /* what plays and is edited: B (mirrors the engine's patch) */
@@ -157,7 +158,7 @@ static void ear(uint32_t kind)
 static void settings_defaults(void)
 {
     set.magic = SET_MAGIC;
-    set.version = 3;
+    set.version = 4;
     set.octave = 0;
     set.transpose = 0;
     set.retrigger = 1;
@@ -197,20 +198,31 @@ static void storage_load(void)
         || set.midi_ch > 16u || set.local_off > 1u || set.tune < -50 || set.tune > 50 || set.dim > 3u
         || set.glow > 2u || set.focus_exit > 1u)
         settings_defaults();
-    if (plat_store_load(OBJ_USER, user, sizeof user) != (int)sizeof user)
-        for (i = 0; i < 16u; i++)
+    {   /* U01-U32, then U33-U64; an older save (U01-U16, 1,024 bytes) fills the first 16. Whatever is missing or
+         * fails its check becomes INIT SAW */
+        int a = plat_store_load(OBJ_USER, user, 32u * sizeof user[0]), b;
+        for (i = a > 0 ? (uint32_t)a / sizeof user[0] : 0u; i < 32u; i++)
             user[i].magic = 0;
-    for (i = 0; i < 16u; i++)           /* anything that fails its check becomes INIT SAW */
+        b = plat_store_load(OBJ_USER2, &user[32], 32u * sizeof user[0]);
+        for (i = 32u + (b > 0 ? (uint32_t)b / sizeof user[0] : 0u); i < NUSER; i++)
+            user[i].magic = 0;
+    }
+    for (i = 0; i < NUSER; i++)
         if (!sub_patch_valid(&user[i]))
             sub_patch_factory(0, &user[i]);
+    if (set.version < 4u) {              /* v3 and older numbered U01 as slot 16; now F01-F64 come first */
+        if (set.slot >= 16u)
+            set.slot = (uint8_t)(set.slot - 16u + SUB_NFACTORY);
+        set.version = 4;
+    }
 }
 
 static void slot_patch(uint32_t slot, Patch_t *p)
 {
-    if (slot < 16u)
+    if (slot < SUB_NFACTORY)
         sub_patch_factory(slot, p);
     else
-        *p = user[slot - 16u];
+        *p = user[(slot - SUB_NFACTORY) % NUSER];
 }
 
 static void engine_load(const Patch_t *p)
@@ -426,8 +438,8 @@ void app_say(const char *a, const char *b)
 
 static void slot_name(uint32_t slot, char *t)   /* "F09" / "U01" */
 {
-    uint32_t n = slot % 16u + 1u;
-    t[0] = slot < 16u ? 'F' : 'U';
+    uint32_t n = slot % SUB_NFACTORY + 1u;
+    t[0] = slot < SUB_NFACTORY ? 'F' : 'U';
     t[1] = (char)('0' + n / 10u);
     t[2] = (char)('0' + n % 10u);
     t[3] = 0;
@@ -2558,11 +2570,12 @@ static void store_now(void)
     }
     sub_patch_seal(&cur);
     user[ui.save_slot] = cur;
-    if (plat_store_save(OBJ_USER, user, sizeof user) != 0) {
+    if (plat_store_save(ui.save_slot < 32u ? OBJ_USER : OBJ_USER2, &user[ui.save_slot < 32u ? 0u : 32u],
+                        32u * sizeof user[0]) != 0) {     /* (only the half that holds it) */
         app_say("SAVE", "FAILED");
         return;
     }
-    set.slot = (uint8_t)(16u + ui.save_slot);
+    set.slot = (uint8_t)(SUB_NFACTORY + ui.save_slot);
     (void)plat_store_save(OBJ_SETTINGS, &set, sizeof set);
     stored = cur;
     ui.saving = 0;
@@ -2680,7 +2693,7 @@ static void press(uint32_t b, uint32_t btn)
             char t[24] = "SAVE TO ";
             uint32_t k;
             ui.saving = 1;
-            ui.save_slot = (uint8_t)(set.slot >= 16u ? set.slot - 16u : 0u);
+            ui.save_slot = (uint8_t)(set.slot >= SUB_NFACTORY ? set.slot - SUB_NFACTORY : 0u);
             for (k = 0; k < PATCH_NAME_LEN - 1u; k++)   /* the name starts as the patch's own */
                 ui.save_name[k] = cur.name[k] >= ' ' && cur.name[k] <= 'Z' ? cur.name[k] : ' ';
             for (k = 0; k < PATCH_NAME_LEN - 1u && cur.name[k]; k++)
@@ -2689,7 +2702,7 @@ static void press(uint32_t b, uint32_t btn)
                 ui.save_name[k] = ' ';
             ui.save_name[PATCH_NAME_LEN - 1u] = 0;
             ui.name_pos = 0;
-            slot_name(16u + ui.save_slot, t + 8);
+            slot_name(SUB_NFACTORY + ui.save_slot, t + 8);
             app_say(t, "KNOB 1, 2: NAME  SAVE: STORE");
         }
         break;
@@ -2791,7 +2804,7 @@ static void read_page(void)
         text_cat(t, G_ABOUT[ui.glo_item]);
     } else if (ui.saving) {
         text_cat(t, "SAVE TO ");
-        slot_name(16u + ui.save_slot, v);
+        slot_name(SUB_NFACTORY + ui.save_slot, v);
         text_cat(t, v);
         text_cat(t, ". NAME ");
         text_cat(t, ui.save_name);
@@ -2935,11 +2948,16 @@ static void input(void)
             }
             if (ui.saving) {
                 char t[24] = "SAVE TO ";
-                ui.save_slot = (uint8_t)clamp((int32_t)ui.save_slot + e, 0, 15);
-                slot_name(16u + ui.save_slot, t + 8);
+                ui.save_slot = (uint8_t)clamp((int32_t)ui.save_slot + e, 0, (int32_t)NUSER - 1);
+                slot_name(SUB_NFACTORY + ui.save_slot, t + 8);
                 app_say(t, user[ui.save_slot].name);
             } else {
-                load_slot((uint32_t)clamp((int32_t)set.slot + e, 0, (int32_t)NSLOTS - 1));
+                if (shift()) {           /* SEL + SELECT: the other bank, the same number (F12 <-> U12) */
+                    ui.sel_used = 1;
+                    load_slot(set.slot < SUB_NFACTORY ? set.slot + SUB_NFACTORY : set.slot - SUB_NFACTORY);
+                } else {
+                    load_slot((uint32_t)clamp((int32_t)set.slot + e, 0, (int32_t)NSLOTS - 1));
+                }
                 les_event(EV_BROWSE);
             }
             ui.redraw = 1;
@@ -3125,7 +3143,7 @@ static void draw(void)
     } else if (ui.saving) {               /* the slot, what is there now, and the name being given */
         char sl[8];
         uint32_t k;
-        slot_name(16u + ui.save_slot, sl);
+        slot_name(SUB_NFACTORY + ui.save_slot, sl);
         cv_text(8, 0, &FONT_T, "SAVE TO", C_GRAY);
         cv_text(8, 12, &FONT_L, sl, C_WHITE);
         cv_text(80, 14, &FONT_T, "NOW HOLDS", C_GRAY);

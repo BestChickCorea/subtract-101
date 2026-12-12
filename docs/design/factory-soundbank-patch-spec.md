@@ -1,5 +1,7 @@
 # Subtract 101 — M-VAVE FM-1 Subtractive Synthesizer Firmware
-## Factory Sound Bank & Patch Binary Format Specification (v2.3)
+## Factory Sound Bank & Patch Binary Format Specification (v2.4)
+
+**v2.4:** 128 slots. 48 factory patches added (F17–F64: eight each of bass, lead, pad and keys, six plucks for the arpeggiator, ten drums and effects; table 4E), each levelled by measurement. Your slots grow to U01–U64, stored as two halves of 32 (two store objects, since one holds at most 60 patches). **SEL + SELECT** jumps to the other bank at the same number. Settings record version 4 renumbers a saved U slot (old 16–31 become 64–79). Backup version 2 carries both halves; a version 1 backup still restores U01–U16. F01–F16 and every lesson are unchanged.
 
 **v2.3:** the cross-reference (section 5) follows Curriculum v3.0. The four glides are audible and musical. On the cubic glide curve the earlier bytes (15, 38, 28, 22) gave
 1–13 ms, too short to hear; now F02 `57` (45 ms, a subtle slide), F03 `63` (61 ms, a 303's slide), F05 `70` (84 ms),
@@ -21,11 +23,11 @@ F07 `79` (120 ms, an expressive portamento). Glide sounds only between overlappi
 ---
 
 ### 1. Storage Architecture
-* **32 patch slots:**
-  * **`F01–F16`:** `const` structs in the app image (1,024 bytes).
-  * **`U01–U16`:** one 1,024-byte record in **A/B sectors at `0xD0000` / `0xD1000`**. A 32-byte header (magic, owner tag `FM1S`, sequence number, length, CRC-32) is written **last**. On load the valid copy with the higher sequence wins, so a save cut off by power loss leaves the previous bank in charge.
+* **128 patch slots (v2.4; 32 before):**
+  * **`F01–F64`:** `const` rows in the app image (F17–F64 in table 4E).
+  * **`U01–U64`:** two store objects of 32 patches (2,048 bytes each): `OBJ_USER` (U01–U32) and `OBJ_USER2` at `0xD4000` (U33–U64). Saving rewrites only the half that holds the slot. An older 1,024-byte `OBJ_USER` (U01–U16) still loads; slots it does not hold read as INIT SAW. Each object is one record in **A/B sectors** (`0xD0000` / `0xD1000`, `0xD4000` / `0xD5000`). A 32-byte header (magic, owner tag `FM1S`, sequence number, length, CRC-32) is written **last**. On load the valid copy with the higher sequence wins, so a save cut off by power loss leaves the previous bank in charge.
 * **Validation:** every record and every patch is checked (magic, version, CRC16). Anything that fails is replaced by `F01`. Other firmwares may have left data in these sectors.
-* **Navigation:** `SELECT` scrolls `F01–F16` then `U01–U16`. **SAVE:** SELECT picks the U-slot, KNOB 1/2 edit the name, SAVE again stores, HOME cancels. **`SEL + SAVE`** puts `F01 (INIT SAW)` in the edit buffer without writing flash.
+* **Navigation:** `SELECT` scrolls `F01–F64` then `U01–U64`; **`SEL + SELECT`** jumps to the other bank at the same number (F12 ↔ U12). **SAVE:** SELECT picks the U-slot, KNOB 1/2 edit the name, SAVE again stores, HOME cancels. **`SEL + SAVE`** puts `F01 (INIT SAW)` in the edit buffer without writing flash.
 
 ---
 
@@ -135,7 +137,7 @@ _Static_assert(sizeof(Patch_t) == 64, "Patch_t must be exactly 64 bytes");
 
 ---
 
-### 4. Factory Sound Bank (`F01–F16`)
+### 4. Factory Sound Bank (`F01–F64`; tables A–D are F01–F16)
 
 #### A. Oscillators & Voice (unchanged from v1.0)
 | ID | Patch Name | Cat | OSC1 Morph | Mix | OSC2 Wave | Semi | Detune | Mode | Mod/Sub | Sub Oct | Voice | Glide |
@@ -205,6 +207,61 @@ Measured by the release-pass method (loudest 100 ms of the first 1.5 s, after a 
 | 92 | 107 | 107 | 108 | 100 | 100 | 104 | 91 | 98 | 111 | 93 | 103 | 109 | 86 | 114 | 121 |
 
 Re-check by ear on the unit (headphones and speaker) in the release pass.
+
+#### E. F17–F64 (v2.4), every byte
+
+Fields in the order of `factory_row_t`. Level is the loudness byte, set by measurement so each patch plays at −18 dB ±1 like F01–F16.
+
+| ID | Name | Cat | Morph Mix W2 Semi Det Mode Mod Sub | Filt Cut Res Env KT Drv 24dB | Amp A D S R | Flt A D S R | LFO Wave Dest Rate Depth | Mono Glide | Dly T Mix · Rev Size Mix · Chorus | Level |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| F17 | REESE BASS | BASS | 85 64 SAW 0 25 MIX 0 0 | LPF 62 20 10 32 30 1 | 1 40 110 20 | 2 40 90 20 | SINE CUTOFF 40 10 | 1 40 | 40 0 · 30 10 · OFF | 102 |
+| F18 | FM BASS | BASS | 0 0 SINE 0 0 XFM 60 0 | LPF 80 0 20 48 0 0 | 1 45 60 18 | 1 38 0 18 | SINE PITCH 90 0 | 1 30 | 40 0 · 30 0 · OFF | 103 |
+| F19 | PICK BASS | BASS | 85 30 SQR -12 0 MIX 0 0 | LPF 50 35 40 48 10 1 | 1 42 30 20 | 1 32 0 18 | SINE PITCH 90 0 | 0 0 | 40 0 · 30 0 · OFF | 104 |
+| F20 | DEEP SUB | BASS | 0 0 SAW 0 0 SUB 90 0 | LPF 40 0 0 32 0 1 | 4 40 120 22 | 2 40 100 20 | SINE PITCH 90 0 | 1 20 | 40 0 · 30 0 · OFF | 109 |
+| F21 | GROWL BASS | BASS | 127 64 SAW -12 6 MIX 0 0 | LPF 52 70 20 32 80 1 | 1 40 115 18 | 1 40 80 18 | SINE CUTOFF 80 40 | 1 30 | 40 0 · 30 0 · OFF | 96 |
+| F22 | ROUND BASS | BASS | 42 0 SAW 0 0 SUB 70 0 | LPF 60 15 25 40 0 1 | 1 48 70 24 | 1 40 20 20 | SINE PITCH 90 0 | 0 0 | 40 0 · 30 0 · OFF | 92 |
+| F23 | ACID SQUARE | BASS | 127 0 SAW 0 0 MIX 0 0 | LPF 44 105 58 32 50 1 | 1 40 100 12 | 1 30 0 12 | TRI CUTOFF 80 0 | 1 60 | 60 30 · 30 0 · OFF | 88 |
+| F24 | DUB BASS | BASS | 0 40 TRI -12 0 MIX 0 0 | LPF 46 30 15 32 20 1 | 6 50 100 40 | 4 50 80 40 | TRI CUTOFF 50 20 | 1 20 | 90 40 · 50 30 · OFF | 103 |
+| F25 | SQUARE LEAD | LEAD | 127 30 SQR 12 4 MIX 0 0 | LPF 86 25 20 80 0 0 | 2 30 110 28 | 2 35 80 28 | SINE PITCH 95 14 | 1 70 | 70 40 · 50 30 · OFF | 100 |
+| F26 | CHIP LEAD | LEAD | 127 0 SQR 0 0 MIX 0 0 | LPF 127 0 0 64 0 0 | 1 20 127 8 | 1 20 127 8 | SINE PITCH 110 18 | 1 0 | 40 0 · 30 0 · OFF | 94 |
+| F27 | SAW LEAD | LEAD | 85 64 SAW 0 12 MIX 0 0 | LPF 92 35 25 80 30 1 | 2 30 110 30 | 2 40 70 30 | SINE PITCH 96 12 | 1 45 | 72 45 · 50 40 · I | 97 |
+| F28 | WHISTLE | LEAD | 0 0 SINE 0 0 MIX 0 0 | LPF 110 0 0 64 0 0 | 18 30 120 34 | 2 30 120 30 | SINE PITCH 98 20 | 1 80 | 40 0 · 80 60 · OFF | 100 |
+| F29 | HOLLOW LEAD | LEAD | 42 40 SQR 12 0 MIX 0 0 | LPF 92 25 0 96 0 0 | 6 30 110 32 | 6 30 110 32 | TRI PITCH 94 12 | 1 55 | 50 40 · 60 45 · OFF | 108 |
+| F30 | SCREAMER | LEAD | 85 90 SAW 12 0 SYNC 100 0 | LPF 95 60 30 80 90 1 | 2 30 115 25 | 2 40 80 25 | SINE SHAPE 70 40 | 1 50 | 72 50 · 40 25 · OFF | 96 |
+| F31 | BRASS LEAD | LEAD | 85 64 SAW 0 6 MIX 0 0 | LPF 60 20 45 80 10 1 | 18 35 115 30 | 30 40 70 30 | SINE PITCH 93 8 | 1 30 | 40 0 · 50 30 · OFF | 103 |
+| F32 | FLUTE | LEAD | 42 18 NOISE 0 0 MIX 0 0 | LPF 88 10 10 96 0 0 | 22 30 110 30 | 22 30 90 30 | SINE PITCH 92 10 | 1 25 | 40 0 · 70 50 · OFF | 108 |
+| F33 | STRING MACH | PAD | 85 64 SAW 0 14 MIX 0 0 | LPF 82 5 0 64 0 0 | 50 50 115 66 | 50 50 115 66 | TRI SHAPE 60 20 | 0 0 | 40 0 · 90 80 · II | 100 |
+| F34 | SWEEP PAD | PAD | 85 64 SQR 0 10 MIX 0 0 | LPF 40 60 50 48 0 1 | 60 60 118 80 | 88 88 70 80 | SINE CUTOFF 40 20 | 0 0 | 40 0 · 100 90 · I | 95 |
+| F35 | DARK DRONE | PAD | 85 64 SAW -12 8 MIX 0 0 | LPF 44 50 0 32 20 1 | 60 60 127 100 | 60 60 127 100 | SINE CUTOFF 25 40 | 0 0 | 110 60 · 120 110 · II | 96 |
+| F36 | VOX PAD | PAD | 85 64 SAW 0 10 MIX 0 0 | BPF 70 70 0 64 0 0 | 50 60 118 70 | 50 60 118 70 | TRI CUTOFF 45 25 | 0 0 | 40 0 · 90 80 · II | 107 |
+| F37 | AIR PAD | PAD | 0 40 NOISE 0 0 MIX 0 0 | HPF 90 30 0 64 0 0 | 58 60 118 90 | 58 60 118 90 | SINE CUTOFF 30 30 | 0 0 | 40 0 · 120 120 · II | 117 |
+| F38 | SHIMMER PAD | PAD | 42 50 SINE 12 0 XFM 30 0 | LPF 95 0 0 64 0 0 | 60 60 118 90 | 60 60 118 90 | SINE SHAPE 60 30 | 0 0 | 100 70 · 115 110 · II | 94 |
+| F39 | GLASS PAD | PAD | 0 50 SINE 12 0 XFM 40 0 | BPF 90 40 0 64 0 0 | 55 60 118 80 | 55 60 118 80 | SINE SHAPE 50 20 | 0 0 | 40 0 · 110 100 · II | 112 |
+| F40 | CHOIR AAH | PAD | 85 64 SQR 0 8 MIX 0 0 | BPF 66 55 0 64 0 0 | 50 50 118 70 | 50 50 118 70 | SINE PITCH 90 6 | 0 0 | 40 0 · 100 90 · II | 102 |
+| F41 | ORGAN | KEYS | 0 50 SINE 12 0 SUB 60 0 | LPF 110 0 0 64 0 0 | 1 20 127 9 | 1 20 127 9 | SINE PITCH 100 6 | 0 0 | 40 0 · 50 30 · II | 89 |
+| F42 | PERC ORGAN | KEYS | 0 50 SINE 12 0 MIX 0 0 | LPF 70 10 40 80 0 0 | 1 30 110 10 | 1 35 0 10 | SINE PITCH 100 0 | 0 0 | 40 0 · 50 30 · I | 100 |
+| F43 | MARIMBA | KEYS | 0 40 TRI 12 0 MIX 0 0 | LPF 90 0 20 80 0 0 | 1 44 0 40 | 1 30 0 30 | SINE PITCH 90 0 | 0 0 | 40 0 · 50 30 · OFF | 107 |
+| F44 | HARP PLUCK | KEYS | 42 30 SAW 12 0 MIX 0 0 | LPF 70 20 40 90 0 0 | 1 60 0 60 | 1 45 0 45 | SINE PITCH 90 0 | 0 0 | 60 30 · 80 60 · OFF | 103 |
+| F45 | KALIMBA | KEYS | 0 50 SINE 12 0 XFM 35 0 | LPF 95 0 10 80 0 0 | 1 48 0 48 | 1 40 0 40 | SINE PITCH 90 0 | 0 0 | 40 0 · 60 40 · OFF | 103 |
+| F46 | TOY PIANO | KEYS | 42 50 SINE 12 0 XFM 55 0 | LPF 100 0 0 80 0 0 | 1 42 0 40 | 1 40 0 40 | SINE PITCH 90 0 | 0 0 | 40 0 · 40 30 · OFF | 113 |
+| F47 | VIBES | KEYS | 0 30 SINE 12 0 MIX 0 0 | LPF 100 0 0 80 0 0 | 1 70 0 70 | 1 60 0 60 | SINE PITCH 85 4 | 0 0 | 40 0 · 80 60 · I | 97 |
+| F48 | BELL TONES | KEYS | 0 50 SINE 12 7 XFM 90 0 | LPF 110 0 0 80 0 0 | 1 80 0 80 | 1 70 0 70 | SINE PITCH 90 0 | 0 0 | 40 0 · 100 80 · OFF | 97 |
+| F49 | PLUCK SEQ | ARP | 85 0 SAW 0 0 MIX 0 0 | LPF 48 60 50 64 0 1 | 1 40 0 30 | 1 36 0 30 | SINE PITCH 90 0 | 0 0 | 72 60 · 50 30 · OFF | 108 |
+| F50 | BLIP | ARP | 127 50 SQR 12 0 MIX 0 0 | LPF 90 0 0 64 0 0 | 1 22 0 20 | 1 22 0 20 | SINE PITCH 90 0 | 0 0 | 50 60 · 40 30 · OFF | 119 |
+| F51 | FIFTH STAB | ARP | 85 64 SAW 7 6 MIX 0 0 | LPF 70 30 40 64 0 1 | 1 36 30 30 | 1 34 0 30 | SINE PITCH 90 0 | 0 0 | 40 0 · 70 50 · OFF | 111 |
+| F52 | PIZZ | ARP | 85 40 TRI 12 0 MIX 0 0 | LPF 66 10 35 90 0 0 | 1 34 0 34 | 1 30 0 30 | SINE PITCH 90 0 | 0 0 | 40 0 · 70 60 · OFF | 120 |
+| F53 | DIGI PLUCK | ARP | 127 60 SAW 12 0 SYNC 70 0 | LPF 80 30 30 64 0 0 | 1 38 0 36 | 1 32 0 30 | SINE PITCH 90 0 | 0 0 | 60 40 · 40 30 · OFF | 109 |
+| F54 | BELL ARP | ARP | 0 50 SINE 12 0 XFM 70 0 | LPF 100 0 0 80 0 0 | 1 52 0 52 | 1 50 0 50 | SINE PITCH 90 0 | 0 0 | 72 60 · 80 60 · OFF | 105 |
+| F55 | KICK BOOM | FX | 0 0 SINE 0 0 MIX 0 0 | LPF 50 0 0 0 10 1 | 1 38 0 30 | 1 30 0 30 | SINE PITCH 90 0 | 1 0 | 40 0 · 30 0 · OFF | 118 |
+| F56 | SNARE | FX | 42 80 NOISE 0 0 MIX 0 0 | LPF 108 0 0 0 30 0 | 1 42 0 40 | 1 42 0 40 | SINE PITCH 90 0 | 0 0 | 40 0 · 40 30 · OFF | 110 |
+| F57 | HI-HAT | FX | 0 127 NOISE 0 0 MIX 0 0 | HPF 104 10 0 0 0 0 | 1 30 0 28 | 1 30 0 28 | SINE PITCH 90 0 | 0 0 | 40 0 · 30 0 · OFF | 117 |
+| F58 | OPEN HAT | FX | 0 127 NOISE 0 0 MIX 0 0 | HPF 108 10 0 0 0 0 | 1 40 0 40 | 1 40 0 40 | SINE PITCH 90 0 | 0 0 | 40 0 · 30 20 · OFF | 111 |
+| F59 | CLAP | FX | 0 127 NOISE 0 0 MIX 0 0 | LPF 100 10 0 0 0 0 | 1 40 0 40 | 1 40 0 40 | SINE PITCH 90 0 | 0 0 | 40 0 · 60 60 · OFF | 121 |
+| F60 | RISER | FX | 0 127 NOISE 0 0 MIX 0 0 | BPF 50 70 63 0 0 0 | 55 60 127 40 | 80 60 127 40 | SINE PITCH 90 0 | 0 0 | 40 0 · 90 70 · OFF | 102 |
+| F61 | LASER ZAP | FX | 127 50 SQR 12 0 XFM 120 0 | LPF 40 100 63 64 0 1 | 1 38 0 30 | 1 36 0 20 | SINE PITCH 90 0 | 1 0 | 40 60 · 40 30 · OFF | 113 |
+| F62 | RAIN | FX | 0 127 NOISE 0 0 MIX 0 0 | BPF 100 30 0 0 0 0 | 60 60 127 80 | 60 60 127 80 | SH CUTOFF 115 80 | 0 0 | 40 0 · 110 100 · OFF | 99 |
+| F63 | UFO | FX | 0 50 SINE 7 0 XFM 80 0 | LPF 100 0 0 64 0 0 | 30 60 127 80 | 30 60 127 80 | SINE SHAPE 85 120 | 0 0 | 90 70 · 110 90 · II | 94 |
+| F64 | ALARM | FX | 127 0 SQR 0 0 MIX 0 0 | LPF 100 0 0 64 0 0 | 1 20 127 20 | 1 20 127 20 | SQR PITCH 90 127 | 1 0 | 40 0 · 30 0 · OFF | 94 |
 
 ---
 

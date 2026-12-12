@@ -8,7 +8,7 @@ tap SAVE
 wait 30
 tap SAVE
 wait 30
-expect slot 16
+expect slot 64
 expect cutoff 107
 # backed up, as the site's backup page or tools/fm1_backup.py would
 backup out:u.s101bak
@@ -25,12 +25,12 @@ expect cutoff 67
 restore out:u.s101bak
 wait 300
 expect restore_rc 0
-expect slot 16
+expect slot 64
 expect cutoff 107
 expect edited 0
 reboot
 wait 600
-expect slot 16
+expect slot 64
 expect cutoff 107
 # a damaged backup changes nothing
 turn K3 -40
@@ -51,3 +51,30 @@ expect cutoff 87
 restore out:v.s101bak
 wait 300
 expect cutoff 87
+# U40 (the second half: OBJ_USER2) stored, kept through a power cycle, and in a backup
+turn SELECT 200
+wait 30
+expect slot 127
+press SEL
+turn SELECT 1
+release SEL
+wait 30
+expect slot 63
+turn SELECT 1
+wait 30
+expect slot 64
+turn K3 -10
+wait 30
+tap SAVE
+wait 30
+turn SELECT 39
+wait 30
+tap SAVE
+wait 30
+expect slot 103
+reboot
+wait 600
+expect slot 103
+expect edited 0
+backup out:u2.s101bak
+wait 100

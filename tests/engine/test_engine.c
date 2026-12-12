@@ -92,10 +92,11 @@ static void test_format(void)
     CHECK(offsetof(Patch_t, filter_slope) == 52, "slope at %zu", offsetof(Patch_t, filter_slope));
     CHECK(offsetof(Patch_t, crc16) == 62, "crc at %zu", offsetof(Patch_t, crc16));
     CHECK(sub_crc16((const uint8_t *)"123456789", 9) == 0x29B1, "CRC-16/CCITT-FALSE check value");
-    for (i = 0; i < 16; i++) {
+    for (i = 0; i < SUB_NFACTORY; i++) {   /* (F17-F64: valid, named; F01-F16 also by the spec's names) */
         sub_patch_factory(i, &p);
         CHECK(sub_patch_valid(&p), "F%02u not valid", i + 1);
-        CHECK(!strcmp(p.name, NAMES[i]), "F%02u named %s", i + 1, p.name);
+        CHECK(i >= 16 || !strcmp(p.name, NAMES[i]), "F%02u named %s", i + 1, p.name);
+        CHECK(p.name[0] != 0, "F%02u has no name", i + 1);
     }
     /* spot values straight from the spec's tables */
     sub_patch_factory(1, &p);   /* F02 */
@@ -310,7 +311,7 @@ static double loudness_db(const float *l, const float *r, uint32_t n)
 static void test_factory(const char *dir)
 {
     uint32_t i, n = (uint32_t)(4.0f * SR), j;
-    for (i = 0; i < 16; i++) {
+    for (i = 0; i < SUB_NFACTORY; i++) {
         Patch_t p;
         char path[256];
         double peak = 0, r1;

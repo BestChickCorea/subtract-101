@@ -65,7 +65,7 @@ static const lstep_t CH0[] = {
     {.type = L_OBSERVE, .title = "YOUR EARS FIRST",
      .text = "Turn MASTER to a comfortable level and play a chord. SEL + PLAY/STOP says a step again. OCT+ goes on."},
     {.type = L_DO, .event = EV_BROWSE, .allow = LA_BROWSE, .title = "BROWSE SOUNDS",
-     .text = "Turn SELECT to another patch. F01-F16 are the factory sounds, U01-U16 your own."},
+     .text = "Turn SELECT to another patch. F01-F64 are the factory sounds, U01-U64 your own. SEL + SELECT jumps between them."},
     {.type = L_DO, .event = EV_SEL_LATCHED, .title = "THE SHIFT KEY",
      .text = "SEL with a button does more (SEL + FX compares). Tap SEL alone: the screen read aloud. Double-tap SEL to latch it."},
     {.type = L_DO, .event = EV_HOME, .title = "THE WAY HOME",

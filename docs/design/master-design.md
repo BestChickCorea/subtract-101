@@ -143,7 +143,7 @@ Transform the M-VAVE FM-1 from a 6-operator FM pocket synth into a **dedicated s
 | Control | Turn |
 | :--- | :--- |
 | **MASTER** | Output volume |
-| **SELECT** | Patch scroll `F01–F16`, `U01–U16` / menu navigate |
+| **SELECT** | Patch scroll `F01–F64`, `U01–U64` / menu navigate. **SEL + SELECT:** the other bank at the same number |
 | **PRESETS** | **OSC 1 Wave Morph** (Sine → Tri → Saw → Square), on every page |
 | **ALGORITHM** | **OSC 2 Wave** (Sine, Tri, Saw, Square, Noise), on every page |
 | **KNOB 1–4** | The open page's four settings (3C). SEL changes none of them. |
@@ -325,7 +325,7 @@ REC, PLAY, OCT− and OCT− + OCT+ held at power-on belong to bootloaders and r
 5. **Note Latch** (done), and the screen redesign: View A/B, spectrum, ghost curves.
 6. **Earcons & sonification.**
 7. **Learning Hub:** lesson engine, 15 chapters (Curriculum v3.0), ghost curves and the Ear Trainer: **built**.
-8. **Release:** loudness pass over F01–F16 on headphones and the speaker, soak tests, both flash parts, both screen types.
+8. **Release:** loudness pass over F01–F64 on headphones and the speaker, soak tests, both flash parts, both screen types.
 
 **Public pages (from Phase 1, published at release):**
 * **Install page:** connect, install, back up and restore over Web MIDI (Chrome/Edge). It covers requirements, a backup first (M-Flasher), how to go back to stock, and a troubleshooting table, with licence and package hash in the footer.

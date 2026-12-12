@@ -17,14 +17,16 @@
 /* the store: the app's objects and their flash sectors (each object a pair: A and B).
  * docs/design/master-design.md section 7: 0xD0000-0xD3FFF, clear of the update staging, V15's loader and
  * settings, and key_mac. OBJ_PANEL is the unit's panel calibration, at fm1-base's usual place. */
-enum { OBJ_USER, OBJ_SETTINGS, OBJ_PANEL, OBJ_NOBJ };
-#define APP_STORE_MAP {0xD0000u, 0xD2000u, 0xDC000u}
+enum { OBJ_USER, OBJ_SETTINGS, OBJ_PANEL, OBJ_USER2, OBJ_NOBJ };   /* (OBJ_USER: U01-U32, OBJ_USER2: U33-U64; an object
+                                                                   * holds at most 3,840 bytes, 60 patches) */
+#define APP_STORE_MAP {0xD0000u, 0xD2000u, 0xDC000u, 0xD4000u}
 
 /* backup and restore over USB (fm1.toml backup = true; base/include/plat.h "Backup and restore"): the U patches and
  * the settings, not the panel's calibration (the unit's own) */
-#define APP_BACKUP_OBJS {OBJ_USER, OBJ_SETTINGS}
+#define APP_BACKUP_OBJS {OBJ_USER, OBJ_SETTINGS, OBJ_USER2}
 #define APP_BACKUP_MAGIC 0x31303153u    /* "S101", little-endian */
-#define APP_BACKUP_VERSION 1u
+#define APP_BACKUP_VERSION 2u                  /* 2: U33-U64 (OBJ_USER2) at the end */
+#define APP_BACKUP_VERSION_MIN 1u              /* a v1 backup (U01-U16, the settings) restores too; U17-U64 stay as they were */
 #define APP_BACKUP_WHAT "replaces all U patches"
 int app_backup_playing(void);
 void app_backup_flush(void);

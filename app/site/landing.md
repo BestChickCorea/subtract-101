@@ -3,7 +3,7 @@
 Subtract 101 turns the M-VAVE FM-1 into a classic two-oscillator subtractive synthesizer. It has a morphing
 oscillator and a second one with sync, cross-FM and a sub, a resonant filter (24 and 12 dB low-pass, band-pass,
 high-pass), two envelopes and an LFO, six voices or mono with glide, and chorus, ping-pong delay and reverb. Every
-main control is one knob away, sixteen factory patches show what it can do, and it talks to a screen reader.
+main control is one knob away, 64 factory patches show what it can do, and it talks to a screen reader.
 
 ![Subtract 101 on the FM-1's screen: F09 WARM PAD, its oscillator and filter settings on six cards, the scope below](img/screen-home.png "Subtract 101 on the FM-1's screen")
 
