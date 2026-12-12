@@ -1097,11 +1097,10 @@ static int les_press(uint32_t b, int sh)
             les_ref_play();
         }
         return 1;
-    case B_GLO:                          /* (GLO held: Zoom works here too) */
+    case B_GLO:                          /* SEL + GLO: the settings, over the lesson (HOME back); GLO held: Zoom */
         if (sh)
-            app_say("SETTINGS", "NOT IN A LESSON");
-        else
-            ui.glo_down = plat_ms();
+            return 0;
+        ui.glo_down = plat_ms();
         return 1;
     case B_SAVE:
         if (!(st->allow & LA_SAVE)) {
@@ -2859,10 +2858,8 @@ static void draw(void)
 
     /* main: save screen, or PRESETS / ALGORITHM and the four knobs for the layer and page in force */
     cv_begin(240, 144, C_BLACK);
-    if (les.mode == HUB_MENU) {
+    if (les.mode == HUB_MENU) {          /* (the save screen and settings show in a lesson too: what it teaches) */
         les_draw_menu();
-    } else if (les.mode == HUB_LESSON || les.mode == HUB_TRAIN) {
-        page_view(now, sh);
     } else if (ui.glo) {
         /* six rows at a time, scrolling with the one picked; a bar at the right shows where in the list */
         uint32_t first = ui.glo_item < 2u ? 0u : ui.glo_item - 2u;
@@ -2987,7 +2984,8 @@ static void draw(void)
             uint32_t j;
             t[0] = 0;
             text_cat(t, st->type == L_CHALLENGE ? "OCT+ SCORE" : "OCT+ NEXT");
-            text_cat(t, ui.focus ? "  OCT- BACK  PLAY: HEAR  HOME: HOME" : "  OCT- BACK  PLAY: HEAR  HOME: HUB");
+            text_cat(t, ui.saving ? "  SAVE: STORE  HOME: CANCEL" : ui.glo ? "  HOME: BACK TO THE STEP"
+                        : ui.focus ? "  OCT- BACK  PLAY: HEAR  HOME: HOME" : "  OCT- BACK  PLAY: HEAR  HOME: HUB");
             for (j = 0; st->type == L_TARGET && j < st->n; j++) {   /* a target on another page: say where */
                 int sl = 0, here = 0;
                 int32_t pg = param_page(st->t[j].p, &sl), k;

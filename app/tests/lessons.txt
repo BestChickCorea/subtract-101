@@ -142,3 +142,19 @@ expect eng_osc1 127
 tap HOME
 tap HOME
 wait 30
+# in a lesson the settings show, as in Free Synth (chapter 0's last step teaches them); HOME goes back to the step
+expect hub 1
+turn SELECT -20
+tap OCT+
+wait 100
+expect hub 2
+press SEL
+tap GLO
+release SEL
+wait 300
+expect glo 1
+expect hub 2
+tap HOME
+wait 30
+expect glo 0
+expect hub 2

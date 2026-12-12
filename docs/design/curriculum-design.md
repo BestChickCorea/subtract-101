@@ -74,6 +74,7 @@ when playing**, so what you learn carries straight over to Free Synth mode and t
 | The step's allowed controls | Edit as normal |
 | Other knobs | **Soft-locked:** no change, a "Locked in this step" pop-up, and a boundary earcon (if earcons are on) |
 | Page buttons (EDIT, ENV, LFO, FX, SEQ, HOME) | Open pages as in Free Synth; locked knobs stay locked |
+| SAVE (where the step allows), SEL + GLO | The save screen and the settings show over the lesson, as in Free Synth; HOME goes back to the step |
 | **OCT+** | Next step (observe steps) / skip step (target steps) |
 | **OCT−** | Previous step |
 | **SEL + FX** | A/B compare: the chapter's starting sound (A) ↔ your edit (B); in a challenge, Init (A) |
@@ -185,7 +186,8 @@ typedef struct {
 6. `COMPARE` **Before and after:** turn KNOB 3 (cutoff) a little (allowed in this step), then hold SEL and press FX: `A` is
    the sound before, `B` your edit. Again for B.
 7. `DO` **Start clean, keep your work:** SEL + SAVE loads the Init patch (`EV_INIT`). SAVE, turn SELECT to a U slot,
-   SAVE again stores it (`EV_SAVED`). The badge `B` goes; the SAVE light goes out.
+   name it (KNOB 1 the place, KNOB 2 the letter), SAVE again stores it (`EV_SAVED`). The save screen shows over the
+   lesson, as in Free Synth. The badge `B` goes; the SAVE light goes out.
 8. `OBSERVE` **The pages:** each block on Home has its button under it. EDIT, ENV, LFO, FX and SEQ open pages; pressed
    again, a button goes to its next page (`ENV 2/3`). Each page draws its curve over four cells, KNOB 1–4.
 9. `OBSERVE` **Playing by itself:** ARP has four pages: arpeggio, chords, euclid, turing. Outside lessons PLAY runs

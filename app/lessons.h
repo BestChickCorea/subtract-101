@@ -74,7 +74,7 @@ static const lstep_t CH0[] = {
     {.type = L_COMPARE, .allow = LA(P_CUTOFF), .title = "BEFORE AND AFTER",
      .text = "Turn KNOB 3 (CUTOFF) a little, then hold SEL and press FX: A is the sound before, B your edit."},
     {.type = L_DO, .event = EV_SAVED, .allow = LA_SAVE | LA(P_CUTOFF), .title = "KEEP YOUR WORK",
-     .text = "SEL + SAVE starts from Init. SAVE, turn SELECT to a U slot, SAVE again to store it."},
+     .text = "SEL + SAVE starts from Init. SAVE, pick a U slot with SELECT, name it with KNOB 1 and 2, SAVE again to store."},
     {.type = L_OBSERVE, .title = "THE PAGES",
      .text = "Each block on Home has a button under it. EDIT, ENV, LFO, FX and SEQ open pages; press again for the next."},
     {.type = L_OBSERVE, .title = "PLAYING BY ITSELF",
