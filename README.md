@@ -1,4 +1,5 @@
 # Subtract 101
+<img width="240" height="240" alt="Home" src="https://github.com/user-attachments/assets/208570db-43d3-4b6b-a20b-9b9c57d34d76" />
 
 **[Try it in the browser](https://bestchickcorea.github.io/subtract-101/emu/)** (no FM-1 needed, with sound) ·
 **[Install](https://bestchickcorea.github.io/subtract-101/install/)** (Chrome or Edge, over USB) ·
@@ -18,6 +19,7 @@ Design: [docs/design/](docs/design/) (master design, curriculum, patch spec, eng
 Hardware reference: the [fm1-dev wiki](https://fm1-dev.github.io/wiki/).
 
 Built on [fm1-base](https://github.com/charlesvestal/fm1-base) (MPL-2.0), on felucca-bsp: `base/` is a submodule.
+<img width="2060" height="2968" alt="Subtract 101 Screens" src="https://github.com/user-attachments/assets/0958ab50-ea13-46a0-b1b5-1e15a6d5594e" />
 
 ## Layout
 
