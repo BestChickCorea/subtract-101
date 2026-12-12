@@ -1,11 +1,16 @@
 # Subtract 101
 
+**[Try it in the browser](https://bestchickcorea.github.io/subtract-101/emu/)** (no FM-1 needed, with sound) ·
+**[Install](https://bestchickcorea.github.io/subtract-101/install/)** (Chrome or Edge, over USB) ·
+**[Guide](https://bestchickcorea.github.io/subtract-101/manual/)** (how to use it)
+
 A two-oscillator subtractive synthesizer firmware for the M-VAVE FM-1, made for learning and accessibility: chorus,
 ping-pong delay and reverb, a Learning Hub of 15 sound-design chapters and an Ear Trainer, a live signal-chain Home
 screen, a rhythm generator, six colour themes and a large-print Zoom. Unofficial: not made or endorsed by M-VAVE.
 
-**Download:** the [releases](https://github.com/BestChickCorea/subtract-101/releases) (v0.1-beta: early testing;
-back up your FM-1 first). Try it first in the emulator, in `site/`.
+**Download:** the [releases](https://github.com/BestChickCorea/subtract-101/releases) (beta: early testing; back up
+your FM-1 first, from the [Back up](https://bestchickcorea.github.io/subtract-101/backup/) page). The same installer,
+emulator and guide also come as files in `site/`, to use offline.
 
 Licence: [MPL-2.0](LICENSE), as fm1-base's.
 
