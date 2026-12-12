@@ -35,7 +35,7 @@ const render = (ms) => {                        // ms of audio, in the worklet's
   return peak;
 };
 
-check(ex.web_nobj() === 3, `three store objects (got ${ex.web_nobj()})`);
+check(ex.web_nobj() === 4, `four store objects (U01-U32, settings, panel, U33-U64) (got ${ex.web_nobj()})`);
 const quiet = render(800);
 check(quiet < 1e-4, `silent at boot (peak ${quiet.toExponential(2)})`);
 const blits0 = ex.web_blits();
