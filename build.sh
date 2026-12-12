@@ -12,4 +12,10 @@ python3 base/tools/build.py app "$@"
 case " $* " in
     *" --host "*|*" --web "*|*" --rfm1 "*) exit 0 ;;     # (no package from these)
 esac
-python3 tools/make_installer.py app/build/subtract-101.fwsc "${OUT:-build/site}"
+pkg=app/build/subtract-101.fwsc         # (a release's package carries its version: subtract-101-X.Y.fwsc)
+prev=
+for a in "$@"; do
+    [ "$prev" = --release ] && pkg="app/build/subtract-101-$a.fwsc"
+    prev=$a
+done
+python3 tools/make_installer.py "$pkg" "${OUT:-build/site}"
