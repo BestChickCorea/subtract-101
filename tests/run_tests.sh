@@ -18,6 +18,13 @@ for t in basic backup osc2 glo lessons lesson_save trainer gen zoom; do
     echo "$out" | grep -q "EXPECTATIONS FAILED" && exit 1
     echo "host simulator, $t: $(echo "$out" | grep -c '^  ok') checks passed"
 done
+# every lesson target, reached with the real buttons and knobs (generated from app/lessons.h and the page table)
+python3 tests/lesson_walk.py app/build/host/lesson_walk.txt
+mkdir -p app/build/host/lesson_walk
+out=$(app/build/host/subtract-101_host app/build/host/lesson_walk.txt app/build/host/lesson_walk 2>&1)
+echo "$out" | grep -E "^FAIL" || true
+echo "$out" | grep -q "EXPECTATIONS FAILED" && exit 1
+echo "host simulator, lesson walk: $(echo "$out" | grep -c '^  ok') checks passed"
 # the browser emulator's app.wasm, headless (needs node and a wasm build: tools/build_web.sh makes it)
 if command -v node >/dev/null 2>&1 && [ -f app/build/emu/app.wasm ]; then
     node tests/web/emu_smoke.mjs app/build/emu/app.wasm | tail -1

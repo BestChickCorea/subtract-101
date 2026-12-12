@@ -8,6 +8,10 @@
 * Chapter 0 gains **Playing by itself** (step 9, an overview of ARP's four pages; not a rhythm course), and its
   latch step uses SEL + ARP, as does chapter 1's first step. 78 steps.
 * Optional Ear Comfort and Rest Reminder (GLO) are taught in chapter 0's settings step with the others.
+* **Every target step opens the page of its target** when it starts (43 steps), except where the step teaches the
+  button itself ("Press EDIT for the Oscillators page"); steps over two pages say how to get between them. The page
+  buttons always work in a lesson (EDIT and LFO were wrongly locked by a rule left from before pages).
+  `tests/lesson_walk.py` checks all 95 targets with the real buttons and knobs on every build.
 
 **v3.2 (Home and the buttons, Master Design v2.5):**
 * Controls follow the new map: PRESETS and ALGORITHM are the two waves; Home's KNOB 1–4 are Mix, Detune, Cutoff,

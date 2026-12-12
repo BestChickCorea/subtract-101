@@ -350,6 +350,7 @@ static struct {
     uint32_t played_ms, rest_t, quiet_ms; /* the rest reminder: time spent playing, the last look, quiet since */
     uint8_t gen_dirty;                   /* the generator's settings changed: saved when it stops or a page closes */
     uint8_t zoom_dirty;                  /* Zoom toggled in the Hub: saved when it closes */
+    uint8_t last_locked;                 /* the last turn was refused: locked in the step (tests) */
     uint32_t tap_t;                      /* SEL + PLAY: the last tap (tap tempo) */
     uint64_t explained;                  /* explanations the reader has said, once each (1 << id; bit 63 retrigger) */
     uint32_t touched_at;
@@ -1109,19 +1110,7 @@ static int les_press(uint32_t b, int sh)
             return 1;
         }
         return 0;
-    case B_LFO:
-        if (!les_allowed(sh ? P_LFO_WAVE : P_LFO_DEST)) {
-            app_say("LOCKED IN THIS STEP", sh ? "LFO WAVE" : "LFO DEST");
-            return 1;
-        }
-        return 0;
-    case B_EDIT:
-        if (!les_allowed(sh ? P_MONO : P_MODE)) {
-            app_say("LOCKED IN THIS STEP", sh ? "VOICE" : "OSC MODE");
-            return 1;
-        }
-        return 0;
-    default:
+    default:                             /* (the page buttons always work: a step may need any page) */
         return 0;
     }
 }
@@ -2321,7 +2310,9 @@ static void turn(uint32_t enc, int32_t e)
         say_explained(id, GEN_P[k].name, g);
         return;
     }
+    ui.last_locked = 0;
     if (les.mode == HUB_LESSON && !les_allowed(id)) {
+        ui.last_locked = 1;
         ui.touched_id = NONE;            /* (nothing to show large, or to frame: it did not change) */
         app_say("LOCKED IN THIS STEP", sub_param((uint32_t)id)->name);
         return;
@@ -3177,6 +3168,28 @@ int app_expect(const char *what, int *got)
         *got = les.ch;
     else if (!strcmp(what, "les_step"))
         *got = les.step;
+    else if (!strncmp(what, "goto_", 5)) {   /* (tests: goto_C_S opens chapter C at step S, as from the Hub) */
+        int c = 0, st = 0;
+        const char *q = what + 5;
+        while (*q >= '0' && *q <= '9')
+            c = c * 10 + (*q++ - '0');
+        if (*q == '_')
+            q++;
+        while (*q >= '0' && *q <= '9')
+            st = st * 10 + (*q++ - '0');
+        if (les.mode == HUB_OFF)
+            les_open();
+        les_chapter_start((uint32_t)c);
+        les.step = (uint8_t)st;
+        les_step_start();
+        *got = 1;
+    } else if (!strcmp(what, "home_page")) {   /* (tests: back to Home without leaving the lesson) */
+        ui.focus = F_HOME;
+        *got = 1;
+    } else if (!strcmp(what, "last_locked"))
+        *got = ui.last_locked;
+    else if (!strcmp(what, "touched_p"))
+        *got = ui.touched_id;
     else if (!strcmp(what, "les_stage"))
         *got = les.stage;
     else if (!strcmp(what, "les_done"))
