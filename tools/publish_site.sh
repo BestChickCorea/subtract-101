@@ -1,4 +1,5 @@
 #!/bin/sh
+# SPDX-License-Identifier: MPL-2.0
 # Publish Subtract 101's site (tools/make_site.sh) to GitHub Pages: the gh-pages branch of this repository, replaced
 # whole (the branch holds only the generated site). As fm1-base's tools/publish_site.sh.
 #   tools/publish_site.sh VERSION PACKAGE

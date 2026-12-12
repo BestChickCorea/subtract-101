@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: MPL-2.0
 """One self-contained emulator page: web/emulator.html with app/build/emu/app.wasm inside (base64), so it opens
 from disk with a double-click, no server.
     tools/make_emulator.py app/build/emu/app.wasm "site/Subtract 101 Emulator.html" """

@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: MPL-2.0 */
 /* Subtract 101: the patch format (docs/design/factory-soundbank-patch-spec.md, v2.1).
  * Portable C99: no platform headers, no double, no allocation. */
 #pragma once

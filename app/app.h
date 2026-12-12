@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: MPL-2.0 */
 /* Subtract 101: the app's half of the contract with fm1-base (base/include/plat.h, device/unity.c, host/plat_host.c).
  * Design: docs/design/master-design.md. */
 #pragma once

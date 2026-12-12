@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: MPL-2.0 */
 /* Subtract 101: the rhythm generator (Master Design v2.6, section 3D). Four ways to make the synth play by itself,
  * one page each behind ARP: Arp (the keys held, in turn), Chords (a progression in a key), Euclid (hits spread
  * evenly over a bar) and Turing (a looping, slowly changing melody). PLAY/STOP runs the one on screen; SEL + PLAY

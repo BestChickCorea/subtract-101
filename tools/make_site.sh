@@ -1,4 +1,5 @@
 #!/bin/sh
+# SPDX-License-Identifier: MPL-2.0
 # Subtract 101's web site, as GitHub Pages serves it, from a release package:
 #   tools/make_site.sh VERSION PACKAGE [OUT]      (OUT: build/site)
 #

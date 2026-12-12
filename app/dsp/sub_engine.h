@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: MPL-2.0 */
 /* Subtract 101: the subtractive engine (master design section 4). Portable C99, float, no allocation.
  * Threading: sub_render runs in the audio interrupt. The main loop talks to it only through
  * sub_post_* (a lock-free queue read at the start of every control step) and by writing single

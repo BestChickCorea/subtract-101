@@ -1,4 +1,5 @@
 #!/bin/sh
+# SPDX-License-Identifier: MPL-2.0
 # The browser emulator and the guide, as files that open from disk:
 # Into OUT (default build/site; the Test build workflow gives site/, the folder kept in the repository):
 #   OUT/Subtract 101 Emulator.html    the firmware's app in WebAssembly, the panel around it

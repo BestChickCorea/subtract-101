@@ -1,4 +1,5 @@
 #!/bin/sh
+# SPDX-License-Identifier: MPL-2.0
 # Build Subtract 101 with fm1-base: ./build.sh makes the firmware package (app/build/subtract-101.fwsc) and, from it,
 # the installer page with the firmware inside (build/site/Subtract 101 Installer.html, with back up and restore on the
 # same page: tools/make_installer.py; OUT=DIR ./build.sh puts it elsewhere). The repository's site/ folder is the Test

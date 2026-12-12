@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: MPL-2.0 */
 /* Subtract 101: voices, envelopes, LFO, allocation. Space FX are in sub_fx.c.
  * Per control step (32 frames): queued notes, the LFO, envelopes, pitch, filter coefficients.
  * Per sample: oscillators, drive, filter, VCA (gain ramped across the step). */

@@ -1,4 +1,5 @@
 #!/bin/sh
+# SPDX-License-Identifier: MPL-2.0
 # Every test that runs without an FM-1: the engine's, then the app in fm1-base's host simulator.
 # Exit code 0 = all passed.
 set -e

@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: MPL-2.0
 """Subtract 101's installer as one HTML file, with the firmware inside: open it in Chrome or Edge, Connect, Install.
 No terminal, no web site, no internet. Like the emulator and the guide, it opens from disk with a double-click.
 

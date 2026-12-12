@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: MPL-2.0 */
 /* The Learning Hub's data (app/lessons.h) can be done: every target's parameter is one the step lets you change (the
  * A/R and D/S shortcuts count for the envelope parameters they set), every value is in its parameter's range, a
  * challenge names a factory patch, a DO step names an event, and every text fits. Run by tests/run_tests.sh. */

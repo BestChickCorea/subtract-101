@@ -1,7 +1,13 @@
 # Subtract 101
 
-A two-oscillator subtractive synthesizer firmware for the M-VAVE FM-1, with chorus, ping-pong delay and reverb,
-and (in later phases) a built-in sound-design course. Licence to be chosen.
+A two-oscillator subtractive synthesizer firmware for the M-VAVE FM-1, made for learning and accessibility: chorus,
+ping-pong delay and reverb, a Learning Hub of 15 sound-design chapters and an Ear Trainer, a live signal-chain Home
+screen, a rhythm generator, six colour themes and a large-print Zoom. Unofficial: not made or endorsed by M-VAVE.
+
+**Download:** the [releases](https://github.com/BestChickCorea/subtract-101/releases) (v0.1-beta: early testing;
+back up your FM-1 first). Try it first in the emulator, in `site/`.
+
+Licence: [MPL-2.0](LICENSE), as fm1-base's.
 
 Design: [docs/design/](docs/design/) (master design, curriculum, patch spec, engineering notes, knowledge base).
 Hardware reference: the [fm1-dev wiki](https://fm1-dev.github.io/wiki/).
@@ -77,9 +83,9 @@ The site on GitHub Pages needs the repository public, or a plan with Pages for p
 The firmware build needs JieLi's toolchain and three AC79 SDK files: see fm1-base's README
 (`base/tools/setup_toolchain.sh` pins and checks them). Back up your unit with M-Flasher before the first install.
 
-## Status: 0.1-dev (Phases 1-3 in part)
+## Status: 0.1-beta (running on an FM-1; early testing)
 
-Working, and checked on the computer:
+Working: checked on the computer (host simulator, emulator, tests) and on an FM-1:
 
 - Engine: PolyBLEP oscillators (OSC1 morph, OSC2 five waves), Mix / Sync / X-FM / Sub modes, ZDF filter (LPF 24 / 12,
   BPF, HPF) with drive and keytrack, two ADSRs, LFO (4 waves, 3 destinations), 6 voices or mono legato, glide in

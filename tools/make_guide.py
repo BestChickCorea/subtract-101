@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: MPL-2.0
 """The guide as one file: docs/guide.html with its images (docs/img) inside as data URIs, and the version filled in.
     tools/make_guide.py docs/guide.html "site/Subtract 101 Guide.html" """
 import base64

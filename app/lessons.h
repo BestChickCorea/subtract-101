@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: MPL-2.0 */
 /* Subtract 101: the Learning Hub's chapters (docs/design/curriculum-design.md, Curriculum v3.0), as data the lesson
  * engine in app.c reads. Every step's text is shown and spoken; it fits the screen's four lines.
  * Values are the patch's bytes (sub_patch.h); a step lists only what it checks and what it lets you change. */
