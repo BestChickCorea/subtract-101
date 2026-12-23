@@ -45,15 +45,25 @@ jobs:
           set -euo pipefail
           if [[ "$GITHUB_REF" != refs/tags/* ]]; then exit 0; fi
           version=${GITHUB_REF_NAME#v}
-          # (the versions base/tools/build.py --release takes)
-          [[ "$version" =~ ^[0-9]{1,2}\.[0-9]{1,2}(\.[0-9]{1,2})?(-[A-Za-z0-9]+)?$ ]]
+          # X.Y.Z, with a suffix for a pre-release (0.1.8-beta). The package identity is FM-1_101XXYYZZ from the three
+          # numbers alone (the suffix is not in it), so each release must raise them, or installers see no newer
+          # version: refuse one that does not go above the newest published release.
+          [[ "$version" =~ ^[0-9]{1,2}\.[0-9]{1,2}\.[0-9]{1,2}(-[A-Za-z0-9]+)?$ ]] || {
+            echo "Use vX.Y.Z (v0.1.8-beta): the identity needs all three numbers"; exit 1; }
+          ident() { local v=${1#v}; v=${v%%-*}; IFS=. read -r a b c <<< "$v"; printf '%02d%02d%02d' "$a" "$b" "${c:-0}"; }
+          last=$(gh api "repos/$GH_REPO/releases" --jq '[.[] | select(.draft | not)][0].tag_name // ""')
+          if [[ -n "$last" && "$last" != "$GITHUB_REF_NAME" && ! "$(ident "$GITHUB_REF_NAME")" > "$(ident "$last")" ]]; then
+            echo "Identity $(ident "$GITHUB_REF_NAME") is not above $last's $(ident "$last")"; exit 1
+          fi
           flags=(--prerelease=false)
           if [[ "$version" == *-* ]]; then flags=(--prerelease --latest=false); fi
           if draft=$(gh release view "$GITHUB_REF_NAME" --json isDraft --jq .isDraft); then
             [[ "$draft" == true ]] || { echo 'Refusing to rebuild a public release'; exit 1; }
           else
+            # the notes: docs/release-notes.md (what was tested on an FM-1 and what was not, what happens to saved
+            # patches and settings: fill it in before tagging), then GitHub's list of changes
             gh release create "$GITHUB_REF_NAME" --verify-tag --draft \
-              --title "$TITLE $version" --generate-notes "${flags[@]}"
+              --title "$TITLE $version" --notes-file docs/release-notes.md --generate-notes "${flags[@]}"
           fi
 
   firmware:
@@ -83,9 +93,18 @@ jobs:
         "$RUNNER_TEMP/emsdk/emsdk" activate 6.0.10
         set +u; source "$RUNNER_TEMP/emsdk/emsdk_env.sh"; set -u
         emcc --version
+        # the open compiler (fm1.toml toolchain = "open"), pinned by release and SHA-256 in tools/pi32v2.lock
+        export "$(tools/setup_open_tc.sh)"
         mkdir -p build/release-assets
         if [[ "$GITHUB_REF" == refs/tags/* ]]; then
           version=${GITHUB_REF_NAME#v}
+          # a package with the newer FM-1s' screen at M-VAVE's own 12 MHz, for a panel that shows noise at the fast
+          # clock (fm1.toml lcd_slow_newer); built first, so the usual build below is the one the tests check
+          cp app/fm1.toml "$RUNNER_TEMP/fm1.toml"
+          printf '\nlcd_slow_newer = true\n' >> app/fm1.toml
+          ./build.sh --release "$version"
+          cp "app/build/$pkg-$version.fwsc" "build/release-assets/$pkg-$version-slowscreen.fwsc"
+          cp "$RUNNER_TEMP/fm1.toml" app/fm1.toml
           ./build.sh --release "$version"
           cp "app/build/$pkg-$version.fwsc" build/release-assets/
           cp "app/build/$pkg.bin" "build/release-assets/$pkg-$version-app.bin"
@@ -103,6 +122,15 @@ jobs:
         fi
         # the build's description of the firmware (base/docs/FIRMWARE-JSON.md)
         cp app/build/firmware.json build/release-assets/
+        # the licences (ours, fm1-base's and felucca-bsp's, the SDK files' Apache-2.0) and the compiler that built it
+        mkdir -p build/release-assets/licences
+        cp LICENSE build/release-assets/licences/LICENSE-subtract-101.txt
+        cp base/LICENSE build/release-assets/licences/LICENSE-fm1-base.txt
+        cp base/bsp/LICENSE build/release-assets/licences/LICENSE-felucca-bsp.txt
+        cp base/LICENSES/Apache-2.0.txt build/release-assets/licences/Apache-2.0-AC79-SDK-files.txt
+        cp base/NOTICE build/release-assets/licences/NOTICE-fm1-base.txt
+        (cd build/release-assets/licences && zip -q -r ../licences.zip .) && rm -r build/release-assets/licences
+        { echo "source: $GITHUB_SHA"; tools/compiler_version.sh; } > build/release-assets/compiler.txt
         # <- yours: any other assets, into build/release-assets/
       test: |
         set -euo pipefail
