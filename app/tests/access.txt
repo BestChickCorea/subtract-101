@@ -93,3 +93,5 @@ expect latched_sel 1
 expect reads 1
 tap SEL
 wait 600
+expect text_clip 0
+expect text_overlap 0

@@ -125,3 +125,5 @@ key 5 down
 wait 100
 expect voices 1
 key 5 up
+expect text_clip 0
+expect text_overlap 0

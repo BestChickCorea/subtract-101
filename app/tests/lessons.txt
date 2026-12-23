@@ -158,3 +158,5 @@ tap HOME
 wait 30
 expect glo 0
 expect hub 2
+expect text_clip 0
+expect text_overlap 0

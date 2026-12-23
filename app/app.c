@@ -23,16 +23,77 @@ static const theme_t THEMES[] = {
      RGB(255, 255, 255), RGB(70, 205, 245)},
     {"HIGH CONTRAST", RGB(0, 0, 0), {RGB(64, 64, 64), RGB(120, 120, 120), RGB(235, 235, 235), RGB(255, 220, 0), RGB(255, 255, 60)},
      RGB(255, 255, 255), RGB(70, 205, 245)},
-    {"GRUVBOX", RGB(29, 32, 33), {RGB(60, 56, 54), RGB(102, 92, 84), RGB(168, 153, 132), RGB(254, 128, 25), RGB(250, 189, 47)},
+    {"GRUVBOX", RGB(29, 32, 33), {RGB(60, 56, 54), RGB(102, 92, 84), RGB(189, 174, 147), RGB(254, 128, 25), RGB(250, 189, 47)},
      RGB(251, 241, 199), RGB(142, 192, 124)},
-    {"NORD", RGB(46, 52, 64), {RGB(59, 66, 82), RGB(76, 86, 106), RGB(170, 180, 196), RGB(129, 161, 193), RGB(136, 192, 208)},
+    {"NORD", RGB(46, 52, 64), {RGB(59, 66, 82), RGB(76, 86, 106), RGB(170, 180, 196), RGB(150, 185, 220), RGB(136, 192, 208)},
      RGB(236, 239, 244), RGB(235, 150, 100)},
-    {"SOLARIZED", RGB(0, 43, 54), {RGB(7, 54, 66), RGB(88, 110, 117), RGB(147, 161, 161), RGB(203, 75, 22), RGB(220, 170, 20)},
+    {"SOLARIZED", RGB(0, 43, 54), {RGB(7, 54, 66), RGB(88, 110, 117), RGB(147, 161, 161), RGB(242, 128, 70), RGB(220, 170, 20)},
      RGB(253, 246, 227), RGB(42, 161, 152)},
     {"PHOSPHOR", RGB(0, 0, 0), {RGB(30, 40, 34), RGB(66, 86, 72), RGB(140, 160, 146), RGB(80, 220, 120), RGB(150, 255, 175)},
      RGB(235, 255, 240), RGB(235, 110, 230)},
 };
 #define NTHEMES (sizeof THEMES / sizeof THEMES[0])
+#ifdef PLAT_HOST
+/* (tests) Every piece of text drawn is checked: inside its strip (clipped otherwise), and not on top of another
+ * piece of text in the same strip (overlapping). Counted from the last read of text_clip / text_overlap. */
+static struct { int32_t x, y, w, h; } tb[96];
+static uint32_t tbn, tb_clip, tb_over;
+static void tb_begin(uint32_t w, uint32_t h, uint16_t bg)
+{
+    cv_begin(w, h, bg);
+    tbn = 0;
+}
+static int32_t tb_text(int32_t x, int32_t y, const felucca_font_t *f, const char *s, uint16_t c)
+{
+    int32_t w = text_w(f, s), h = f->h, i;
+    if (*s && w > 0) {
+        if (x < 0 || y < 0 || x + w > (int32_t)cv_w || y + h > (int32_t)cv_h) {
+            tb_clip++;
+            fprintf(stderr, "text clipped: \"%s\" at %d,%d (%dx%d) in a %ux%u strip\n", s, (int)x, (int)y, (int)w,
+                    (int)h, (unsigned)cv_w, (unsigned)cv_h);
+        }
+        for (i = 0; i < (int32_t)tbn; i++) {   /* (a font's box holds empty space above and below its letters, and a
+                                                * word's advance a gap after it: 2 px across and a third of the
+                                                * shorter line down may touch) */
+            int32_t ox = (x + w < tb[i].x + tb[i].w ? x + w : tb[i].x + tb[i].w) - (x > tb[i].x ? x : tb[i].x);
+            int32_t oy = (y + h < tb[i].y + tb[i].h ? y + h : tb[i].y + tb[i].h) - (y > tb[i].y ? y : tb[i].y);
+            int32_t mh = h < tb[i].h ? h : tb[i].h;
+            if (ox > 2 && oy * 3 > mh) {
+                tb_over++;
+                fprintf(stderr, "text overlaps: \"%s\" at %d,%d, on text at %d,%d (%dx%d)\n", s, (int)x, (int)y,
+                        (int)tb[i].x, (int)tb[i].y, (int)tb[i].w, (int)tb[i].h);
+                break;
+            }
+        }
+        if (tbn < 96u) {
+            tb[tbn].x = x, tb[tbn].y = y, tb[tbn].w = w, tb[tbn].h = h;
+            tbn++;
+        }
+    }
+    return cv_text(x, y, f, s, c);
+}
+#define cv_begin tb_begin
+#define cv_text tb_text
+/* the contrast of two RGB565 colours (WCAG's ratio, x10) */
+static float lin565(uint32_t v, uint32_t max)
+{
+    float c = (float)v / (float)max;
+    return c <= 0.03928f ? c / 12.92f : powf((c + 0.055f) / 1.055f, 2.4f);
+}
+static float lum565(uint16_t c)
+{
+    return 0.2126f * lin565(c >> 11, 31u) + 0.7152f * lin565((c >> 5) & 63u, 63u) + 0.0722f * lin565(c & 31u, 31u);
+}
+static uint32_t contrast10(uint16_t a, uint16_t b)
+{
+    float la = lum565(a), lb = lum565(b);
+    if (la < lb) {
+        float t = la;
+        la = lb, lb = t;
+    }
+    return (uint32_t)(10.0f * (la + 0.05f) / (lb + 0.05f));
+}
+#endif
 static uint16_t th_bg, th_fg = 0xFFFFu, th_ghost = RGB(70, 205, 245);
 #undef C_BLACK
 #undef C_WHITE
@@ -130,6 +191,8 @@ typedef struct {
 #define SET_V1_SIZE 16u                  /* a v1 record (no progress): loaded, the progress zero */
 #define SET_V2_SIZE 48u                  /* a v2 record (no look or generator): loaded, those at their defaults */
 static settings_t set;
+static uint8_t set_pending;              /* the settings record waits to be written until it is quiet (app_frame): a
+                                          * 4 KiB erase stops the audio for about 17-18 ms. Only SAVE writes at once. */
 static Patch_t user[NUSER];              /* U01-U32 in OBJ_USER, U33-U64 in OBJ_USER2 (2,048 bytes each) */
 
 static Patch_t stored;                   /* the slot as saved: A */
@@ -605,7 +668,7 @@ static void glo_close(void)
 {
     ui.glo = 0;
     if (memcmp(&set, &ui.glo_was, sizeof set)) {
-        (void)plat_store_save(OBJ_SETTINGS, &set, sizeof set);
+        set_pending = 1;
         app_say("SETTINGS", "SAVED");
     } else {
         app_say("SETTINGS", "CLOSED");
@@ -956,7 +1019,7 @@ static void les_close(void)              /* back to Free Synth: the patch from b
     set.slot = les.keep_slot;
     sub_post_patch(&eng, &cur);
     if (memcmp(set.progress, les.prog_was, sizeof les.prog_was) || ui.zoom_dirty)
-        (void)plat_store_save(OBJ_SETTINGS, &set, sizeof set);
+        set_pending = 1;
     ui.zoom_dirty = 0;
     app_say("LEARNING HUB", "CLOSED");
     ui.redraw = 1;
@@ -971,7 +1034,7 @@ static void les_back_to_menu(void)
     ui.compare = 0;
     if (memcmp(set.progress, les.prog_was, sizeof les.prog_was) || ui.zoom_dirty) {   /* kept at each chapter's
                                          * end, so turning off in the Hub loses at most the chapter open */
-        (void)plat_store_save(OBJ_SETTINGS, &set, sizeof set);
+        set_pending = 1;
         memcpy(les.prog_was, set.progress, sizeof les.prog_was);
         ui.zoom_dirty = 0;
     }
@@ -1785,11 +1848,12 @@ static void enc_line(int32_t x, int32_t y, uint32_t enc, int sh, int lit)   /* P
         text_cat(u, " > ");
         text_cat(u, w);
     }
-    xx = x;     /* the name goes when value and target need the room (114 px a column) */
-    if (!tgt || text_w(&FONT_T, d->name) + 5 + text_w(&FONT_T, t) + text_w(&FONT_T, u) <= 114)
+    xx = x;     /* 114 px a column: the name goes when value and target need the room, then the target (the
+                 * ghost curve still shows it), so a long value (SINE>TRI 71%) never runs into the next column */
+    if (text_w(&FONT_T, d->name) + 5 + text_w(&FONT_T, t) + text_w(&FONT_T, u) <= 114)
         xx = cv_text(x, y, &FONT_T, d->name, lit ? C_WHITE : C_GRAY) + 5;
     xx = cv_text(xx, y, &FONT_T, t, C_WHITE);
-    if (tgt)
+    if (tgt && xx + text_w(&FONT_T, u) <= x + 114)
         cv_text(xx, y, &FONT_T, u, C_GHOST);
 }
 
@@ -2597,7 +2661,8 @@ static void store_now(void)
         return;
     }
     set.slot = (uint8_t)(SUB_NFACTORY + ui.save_slot);
-    (void)plat_store_save(OBJ_SETTINGS, &set, sizeof set);
+    (void)plat_store_save(OBJ_SETTINGS, &set, sizeof set);   /* (SAVE asked for it: now) */
+    set_pending = 0;
     stored = cur;
     ui.saving = 0;
     slot_name(set.slot, t);
@@ -2763,9 +2828,9 @@ static void press(uint32_t b, uint32_t btn)
         } else if (gen.run) {
             gen.run = 0;
             app_say(PAGE_NAME[F_ARP + gen_p[GEN_MODE] % 4u], "STOPPED");
-            if (ui.gen_dirty) {          /* (its settings kept: a flash write, now it is quiet) */
+            if (ui.gen_dirty) {          /* (its settings kept, once it is quiet) */
                 ui.gen_dirty = 0;
-                (void)plat_store_save(OBJ_SETTINGS, &set, sizeof set);
+                set_pending = 1;
             }
         } else {
             uint32_t k;
@@ -2936,8 +3001,8 @@ static void input(void)
     if (ui.glo_down && plat_ms() - ui.glo_down >= 1500u) {   /* GLO held 1.5 s: Zoom on or off (kept) */
         ui.glo_down = 0;
         set.zoom = (uint8_t)!set.zoom;
-        if (!les.mode)                   /* (kept now; in the Hub, with its progress when it closes) */
-            (void)plat_store_save(OBJ_SETTINGS, &set, sizeof set);
+        if (!les.mode)                   /* (kept once it is quiet; in the Hub, with its progress when it closes) */
+            set_pending = 1;
         else
             ui.zoom_dirty = 1;
         app_say("ZOOM", set.zoom ? "ON: LARGE PRINT" : "OFF");
@@ -3349,6 +3414,18 @@ void app_frame(void)
     input();
     les_tick(now);
     speak();
+    {   /* the settings written in silence: no voice, no phrase, no cue, the generator stopped, for 400 ms (the
+         * delay and reverb tails mostly gone) */
+        static uint32_t quiet_since;
+        if (sub_voices_active(&eng) || gen.run || les.ref_t0 || cue.busy)
+            quiet_since = 0;
+        else if (!quiet_since)
+            quiet_since = now | 1u;
+        if (set_pending && quiet_since && now - quiet_since >= 400u) {
+            set_pending = 0;
+            (void)plat_store_save(OBJ_SETTINGS, &set, sizeof set);
+        }
+    }
     if (ui.msg_until && now >= ui.msg_until) {
         ui.msg_until = 0;
         ui.redraw = 1;
@@ -3510,6 +3587,25 @@ int app_expect(const char *what, int *got)
         *got = set.progress[1];
     else if (!strcmp(what, "progress14"))
         *got = set.progress[14];
+    else if (!strcmp(what, "text_clip")) {  /* (tests: text clipped / overlapping since the last read) */
+        *got = tb_clip;
+        tb_clip = 0;
+    } else if (!strcmp(what, "text_overlap")) {
+        *got = tb_over;
+        tb_over = 0;
+    } else if (!strncmp(what, "contrast_", 9)) {   /* contrast_T: 1 if theme T's weakest text is 4.5:1 or more on what
+                                                    * it sits on (WCAG AA) */
+        const theme_t *t = &THEMES[(uint32_t)atoi(what + 9) % NTHEMES];
+        const uint16_t txt[4] = {t->c[2], t->c[3], t->c[4], t->fg}, under[2] = {t->bg, t->c[0]};
+        uint32_t i, j, m = 999u;
+        for (i = 0; i < 4u; i++)
+            for (j = 0; j < 2u; j++)
+                if (contrast10(txt[i], under[j]) < m)
+                    m = contrast10(txt[i], under[j]);
+        fprintf(stderr, "theme %s: weakest text contrast %u.%u:1\n", t->name, (unsigned)(m / 10u), (unsigned)(m % 10u));
+        *got = m >= 45u;
+    } else if (!strcmp(what, "set_pending"))   /* (tests: settings waiting for silence to be written) */
+        *got = set_pending;
     else if (!strcmp(what, "progress_ch"))   /* (tests: the open chapter's steps done, bit 15 the chapter) */
         *got = set.progress[les.ch];
     else if (!strcmp(what, "osc1"))

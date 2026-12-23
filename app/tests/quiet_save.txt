@@ -1,0 +1,27 @@
+# Settings are written only in silence (best-practice rule 12: a 4 KiB erase stops the audio for about 17-18 ms):
+# a setting changed while a note sounds is kept once the note and its tail are gone, not before.
+wait 600
+expect theme 0
+key 7 down 100
+wait 100
+press SEL
+tap GLO
+release SEL
+wait 30
+turn SELECT 4
+wait 30
+turn K1 1
+wait 30
+expect theme 1
+tap HOME
+wait 30
+expect set_pending 1
+wait 1000
+# still held: not written
+expect set_pending 1
+key 7 up
+wait 3000
+expect set_pending 0
+reboot
+wait 600
+expect theme 1

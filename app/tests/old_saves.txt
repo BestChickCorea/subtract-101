@@ -1,0 +1,51 @@
+# Saved data from earlier releases (best-practice checklist): backups made by v0.1-beta3 (16 user slots, settings
+# v3) and v0.1-beta7 (64 slots, settings v4), each holding U05 with the cutoff at 97, saved and in use, and the
+# Gruvbox theme. Made with each release's own simulator (app/tests/fixtures/README.md). Each one restores whole, the
+# slot keeps its patch (beta3's slot numbers moved up for F17-F64), and a damaged backup changes nothing.
+wait 600
+expect theme 0
+restore app/tests/fixtures/v0.1-beta3.s101bak
+wait 300
+expect restore_rc 0
+reboot
+wait 600
+expect slot 68
+expect cutoff 97
+expect edited 0
+expect theme 2
+# back to the start, then the last release's
+press SEL
+tap GLO
+release SEL
+wait 50
+turn SELECT 4
+wait 30
+turn K1 -2
+wait 30
+tap HOME
+wait 1000
+turn SELECT -100
+wait 30
+expect slot 0
+restore app/tests/fixtures/v0.1-beta7.s101bak
+wait 300
+expect restore_rc 0
+reboot
+wait 600
+expect slot 68
+expect cutoff 97
+expect edited 0
+expect theme 2
+# a damaged copy of it: refused, nothing changed
+backup out:good.s101bak
+backup_damage out:good.s101bak
+turn SELECT -100
+wait 30
+restore out:good.s101bak
+wait 300
+expect restore_rc 5
+reboot
+wait 600
+expect slot 68
+expect cutoff 97
+expect theme 2

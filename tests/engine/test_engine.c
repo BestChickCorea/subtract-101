@@ -308,6 +308,52 @@ static double loudness_db(const float *l, const float *r, uint32_t n)
     return 10 * log10(best + 1e-20);
 }
 
+/* The audio reference (best-practice checklist: renders match the saved reference, or each difference is explained):
+ * each factory patch's render as its level in 24 bands, 50 Hz - 12 kHz (a Goertzel filter each, left channel), in
+ * tests/engine/reference.txt. A band more than 1.5 dB away (and above -100 dB) fails. SUB_REF_UPDATE=1 writes the file
+ * anew: do it only for an intended change of sound, and say why in the commit. */
+#define NBANDS 24
+static double bands_ref[64][NBANDS];
+static int have_ref, update_ref;
+static void bands_of(const float *x, uint32_t n, double *out)
+{
+    uint32_t b, j;
+    for (b = 0; b < NBANDS; b++) {
+        double f = 50.0 * pow(12000.0 / 50.0, (double)b / (NBANDS - 1)), w = 2.0 * M_PI * f / SR, c = 2.0 * cos(w);
+        double s0, s1 = 0, s2 = 0, pw;
+        for (j = 0; j < n; j++) {
+            s0 = x[j] + c * s1 - s2;
+            s2 = s1;
+            s1 = s0;
+        }
+        pw = s1 * s1 + s2 * s2 - c * s1 * s2;
+        out[b] = 10.0 * log10(pw / ((double)n * n) + 1e-14);
+    }
+}
+static void ref_load(void)
+{
+    FILE *f = fopen("tests/engine/reference.txt", "r");
+    char line[1024];
+    update_ref = getenv("SUB_REF_UPDATE") && *getenv("SUB_REF_UPDATE") == '1';
+    if (!f)
+        return;
+    while (fgets(line, sizeof line, f)) {
+        unsigned k;
+        char *q = line;
+        int b, used;
+        if (line[0] != 'F' || sscanf(line, "F%u%n", &k, &used) != 1 || k < 1 || k > 64)
+            continue;
+        q += used;
+        for (b = 0; b < NBANDS; b++) {
+            if (sscanf(q, "%lf%n", &bands_ref[k - 1][b], &used) != 1)
+                break;
+            q += used;
+        }
+        have_ref |= b == NBANDS;
+    }
+    fclose(f);
+}
+
 static void test_factory(const char *dir)
 {
     uint32_t i, n = (uint32_t)(4.0f * SR), j;
@@ -351,6 +397,31 @@ static void test_factory(const char *dir)
             printf("  F%02u %-12s peak %5.2f (%6.1f dBFS)  loudness %6.1f dB\n", i + 1, p.name, peak,
                    20 * log10(peak + 1e-12), ld);
             CHECK(fabs(ld + 18.0) <= 1.0, "F%02u loudness %.1f dB, the bank's is -18 +-1", i + 1, ld);
+        }
+        {
+            static double now_b[64][NBANDS];
+            uint32_t b, off = 0;
+            bands_of(buf_l, n, now_b[i]);
+            if (have_ref && !update_ref)
+                for (b = 0; b < NBANDS; b++)
+                    if ((now_b[i][b] > -100.0 || bands_ref[i][b] > -100.0) && fabs(now_b[i][b] - bands_ref[i][b]) > 1.5)
+                        off++;
+            if (have_ref && !update_ref)
+                CHECK(off == 0, "F%02u sounds different from tests/engine/reference.txt in %u of %d bands", i + 1, off,
+                      NBANDS);
+            if (update_ref && i + 1 == SUB_NFACTORY) {
+                FILE *f = fopen("tests/engine/reference.txt", "w");
+                uint32_t k;
+                fprintf(f, "# tests/engine/test_engine.c: each factory patch's level (dB) in 24 bands, 50 Hz - 12 kHz\n");
+                for (k = 0; k < SUB_NFACTORY; k++) {
+                    fprintf(f, "F%02u", k + 1);
+                    for (b = 0; b < NBANDS; b++)
+                        fprintf(f, " %.2f", now_b[k][b]);
+                    fprintf(f, "\n");
+                }
+                fclose(f);
+                printf("  wrote tests/engine/reference.txt\n");
+            }
         }
         CHECK(finite, "F%02u has non-finite samples", i + 1);
         CHECK(peak <= 1.0, "F%02u passes full scale: peak %.3f", i + 1, peak);
@@ -397,6 +468,8 @@ int main(int argc, char **argv)
     test_glide();
     test_determinism();
     printf("factory renders -> %s\n", dir);
+    ref_load();
+    CHECK(have_ref || update_ref, "no tests/engine/reference.txt (SUB_REF_UPDATE=1 makes it)");
     test_factory(dir);
     test_speed();
     printf("%d checks, %d failed\n", checks, fails);
