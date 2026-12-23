@@ -82,3 +82,5 @@ expect hub 0
 reboot
 wait 600
 expect stars 1057
+expect text_clip 0
+expect text_overlap 0

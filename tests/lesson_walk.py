@@ -60,5 +60,7 @@ for c, name in enumerate(order):
             out += ["turn %s 1" % knob, "wait 30", "expect last_locked 0", "expect touched_p %d" % ids[p]]
             checks += 1
 out.append("# %d targets" % checks)
+# every lesson screen on the way: no text clipped by its strip or on top of other text
+out += ["expect text_clip 0", "expect text_overlap 0"]
 Path(sys.argv[1]).write_text("\n".join(out) + "\n")
 print("lesson walk: %d targets in %d chapters" % (checks, len(order)))
