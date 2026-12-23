@@ -1,0 +1,8 @@
+# SPDX-License-Identifier: MPL-2.0
+# The open compiler Subtract 101 is built with (fm1.toml toolchain = "open"): Julius Vitkauskas's pi32v2 LLVM
+# (github.com/jvitkauskas/pi32v2-llvm), pinned by release and SHA-256. tools/setup_open_tc.sh reads this file and
+# refuses a package whose hash differs. To move the pin: take a newer release, check its SHA256SUMS, record the
+# package's hash here, build, run the tests, and try the build on an FM-1 before releasing.
+#
+# version            platform    sha256
+pi32v2-23.1.8-5      linux-x64   2263abc2e20d76c1050af14a5896f8b7d9e23c957fc85d4b1e3156a434d41567

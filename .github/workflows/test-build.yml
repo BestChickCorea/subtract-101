@@ -45,6 +45,9 @@ jobs:
       - name: The pinned JieLi toolchain, SDK files and Node
         run: base/tools/setup_toolchain.sh --only jieli,ac79-sdk,node
 
+      - name: The open compiler (pi32v2 LLVM, pinned in tools/pi32v2.lock)
+        run: tools/setup_open_tc.sh >> "$GITHUB_ENV"
+
       - name: Emscripten (as release.yml, for the emulator)
         run: |
           set -euo pipefail
