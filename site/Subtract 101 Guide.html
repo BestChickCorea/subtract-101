@@ -505,6 +505,17 @@ SUB (−1/−2 oct)    X-FM, Sub)     │      │      │     ▼
   <li><b>If it won't start</b>: hold <b>REC</b> while you switch on. The FM-1 goes to its update mode, and the install page can install it again. See the fm1-dev wiki's <a href="https://fm1-dev.github.io/wiki/Recovery.html">Recovery</a> page.</li>
 </ol>
 
+<h2 id="controls">Controls from a computer</h2>
+<p>The installer page has a second tab, <b>Controls</b>: every control of the patch and the rhythm generator, live over USB. Plug the FM-1 in, open the tab in Chrome or Edge, press <b>Connect</b> and allow MIDI.</p>
+<ul>
+  <li><b>Move a slider or choose from a list</b>: you hear it at once, and the FM-1's screen shows it. Turn a knob on the FM-1 and the page follows.</li>
+  <li><b>Patch</b> loads any of the 128 slots. <b>Save</b> stores the sound in a U slot, with a name, and asks first. Nothing is kept until you save, as on the FM-1.</li>
+  <li><b>Read the screen</b> shows what the screen says, in words, as SEL reads it aloud.</li>
+  <li>In a lesson, the controls the step locks stay as they are, as on the FM-1.</li>
+  <li>Before you connect, the tab shows F01 as the firmware inside the page sets it, so you can look around first.</li>
+</ul>
+<p><b>Checking with Claude.</b> <b>Subtract-101-QA.mcpb</b> (beside this guide, and with each release) lets Claude, in the Claude desktop app, work the FM-1 over the same connection: read the screen, set controls by name, press buttons, turn knobs, play notes, and run checks that every page opens as it should, every control takes its whole range and every factory patch loads. Double-click the file and choose Install. On Windows, close the installer page while Claude uses the FM-1: one program at a time can use its MIDI port. The source is in <code>tools/subtract-mcp</code>.</p>
+
 <h2 id="trouble">If something goes wrong</h2>
 <table>
   <thead><tr><th>What you see</th><th>What to do</th></tr></thead>
@@ -540,7 +551,7 @@ SUB (−1/−2 oct)    X-FM, Sub)     │      │      │     ▼
   </tbody>
 </table>
 <footer>
-  Subtract 101 0.1-dev · built 24 Dec 2026 from cbb4943 · An unofficial firmware for the M-VAVE FM-1, not made or endorsed by M-VAVE.
+  Subtract 101 0.1-dev · built 24 Dec 2026 from ceb4d64 · An unofficial firmware for the M-VAVE FM-1, not made or endorsed by M-VAVE.
   Built on fm1-base and felucca-bsp (MPL-2.0); hardware facts from the <a href="https://fm1-dev.github.io/wiki/">fm1-dev wiki</a> (CC BY-SA 4.0).
   Screen fonts: Barlow (SIL Open Font License).
 </footer>
