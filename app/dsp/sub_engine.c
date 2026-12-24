@@ -192,6 +192,13 @@ void sub_note_on(sub_engine_t *e, int32_t note, int32_t vel)
         }
         return;
     }
+    {   /* every voice held: this note takes one (from any source: the keys, MIDI in, a computer) */
+        uint32_t i, held = 0;
+        for (i = 0; i < SUB_VOICES; i++)
+            held += e->v[i].gate ? 1u : 0u;
+        if (held >= SUB_VOICES)
+            e->taken++;
+    }
     voice_start(e, voice_pick(e, note), note, vel, 1);
 }
 

@@ -1122,6 +1122,13 @@ static void les_ref_play(void)           /* PLAY/STOP: the step's sound, a short
 
 static void les_tick(uint32_t now)
 {
+    {   /* a seventh note took a voice, wherever it came from (the engine counts: keys, MIDI in, a computer) */
+        static uint32_t taken;
+        if (eng.taken != taken) {
+            taken = eng.taken;
+            les_event(EV_VOICES_FULL);
+        }
+    }
     const lstep_t *st;
     if (les.ref_t0) {                    /* the reference phrase (ref_tick); then back to your sound */
         uint32_t t = now - les.ref_t0;
@@ -2598,15 +2605,6 @@ static void keys_in(uint32_t keys)
                 latch_release(0);
             ui.held_note[k] = (int8_t)note;
             note_send(note, 100);
-            {
-                uint32_t held = keys & ((1u << NKEYS) - 1u), n = 0;
-                while (held) {
-                    n += held & 1u;
-                    held >>= 1;
-                }
-                if (n > SUB_VOICES)      /* a seventh note: it takes a voice */
-                    les_event(EV_VOICES_FULL);
-            }
             if (ui.latch)
                 ui.latched[note >> 5] |= 1u << (note & 31);
         } else if (!(keys & bit) && (ui.keys & bit)) {

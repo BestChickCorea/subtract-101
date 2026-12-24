@@ -67,6 +67,7 @@ typedef struct {
     uint32_t rng;
     /* global settings (not in the patch) */
     uint8_t retrigger;                  /* mono: 1 = each new note restarts the attack */
+    volatile uint32_t taken;            /* notes that took a voice still held (all six playing): the lessons' SIX VOICES */
     float vel_amount;                   /* 0 = velocity ignored .. 1 = full */
     float tune;                         /* Master Tune, semitones (GLO: -0.5 .. +0.5) */
     uint8_t comfort;                    /* GLO ear comfort: a softer top (6 dB/oct above ~6 kHz), resonance kept
