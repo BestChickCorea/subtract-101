@@ -122,6 +122,8 @@ jobs:
         fi
         # the build's description of the firmware (base/docs/FIRMWARE-JSON.md)
         cp app/build/firmware.json build/release-assets/
+        # the QA MCP server for the Claude desktop app (tools/subtract-mcp), its USB MIDI package inside
+        tools/make_mcpb.sh build/release-assets/Subtract-101-QA.mcpb
         # the licences (ours, fm1-base's and felucca-bsp's, the SDK files' Apache-2.0) and the compiler that built it
         mkdir -p build/release-assets/licences
         cp LICENSE build/release-assets/licences/LICENSE-subtract-101.txt

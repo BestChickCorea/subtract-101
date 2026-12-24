@@ -1,0 +1,11 @@
+{
+  "name": "subtract-101-mcp",
+  "version": "0.1.0",
+  "description": "An MCP server for quality assurance of Subtract 101 on an M-VAVE FM-1 (or its firmware in the emulator): every control, button, knob and page, checked live over USB MIDI.",
+  "license": "MPL-2.0",
+  "type": "module",
+  "bin": { "subtract-101-mcp": "server.mjs" },
+  "engines": { "node": ">=20" },
+  "dependencies": { "@julusian/midi": "^3.0.0" },
+  "scripts": { "test": "node test_mcp.mjs" }
+}

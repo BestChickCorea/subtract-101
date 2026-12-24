@@ -28,4 +28,18 @@ echo "host simulator, lesson walk: $(echo "$out" | grep -c '^  ok') checks passe
 # the browser emulator's app.wasm, headless (needs node and a wasm build: tools/build_web.sh makes it)
 if command -v node >/dev/null 2>&1 && [ -f app/build/emu/app.wasm ]; then
     node tests/web/emu_smoke.mjs app/build/emu/app.wasm | tail -1
+    # the controls over USB (app/remote.h): web/control/controls.json is what the firmware says, and the installer's
+    # Controls tab works against the firmware itself (with puppeteer-core in tests/web/node_modules and Chrome)
+    node tools/make_controls.mjs app/build/emu/app.wasm --check
+    # the QA MCP server: every tool, against the firmware itself
+    out=$(node tools/subtract-mcp/test_mcp.mjs app/build/emu/app.wasm) || { echo "$out"; exit 1; }
+    echo "$out" | tail -1
+    for inst in "build/site/Subtract 101 Installer.html" "site/Subtract 101 Installer.html"; do
+        [ -f "$inst" ] || continue
+        if [ -d tests/web/node_modules/puppeteer-core ]; then
+            out=$(node tests/web/controls_page.mjs "$inst" app/build/emu/app.wasm) || { echo "$out"; exit 1; }
+            echo "$out" | tail -1
+        fi
+        break
+    done
 fi

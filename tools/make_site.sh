@@ -12,6 +12,7 @@
 #   emu/                the emulator (web/emulator.html, tools/make_emulator.py): one file
 #   manual/             the guide (docs/guide.html, tools/make_guide.py): one file
 #   words/              the screen reader's words files
+#   claude/             the QA MCP server for the Claude desktop app (tools/subtract-mcp: Subtract-101-QA.mcpb)
 #
 # The front page, install/, backup/ and firmware/ are tools/make_site.py's, from fm1-base, as every fm1-base
 # firmware's site; emu/ and manual/ are Subtract 101's own pages in place of its generic ones.
@@ -44,6 +45,10 @@ cp docs/img/screen-home.png "$OUT/img/"
 for f in "$OUT/index.html" "$OUT/install/index.html" "$OUT/backup/index.html"; do
     sed -i.bak 's/SUBTRACT-101/Subtract 101/g' "$f" && rm -f "$f.bak"
 done
+# the QA MCP server, for the Claude desktop app
+tools/make_mcpb.sh "$OUT/claude/Subtract-101-QA.mcpb"
+# the install page's Controls tab (web/control), as in the installer file
+python3 tools/make_installer.py --controls "$OUT/install/index.html"
 # one look on every page (web/s101.css): fm1-base's front, installer and backup pages too
 for f in "$OUT/index.html" "$OUT/install/index.html" "$OUT/backup/index.html"; do
     [ -f "$f" ] && python3 tools/brand_style.py "$f"
