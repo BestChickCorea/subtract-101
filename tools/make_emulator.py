@@ -27,6 +27,13 @@ page = (root / "web/emulator.html").read_text()
 page = page.replace('href="Subtract 101 Guide.html"', f'href="{guide}"')
 page = page.replace("{{WASM_B64}}", base64.b64encode(wasm).decode()).replace("{{BUILD}}", build)
 page = page.replace('<span id="hash"></span>', f'<span id="hash">app.wasm SHA-256 {hashlib.sha256(wasm).hexdigest()[:16]}…</span>')
+# the Controls under the device (web/control, as on the installer's Controls tab), working this page's firmware
+from make_installer import controls_parts  # noqa: E402
+js, css = controls_parts()
+for old, new in (("</style>\n</head>", css + "</style>\n</head>"), ("</body>", '<script type="module">\n' + js + "\n</script>\n</body>")):
+    if page.count(old) != 1:
+        raise SystemExit(f"web/emulator.html: expected {old!r} once")
+    page = page.replace(old, new)
 out.parent.mkdir(parents=True, exist_ok=True)
 out.write_text(styled(page))
 print(f"emulator {out} ({len(page)} bytes): {build}")

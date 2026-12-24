@@ -8,6 +8,9 @@
 // (tools/make_controls.mjs): the words and places are the FM-1's, and the tests fail if they drift.
 // Nothing is kept on the FM-1 until Save. Undo, and Reset to the saved value, are this page's; A/B Compare is the
 // FM-1's own (SEL + FX), so what it plays is exactly what the FM-1 compares.
+// On the emulator page (tools/make_emulator.py) the same panel works the emulated FM-1: the page gives window.S1_EMU,
+// whose link carries the same messages to the firmware in the browser instead of over USB; the emulator's own knobs
+// and buttons still work, and the panel follows them as it follows a real FM-1's.
 import { S1, LIST, GROUPS } from './s1.js';
 import { askAll } from '../../base/web/fm1ports.js';
 
@@ -25,6 +28,8 @@ const $ = (tag, props = {}, ...kids) => {
 const NS = 'http://www.w3.org/2000/svg';
 const svg = (tag, attrs = {}, ...kids) => { const e = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v); e.append(...kids); return e; };
 const root = document.getElementById('s1');
+const EMU = window.S1_EMU || null;                            // (the emulator page: its FM-1, not one over USB)
+const WHO = EMU ? 'the emulator' : 'the FM-1';
 const KNOB = ['KNOB 1', 'KNOB 2', 'KNOB 3', 'KNOB 4'];
 const pause = ms => new Promise(r => setTimeout(r, ms));
 const said = s => s.toLowerCase().replace(/\b(osc|lfo)(\d?)\b/g, (m, a, n) => a.toUpperCase() + (n ? ' ' + n : ''));   // (for screen readers)
@@ -127,8 +132,8 @@ function frame(c, where, body, compact) {
   const box = $('div', { className: `s1-c${compact ? ' s1-compact' : ''}`, 'data-key': c.key },
     $('div', { className: 's1-head' },
       $('label', { htmlFor: id, 'aria-label': `${where ? where + ', ' : ''}${said(c.label)}` }, where ? $('span', { className: 's1-knob' }, where) : null, $('span', { className: 's1-name' }, c.label)),
-      out,
-      $('button', { type: 'button', className: 's1-reset', title: 'Back to the value in the sound last loaded or saved (or double-click the control)', 'aria-label': `${said(c.label)}: back to the saved value`, onclick: () => reset(c) }, '↺')),
+      $('span', { className: 's1-vr' }, out,
+      $('button', { type: 'button', className: 's1-reset', title: 'Back to the value in the sound last loaded or saved (or double-click the control)', 'aria-label': `${said(c.label)}: back to the saved value`, onclick: () => reset(c) }, '↺'))),
     body(id, exId),
     $('p', { className: 's1-why', 'aria-live': 'polite' }),
     ex ? $('p', { className: 's1-ex', id: exId }, ex) : null);
@@ -460,7 +465,7 @@ async function follow() {
       ui.play.setAttribute('aria-pressed', st.playing);
       ui.play.textContent = st.playing ? '■ Stop' : '▶ Play';
       ui.where.textContent = [names[st.slot], st.edited && 'EDITED', st.comparing && 'comparing: you hear A, the sound as saved; Compare again for yours',
-        st.lesson && `in a lesson, chapter ${st.lesson.chapter}, step ${st.lesson.step + 1}`, LAY.pages[st.page] && `the FM-1 shows ${nice(LAY.pages[st.page].name)}`].filter(Boolean).join(' · ');
+        st.lesson && `in a lesson, chapter ${st.lesson.chapter}, step ${st.lesson.step + 1}`, LAY.pages[st.page] && `${WHO} shows ${nice(LAY.pages[st.page].name)}`].filter(Boolean).join(' · ');
       if (prefs.follow && st.page !== fmPage) { if (st.page > 0 && LAY.pages[st.page]) select(st.page, 'fm1'); fmPage = st.page; }
       if (st.hash !== seen && !waiting.size && dragging === null) {
         await s1.read(); values = s1.values.slice(); seen = st.hash;
@@ -480,6 +485,7 @@ class PortLink {
 let trying = false, was = false;
 async function connect() {
   if (trying || live) return;
+  if (EMU) return connectEmu();
   if (!navigator.requestMIDIAccess) return say('This browser can’t reach USB MIDI. Open this page in Chrome or Edge on a computer.', true);
   trying = true; ui.connect.disabled = true; say('Looking for the FM-1…');
   try {
@@ -500,6 +506,23 @@ async function connect() {
       }
     }
     if (!s1) throw new Error(why);
+    await ready();
+    say(`Connected: Subtract 101 ${s1.version}.`);
+  } catch (e) { live = false; say(e.message, true); }
+  trying = false; ui.connect.disabled = false;
+}
+async function connectEmu() {                                  // (the emulator page: turn it on, then the same messages)
+  trying = true; ui.connect.disabled = true; say('Turning the emulator on…');
+  try {
+    link = await EMU.open();
+    say('Reading its controls…');
+    s1 = await new S1(link).open(3000);
+    await ready();
+    say(`Connected to the emulator: Subtract 101 ${s1.version}. Its knobs and these work together.`);
+  } catch (e) { live = false; say(`The emulator didn’t answer: ${e.message}`, true); }
+  trying = false; ui.connect.disabled = false;
+}
+async function ready() {                                       // connected: the FM-1's controls, sounds and state
     spec = s1.controls; byKey = new Map(spec.map(c => [c.key, c])); names = await s1.names();
     if (s1.version !== SNAP.version) {                         // (another build: its own words for each value)
       texts = {};
@@ -516,24 +539,24 @@ async function connect() {
     if (prefs.follow && st.page > 0) sel = st.page;
     build();
     was = true; ui.connect.hidden = true;
-    say(`Connected: Subtract 101 ${s1.version}.`);
     follow();
-  } catch (e) { live = false; say(e.message, true); }
-  trying = false; ui.connect.disabled = false;
 }
 function lost(e) {
   if (!live) return;
   live = false; link.close(); clearTimeout(timer); waiting.clear(); endGroup();
   ui.connect.hidden = false; lock();
+  if (EMU) return say('The emulator stopped answering. Press Connect to try again.', true);
   say(`The FM-1 is gone${e && !/did not answer/.test(e.message) ? '' : ': it stopped answering'}. Plug it back in, or press Connect.`, true);
 }
 function changed() {
+  if (!link || !link.p) return;
   if (live && link.p.output.state === 'disconnected') lost(new Error('unplugged'));
   else if (!live && !trying && was && !root.hidden) setTimeout(() => { if (!live) connect(); }, 1500);
 }
 
 /* ---- the two tabs ---- */
 function tab() {
+  if (EMU) { root.hidden = false; return; }                    // (the emulator page: always shown, under the FM-1)
   const on = /^#controls\b/.test(location.hash);
   document.body.classList.toggle('s1-on', on); root.hidden = !on;
   document.getElementById('tab-install').setAttribute('aria-selected', !on);
@@ -541,13 +564,16 @@ function tab() {
   if (on) follow();
   if (on && !live && navigator.permissions) navigator.permissions.query({ name: 'midi', sysex: true }).then(p => { if (p.state === 'granted') connect(); }, () => {});
 }
-document.getElementById('tab-install').onclick = () => { history.replaceState(null, '', '#install'); tab(); };
-document.getElementById('tab-controls').onclick = () => { history.replaceState(null, '', '#controls'); tab(); };
-addEventListener('hashchange', tab);
+if (!EMU) {
+  document.getElementById('tab-install').onclick = () => { history.replaceState(null, '', '#install'); tab(); };
+  document.getElementById('tab-controls').onclick = () => { history.replaceState(null, '', '#controls'); tab(); };
+  addEventListener('hashchange', tab);
+}
 addEventListener('pagehide', () => { if (live) link.close(); });
 addEventListener('keydown', e => {
   if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 'z' && !root.hidden && live && !/^(INPUT|TEXTAREA)$/.test(document.activeElement?.type === 'range' ? '' : document.activeElement?.tagName || '')) { e.preventDefault(); undoOne(); }
 });
 shell(); build();
-say('Not connected. Showing F01 until you plug in the FM-1 and press Connect.');
+say(EMU ? 'Not connected. Turn the emulator on (click its screen) and these follow it.' : 'Not connected. Showing F01 until you plug in the FM-1 and press Connect.');
 tab();
+if (EMU) { ui.connect.textContent = 'Turn on and connect'; EMU.onready(() => connect()); }

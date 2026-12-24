@@ -152,18 +152,25 @@ def with_backup(html, bak):
     return one(html, "web/installer.html", "</body>", "<script>\n(() => {\n" + js + "\n})();\n</script>" + close + "</body>")
 
 
-def with_controls(html):
-    """the Controls tab (web/control): every control live over USB, its scripts one module of their own"""
+def controls_parts():
+    """the Controls panel (web/control) as one module's script and its styles: (js, css). The installer's Controls tab
+    and the emulator page (tools/make_emulator.py) both use it"""
     ctl = ROOT / "web" / "control"
-    if 'id="s1"' in html:
-        return html
     js = "\n".join(ms.strip_module(p.read_text(encoding="utf-8"))
                    for p in (BASE / "web" / "fm1ports.js", ctl / "s1.js", ctl / "panel.js"))
     js = one(js, "web/control/panel.js", "/*SNAP*/null",
              (ctl / "controls.json").read_text(encoding="utf-8").strip().replace("<", "\\u003c"))
     js = one(js, "web/control/panel.js", "/*LAYOUT*/null",
              (ctl / "layout.json").read_text(encoding="utf-8").strip().replace("<", "\\u003c"))
-    html = one(html, "installer", "</style>\n</head>", (ctl / "panel.css").read_text(encoding="utf-8") + "</style>\n</head>")
+    return js.replace("</script", "<\\/script"), (ctl / "panel.css").read_text(encoding="utf-8")
+
+
+def with_controls(html):
+    """the Controls tab (web/control): every control live over USB, its scripts one module of their own"""
+    if 'id="s1"' in html:
+        return html
+    js, css = controls_parts()
+    html = one(html, "installer", "</style>\n</head>", css + "</style>\n</head>")
     html = one(html, "installer", "<body>\n", '<body>\n<nav class="tabs" role="tablist" aria-label="This page">'
                '<button type="button" role="tab" id="tab-install" aria-selected="true">Install</button>'
                '<button type="button" role="tab" id="tab-controls" aria-selected="false" aria-controls="s1">Controls</button>'

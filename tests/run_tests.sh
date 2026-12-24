@@ -41,6 +41,12 @@ if command -v node >/dev/null 2>&1 && [ -f app/build/emu/app.wasm ]; then
         if [ -d tests/web/node_modules/puppeteer-core ]; then
             out=$(node tests/web/controls_page.mjs "$inst" app/build/emu/app.wasm) || { echo "$out"; exit 1; }
             echo "$out" | tail -1
+            # the emulator page's Controls: the same panel working the firmware in the page, beside its own knobs
+            emu=$(mktemp -d)
+            python3 tools/make_emulator.py app/build/emu/app.wasm "$emu/emu.html" >/dev/null
+            out=$(node tests/web/emu_controls.mjs "$emu/emu.html") || { echo "$out"; rm -rf "$emu"; exit 1; }
+            rm -rf "$emu"
+            echo "$out" | tail -1
         fi
         break
     done
