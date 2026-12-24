@@ -8,6 +8,14 @@
 
 ### What's new since v0.1-beta7 (v0.1.8-beta has the same firmware as v0.1-beta7)
 
+- **Controls from a computer.** The install page has a new **Controls** tab: every control of the patch and the
+  rhythm generator, live over USB. Move a slider and you hear it at once; turn a knob on the FM-1 and the page
+  follows. Load any patch, save to a U slot, and read the screen in words.
+- **Checking with Claude.** `Subtract-101-QA.mcpb` lets Claude, in the Claude desktop app, work the FM-1 over the
+  same connection and run checks: every page opens as it should, every control takes its whole range, every factory
+  patch loads.
+- **A new look for the web pages.** The installer, guide, emulator and website share Subtract 101's own colours: a lab
+  notebook by day, an oscilloscope by night.
 - **Built with the open compiler.** The firmware is now built with Julius Vitkauskas's open pi32v2 LLVM
   (23.1.8-5) instead of JieLi's compiler. The sound and features are the same.
 - **Smoother saving.** Settings and lesson progress are written only once nothing is playing, so a save never
@@ -23,6 +31,7 @@
 - `subtract-101-0.1.9-beta.fwsc`: the firmware, for the installer page or M-Flasher.
 - `subtract-101-0.1.9-beta-slowscreen.fwsc`: the same firmware, with the newer FM-1s' screen (the FM-1 / M-VAVE logo
   under it) run at M-VAVE's own slower clock. Use it only if the screen shows noise or flickers with the usual package.
+- `Subtract-101-QA.mcpb`: the QA tool for the Claude desktop app. Double-click it and choose Install.
 - `licences.zip`: the licences (Subtract 101, fm1-base and felucca-bsp: MPL-2.0; the three AC79 SDK files in the
   package: Apache-2.0). `compiler.txt`: the source commit and the compiler that built it. `SHA256SUMS`: each file's
   hash. Every package is built and attested on GitHub from this tag's source.
@@ -30,14 +39,16 @@
 ### Tested on an FM-1
 
 - Unit: a newer FM-1 (UC25HQ80 flash, `B36014`) with the newer screen.
-- This build (the test build from commit `05d7f04`: the same firmware source as this tag), installed over v0.1.8-beta with
-  the installer page.
+- The test build from commit `05d7f04` (everything above but the Controls tab and the QA tool), installed over
+  v0.1.8-beta with the installer page.
 - Starts and restarts; every key and knob; the rhythm generator plays.
 - A saved patch is kept through a power cycle; so is a finished lesson chapter.
 - The rescue key: REC at power-on opens update mode.
 
 ### Not tested on an FM-1
 
+- The Controls tab and the QA tool with a real FM-1 (they were tested against the same firmware running in the
+  emulator, through the same messages).
 - Going back to stock V15 from this build.
 - An FM-1 with the earlier flash (Puya, `856014`) or the earlier screen.
 - The slow-screen package (no unit here shows screen noise).

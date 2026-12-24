@@ -13,6 +13,10 @@ screen, a rhythm generator, six colour themes and a large-print Zoom. Unofficial
 your FM-1 first, from the [Back up](https://bestchickcorea.github.io/subtract-101/backup/) page). The same installer,
 emulator and guide also come as files in `site/`, to use offline.
 
+**From a computer:** the install page's **Controls** tab shows every control live over USB, and
+`Subtract-101-QA.mcpb` (with each release) lets Claude check the FM-1: every page, control and factory patch
+([tools/subtract-mcp](tools/subtract-mcp/README.md)). Both speak the firmware's own protocol (`app/remote.h`).
+
 Licence: [MPL-2.0](LICENSE), as fm1-base's.
 
 Design: [docs/design/](docs/design/) (master design, curriculum, patch spec, engineering notes, knowledge base).
