@@ -1,30 +1,77 @@
-# Subtract 101
-<img width="240" height="240" alt="Home" src="https://github.com/user-attachments/assets/208570db-43d3-4b6b-a20b-9b9c57d34d76" />
+<h1 align="center">Subtract 101</h1>
 
-**[Try it in the browser](https://bestchickcorea.github.io/subtract-101/emu/)** (no FM-1 needed, with sound) ·
-**[Install](https://bestchickcorea.github.io/subtract-101/install/)** (Chrome or Edge, over USB) ·
-**[Guide](https://bestchickcorea.github.io/subtract-101/manual/)** (how to use it)
+<p align="center"><b>A subtractive synthesizer for the M-VAVE FM-1 that teaches sound design while you play.</b><br>
+Two oscillators, a filter, two envelopes, an LFO, chorus, delay and reverb, a rhythm generator, and a Learning Hub of
+15 chapters with an Ear Trainer. Made for learning and accessibility.</p>
 
-A two-oscillator subtractive synthesizer firmware for the M-VAVE FM-1, made for learning and accessibility: chorus,
-ping-pong delay and reverb, a Learning Hub of 15 sound-design chapters and an Ear Trainer, a live signal-chain Home
-screen, a rhythm generator, six colour themes and a large-print Zoom. Unofficial: not made or endorsed by M-VAVE.
+<p align="center">
+<a href="https://bestchickcorea.github.io/subtract-101/emu/"><b>Try it in your browser →</b></a> &nbsp;&nbsp;·&nbsp;&nbsp;
+<a href="https://bestchickcorea.github.io/subtract-101/install/"><b>Install it on your FM-1 →</b></a> &nbsp;&nbsp;·&nbsp;&nbsp;
+<a href="https://bestchickcorea.github.io/subtract-101/manual/"><b>Read the guide →</b></a>
+</p>
 
-**Download:** the [releases](https://github.com/BestChickCorea/subtract-101/releases) (beta: early testing; back up
-your FM-1 first, from the [Back up](https://bestchickcorea.github.io/subtract-101/backup/) page). The same installer,
-emulator and guide also come as files in `site/`, to use offline.
+<p align="center"><a href="https://bestchickcorea.github.io/subtract-101/emu/"><img src="docs/img/readme/emulator.png" width="760" alt="The Subtract 101 emulator: the FM-1 drawn in the browser, its screen showing Home, the whole synth as a chain of blocks from the oscillators through the filter, amp and effects"></a><br>
+<sub>The real firmware, running in your browser. Click the screen, play with your computer keyboard. No FM-1 needed.</sub></p>
 
-**From a computer:** the install page's **Controls** tab shows every control live over USB, and
-`Subtract-101.mcpb` (with each release) lets Claude help you through the lessons (notes, hints, words) and
-check the FM-1: every page, control, factory patch and lesson
-([tools/subtract-mcp](tools/subtract-mcp/README.md)). Both speak the firmware's own protocol (`app/remote.h`).
+## Start here
 
-Licence: [MPL-2.0](LICENSE), as fm1-base's.
+<table>
+<tr>
+<td width="50%" valign="top">
+<a href="https://bestchickcorea.github.io/subtract-101/emu/"><img src="docs/img/readme/emulator-controls.png" alt="The emulator page's Controls: the amp envelope drawn and draggable, beside a picture of the synth and the four knobs"></a>
+<h3><a href="https://bestchickcorea.github.io/subtract-101/emu/">Try it in the browser</a></h3>
+The same C that runs on the FM-1, with sound. Turn its knobs, or use the <b>Controls</b> under it: every control
+laid out as the FM-1 has it, with what each one does.
+</td>
+<td width="50%" valign="top">
+<a href="https://bestchickcorea.github.io/subtract-101/install/"><img src="docs/img/readme/installer.png" alt="The installer page: back up and install Subtract 101, with the firmware's version and checksum"></a>
+<h3><a href="https://bestchickcorea.github.io/subtract-101/install/">Install it</a></h3>
+One page in Chrome or Edge, over the USB cable: nothing else to install. It backs up your sounds first, checks the
+firmware before writing it, and can put M-VAVE's stock firmware back.
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+<a href="https://bestchickcorea.github.io/subtract-101/install/#controls"><img src="docs/img/readme/controls.png" alt="The Controls tab on one screen: the filter page with its curve, the six main controls along the top"></a>
+<h3><a href="https://bestchickcorea.github.io/subtract-101/install/#controls">Shape sounds from your computer</a></h3>
+The install page's <b>Controls</b> tab works a real FM-1 live over USB, on one screen: the six main controls, the
+FM-1's own pages, envelopes you can drag, Undo, A/B Compare and Save.
+</td>
+<td width="50%" valign="top">
+<a href="https://bestchickcorea.github.io/subtract-101/manual/"><img src="docs/img/readme/guide.png" alt="The guide: a quick start in seven steps, with a list of chapters"></a>
+<h3><a href="https://bestchickcorea.github.io/subtract-101/manual/">Read the guide</a></h3>
+A quick start in seven steps, every page and setting explained in plain words, the Learning Hub, the rhythm
+generator, accessibility, and what to do if something goes wrong.
+</td>
+</tr>
+</table>
 
-Design: [docs/design/](docs/design/) (master design, curriculum, patch spec, engineering notes, knowledge base).
-Hardware reference: the [fm1-dev wiki](https://fm1-dev.github.io/wiki/).
+## Learn as you play
 
-Built on [fm1-base](https://github.com/charlesvestal/fm1-base) (MPL-2.0), on felucca-bsp: `base/` is a submodule.
-<img width="2060" height="2968" alt="Subtract 101 Screens" src="https://github.com/user-attachments/assets/0958ab50-ea13-46a0-b1b5-1e15a6d5594e" />
+<p align="center"><img width="760" alt="A collage of Subtract 101's screens on the FM-1" src="https://github.com/user-attachments/assets/0958ab50-ea13-46a0-b1b5-1e15a6d5594e" /></p>
+
+- **Home draws the whole synth** as a chain, sound flowing left to right; the button under each block opens it.
+  Every page says in plain words what the knob you turn does.
+- **A Learning Hub** of 15 sound-design chapters that move on as you reach each step, and an **Ear Trainer** that
+  deals you sounds to match by ear.
+- **128 sounds**: 64 factory patches and 64 of yours, with names. A/B compare an edit with the saved sound.
+- **A rhythm generator**: arpeggio, chords, euclid and turing.
+- **Accessibility**: six colour themes (High Contrast too), large-print Zoom, a Low-Motion mode, earcons, the screen
+  read aloud, and comfort settings for long sessions.
+
+## Download and more
+
+- **Releases**: [the newest package](https://github.com/BestChickCorea/subtract-101/releases). It's a beta, so back
+  up your FM-1 first ([Back up page](https://bestchickcorea.github.io/subtract-101/backup/)). Unofficial: not made or endorsed by M-VAVE.
+- **Offline**: the same installer, emulator and guide are single files in [`site/`](site/) that open from disk.
+- **Learning with Claude**: `Subtract-101.mcpb` (with each release) lets Claude, in the Claude desktop app, help
+  you through the lessons (ideas in plain words, hints, words explained) and check the FM-1: every page, control,
+  factory patch and lesson ([tools/subtract-mcp](tools/subtract-mcp/README.md)). The Controls and Claude both speak
+  the firmware's own protocol (`app/remote.h`).
+- **Licence**: [MPL-2.0](LICENSE), as fm1-base's.
+- **Design**: [docs/design/](docs/design/) (master design, curriculum, patch spec, engineering notes, knowledge base).
+  Hardware reference: the [fm1-dev wiki](https://fm1-dev.github.io/wiki/).
+- Built on [fm1-base](https://github.com/charlesvestal/fm1-base) (MPL-2.0), on felucca-bsp: `base/` is a submodule.
 
 ## Layout
 
