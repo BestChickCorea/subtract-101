@@ -10,6 +10,7 @@
 import { createInterface } from 'node:readline';
 import { readFileSync } from 'node:fs';
 import { S1, LIST, BUTTONS, ENCODERS, PAGES } from '../../web/control/s1.js';
+import { CHAPTERS, PLACE, GLOSSARY } from './reference.mjs';
 
 const VERSION = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')).version;
 const simAt = process.argv.indexOf('--sim');
@@ -89,7 +90,11 @@ const status = async () => {
     st.message ? `On screen: ${st.message}` : ''].filter(Boolean).join('\n');
 };
 const PAGE_BUTTON = { Oscillators: 'EDIT', Filter: 'ENV', LFO: 'LFO', 'Delay & chorus': 'FX', Voice: 'SEQ', Arpeggio: 'ARP', Home: 'HOME' };
-async function press(b, ms = 80) { await s1.button(b, 1); await wait(ms); await s1.button(b, 0); await wait(120); }
+async function press(b, ms = 80, w) {
+  if (w) { await s1.button(w, 1); await wait(40); }
+  await s1.button(b, 1); await wait(ms); await s1.button(b, 0); await wait(120);
+  if (w) { await s1.button(w, 0); await wait(120); }
+}
 async function sound(notes, ms, vel = 100) {
   for (const n of notes) await s1.note(n, vel);
   const lv = sim() ? sim().level(ms) : (await wait(ms), null);
@@ -160,6 +165,133 @@ async function qaPatches({ seconds = 0.8 } = {}) {
     `\n${s1.names_[st.slot]} is loaded again.`;
 }
 
+/* the Learning Hub, walked as a learner would (tools/subtract-mcp/lessons.json, made from app/lessons.h): every
+ * chapter opened from the Hub's menu; each step's page checked; targets set (a refused one is a lesson bug: its step
+ * locks the control it asks for); events done with the buttons, keys and knobs they ask for; challenges matched to
+ * their patch and scored with OCT+; observe steps passed with OCT+. A step that doesn't go on by itself is a bug. */
+const PLAN = JSON.parse(readFileSync(new URL('./lessons.json', import.meta.url), 'utf8'));
+const L = { OBSERVE: 0, TARGET: 1, FOCUS: 2, COMPARE: 3, DO: 4, CHALLENGE: 5 };
+const EV = { SEL_LATCHED: 1, HOME: 2, OCTAVE: 3, OCTAVE_RESET: 4, TRANSPOSE: 5, LATCH_ON: 6, BROWSE: 7, INIT: 8, SAVED: 9, READER: 10, VOICES_FULL: 11, RETRIGGER: 12 };
+const EVNAME = Object.fromEntries(Object.entries(EV).map(([k, v]) => [v, k]));
+const WAY = [[], ['EDIT'], ['ENV'], ['ENV', 'ENV'], ['ENV', 'ENV', 'ENV'], ['LFO'], ['FX'], ['FX', 'FX'], ['SEQ'], ['ARP'], ['ARP', 'ARP'], ['ARP', 'ARP', 'ARP'], ['ARP', 'ARP', 'ARP', 'ARP']];
+const where = async () => { const st = await s1.state(); return { st, ch: st.lesson ? st.lesson.chapter : -1, step: st.lesson && st.lesson.mode === 2 ? st.lesson.step : -1, menu: !!st.lesson && st.lesson.mode === 1 }; };
+async function moved(ch, step, ms = 4500) {
+  for (let t = 0; t < ms; t += 200) { await wait(200); const w = await where(); if (w.ch !== ch || w.step !== step) return w; }
+  return null;
+}
+async function qaLessons({ chapters } = {}) {
+  const want = chapters?.length ? chapters : PLAN.chapters.map((_, i) => i), log = [], bad = [], skipped = [];
+  let steps = 0, passed = 0;
+  /* the challenges' patches, read before the Hub (a lesson can't load one) */
+  const refs = new Map();
+  await press('HOME'); await press('HOME');
+  for (const c of want) for (const st of PLAN.chapters[c].steps) if (st.type === L.CHALLENGE && !refs.has(st.ref)) {
+    await s1.load(st.ref); await wait(60); await s1.read(); refs.set(st.ref, s1.values.slice(0, 36));
+  }
+  await s1.load(0); await wait(60);
+  await press('HOME', 80, 'SEL');
+  let w = await where();
+  if (!w.menu) { await s1.button('SEL', 1); await wait(40); await press('HOME'); await s1.button('SEL', 0); await wait(200); w = await where(); }
+  if (!w.menu) throw new Error('SEL + HOME did not open the Learning Hub.');
+  for (const c of want) {
+    const plan = PLAN.chapters[c];
+    for (let k = 0; k < 20; k++) { await s1.turn('SELECT', -1); await wait(30); }   /* (the menu moves one item a turn) */
+    for (let k = 0; k < c; k++) { await s1.turn('SELECT', 1); await wait(30); }
+    await press('OCT+'); await wait(300);
+    w = await where();
+    if (w.ch !== c || w.step < 0) { bad.push(`chapter ${c} ${plan.title}: did not open from the Hub (it shows ${w.st.lesson ? `chapter ${w.st.lesson.chapter}` : 'no lesson'})`); continue; }
+    if (w.step > 0) log.push(`chapter ${c}: opened at step ${w.step + 1} (the steps before were done already)`);
+    let guard = 0, done = true;
+    while (guard++ < 40) {
+      w = await where();
+      if (w.menu || w.ch !== c) break;
+      const i = w.step, st = plan.steps[i], name = `${c}.${i + 1} ${st.title}`;
+      steps++;
+      const words_ = await s1.screen();
+      if (!words_ || words_.length < 8) bad.push(`${name}: the screen has no words to read`);
+      if (st.open >= 0 && w.st.page !== st.open) bad.push(`${name}: the step should open ${PAGES[st.open]}, the screen is on ${PAGES[w.st.page]}`);
+      let how = '';
+      if (st.type === L.OBSERVE) { await press('OCT+'); how = 'OCT+'; }
+      else if (st.type === L.TARGET) {
+        const groups = st.seq ? st.targets.map(t => [t]) : [st.targets];
+        for (const g of groups) {
+          const now = await where(); if (now.ch !== c || now.step !== i) break;
+          const ask = g.map(t => [s1.controls[t.p], t.v]);
+          const got = await s1.set(ask);
+          g.forEach((t, n) => { if (got[n] !== t.v) bad.push(`${name}: ${s1.controls[t.p].key} to ${t.v} was refused (it stayed ${got[n]}): the step locks the control it asks for`); });
+          if (st.seq) await wait(1900);
+        }
+        how = 'targets set';
+      } else if (st.type === L.FOCUS) { for (const b of WAY[st.focus]) await press(b); how = WAY[st.focus].join(' '); }
+      else if (st.type === L.COMPARE) {
+        const c0 = s1.controls[st.allow.find(p => p < 36) ?? 9];
+        await s1.set([[c0, s1.get(c0) > c0.lo + 10 ? s1.get(c0) - 10 : s1.get(c0) + 10]]);
+        await wait(100); await press('FX', 80, 'SEL'); how = `${c0.key} moved, then SEL + FX`;
+      } else if (st.type === L.CHALLENGE) {
+        const ref = refs.get(st.ref);
+        await s1.set(ref.map((v, p) => [s1.controls[p], v]).filter(([c_]) => c_.key !== 'filter.type'));
+        await wait(100); await press('OCT+'); how = `the patch matched to F${String(st.ref + 1).padStart(2, '0')}, OCT+ to score`;
+      } else if (st.type === L.DO) {
+        switch (st.event) {
+          case EV.BROWSE: await s1.turn('SELECT', 1); how = 'SELECT turned'; break;
+          case EV.SEL_LATCHED: await press('SEL', 60); await wait(60); await press('SEL', 60); how = 'SEL double-tapped'; break;
+          case EV.HOME: if (!(await s1.state()).page) await press('EDIT'); await press('HOME'); how = 'a page, then HOME'; break;
+          case EV.OCTAVE_RESET: await press('OCT+'); await press('OCT+'); await press('OCT+', 80, 'OCT-'); how = 'OCT+ twice, then OCT- and OCT+ together'; break;
+          case EV.TRANSPOSE: await press('OCT+', 80, 'SEL'); how = 'SEL + OCT+'; break;
+          case EV.SAVED: await press('SAVE'); await wait(150); await press('SAVE'); how = 'SAVE, SAVE'; break;
+          case EV.VOICES_FULL: for (const n of [48, 52, 55, 60, 64, 67, 72]) await s1.note(n, 100); await wait(200); for (const n of [48, 52, 55, 60, 64, 67, 72]) await s1.note(n, 0); how = 'seven keys held'; break;
+          case EV.RETRIGGER: for (const b of WAY[8]) await press(b); await s1.turn('K3', 1); how = 'SEQ, KNOB 3'; break;
+          default: skipped.push(`${name}: event ${EVNAME[st.event] ?? st.event} is not automated (passed with OCT+)`); await press('OCT+'); how = 'skipped';
+        }
+      }
+      const next = await moved(c, i);
+      if (!next) { bad.push(`${name}: did not go on after ${how}${st.type === L.TARGET ? ` (targets: ${st.targets.map(t => `${s1.controls[t.p].key} ${['near', 'exactly', 'at most', 'at least'][t.kind]} ${t.v}`).join(', ')})` : ''}`); done = false; await press('OCT+'); await moved(c, i, 1500); }
+      else passed++;
+    }
+    log.push(`chapter ${c} ${plan.title}: ${done ? 'finished' : 'finished, with steps that needed OCT+'}`);
+    w = await where();
+    if (!w.menu) { await press('HOME'); await press('HOME'); }
+  }
+  await press('HOME'); await wait(200);
+  if ((await s1.state()).lesson) await press('HOME');
+  return `${want.length} chapters, ${steps} steps walked as a learner would: ${passed} went on by themselves.\n` +
+    (bad.length ? `${bad.length} problems:\n${bad.join('\n')}\n` : 'No problems.\n') +
+    (skipped.length ? `Not automated: ${skipped.join('; ')}\n` : '') + log.join('\n') +
+    '\nLesson progress was saved along the way, as a learner\'s is.';
+}
+
+/* ---- for a learner: the lesson they are in, beside the FM-1's own words ---- */
+const KIND = ['about', 'exactly', 'at most', 'at least'];
+async function lessonGuide({ chapter } = {}) {
+  const w = await where();
+  const c = chapter ?? (w.ch >= 0 ? w.ch : null);
+  if (c === null || !PLAN.chapters[c]) return `Not in a lesson now. The Learning Hub opens with SEL + HOME; SELECT picks a chapter, OCT+ starts it. Chapters:\n${PLAN.chapters.map((x, i) => `${i} ${x.title}`).join('\n')}`;
+  const plan = PLAN.chapters[c], ref = CHAPTERS[c], out = [`Chapter ${c}: ${plan.title}.`, `The idea: ${ref.idea}`, `Listen for: ${ref.listen}`, `In music: ${ref.music}`, `After it: ${ref.next}`];
+  out.push(`Its steps: ${plan.steps.map((s, i) => `${i + 1} ${s.title}`).join(', ')}.`);
+  if (w.ch === c && w.step >= 0) out.push(`\nNow: step ${w.step + 1}, ${plan.steps[w.step].title}. The screen says: ${await s1.screen()}`);
+  return out.join('\n');
+}
+async function lessonHint() {
+  const w = await where();
+  if (w.step < 0) return 'Not in a lesson step now: lesson_guide says where to start.';
+  const st = PLAN.chapters[w.ch].steps[w.step], out = [`Step ${w.step + 1}, ${st.title}.`];
+  if (st.type === L.TARGET) {
+    for (const t of st.targets) {
+      const c = s1.controls[t.p], ws = await words(c), now = s1.get(c), goal = ws[t.v - c.lo], have = ws[now - c.lo];
+      const ok = t.kind === 0 ? Math.abs(now - t.v) <= t.tol : t.kind === 1 ? now === t.v : t.kind === 2 ? now <= t.v : now >= t.v;
+      const way = c.choices ? `turn until it says ${goal}` : now < t.v ? `turn it up (clockwise), about ${t.v - now} clicks` : `turn it down (anticlockwise), about ${now - t.v} clicks`;
+      out.push(`${c.label} (${PLACE[c.key] ?? c.key}): now ${have}, the step wants ${KIND[t.kind]} ${goal}${t.kind === 0 && !c.choices ? ' (near is enough)' : ''}. ${ok ? 'Already there.' : way + '.'}`);
+    }
+    if (st.seq) out.push('This step takes its targets one after another: the first, then the next.');
+    out.push('When it is reached, the screen says ON TARGET: hold it a moment and the step goes on.');
+  } else if (st.type === L.OBSERVE) out.push('Nothing to reach: listen, then OCT+ goes on.');
+  else if (st.type === L.FOCUS) out.push(`Open the page it names: ${({ 3: 'press ENV twice', 6: 'press FX' })[st.focus] ?? 'its button on Home'}.`);
+  else if (st.type === L.COMPARE) out.push('Change the control it names a little, then hold SEL and press FX to hear the sound before (A); again for yours (B).');
+  else if (st.type === L.CHALLENGE) out.push('Build the sound by ear from Init. PLAY/STOP plays the target, SEL + FX compares; OCT+ scores it (85% passes). describe_sound shows your values; work oscillators, filter, envelopes, LFO in that order.');
+  else out.push(`Do what the screen says: ${await s1.screen()}`);
+  return out.join('\n');
+}
+
 /* ---- the tools ---- */
 const TOOLS = [
   { name: 'fm1_status', title: 'What the FM-1 is doing', read: true, description: 'The patch, whether it is edited, the page, the Learning Hub, voices sounding, CPU, and the message on screen.', props: {}, run: status },
@@ -214,19 +346,26 @@ const TOOLS = [
     props: { knob: { type: 'string', enum: ENCODERS }, clicks: { type: 'integer', minimum: -64, maximum: 63 } }, need: ['knob', 'clicks'],
     async run({ knob, clicks }) { await s1.turn(knob, clicks); await wait(80); return `${knob} turned ${clicks}.\n${await status()}`; } },
   { name: 'panic', title: 'Silence', description: 'Lets go of every note.', props: {}, async run() { await s1.panic(); return 'All notes off.'; } },
+  { name: 'lesson_guide', title: 'About this lesson', read: true, description: 'For a learner: the chapter they are in (or the one given, 0-14) in plain words: the idea, what to listen for, where it is heard in music, what to try after, its steps, and the step now with what the screen says. Not in a lesson: how to start one, and the chapters.',
+    props: { chapter: { type: 'integer', minimum: 0, maximum: 14 } }, run: lessonGuide },
+  { name: 'lesson_hint', title: 'A hint for this step', read: true, description: 'For a learner stuck on a step: for each target, which knob on which page, its value now, what the step wants, and which way to turn and about how far. Guide them with it rather than setting the values for them, unless they ask you to.', props: {}, run: lessonHint },
+  { name: 'glossary', title: 'What a word means', read: true, description: `A synth word in plain language. Words: ${Object.keys(GLOSSARY).join(', ')}.`, props: { word: { type: 'string' } }, need: ['word'],
+    async run({ word }) { const k = word.toLowerCase().trim(), hit = GLOSSARY[k] ?? Object.entries(GLOSSARY).find(([g]) => g.includes(k) || k.includes(g))?.[1]; if (!hit) throw new Error(`Not in the glossary. Words: ${Object.keys(GLOSSARY).join(', ')}.`); return hit; } },
   { name: 'qa_controls', title: 'Check every control', description: 'Sets each control to its lowest, highest and middle value and past both ends, checks the FM-1 takes and holds each, that every value has words that fit the screen, then puts each back.', props: {}, run: qaControls },
   { name: 'qa_pages', title: 'Check every page', description: 'Presses each page button in turn (EDIT, ENV x4, LFO, FX x2, SEQ, ARP x4, HOME), checks each opens the page it should and that its screen reads aloud.', props: {}, run: qaPages },
   { name: 'qa_patches', title: 'Check the factory patches', description: 'Loads all 64 factory patches one by one and plays a chord on each; checks each loads and is not EDITED, and with the emulator\'s firmware measures each one\'s loudness and names any far from the rest. Loads the patch from before again at the end.',
     props: { seconds: { type: 'number', minimum: 0.2, maximum: 4 } }, run: qaPatches },
-  { name: 'qa_report', title: 'Run every check', description: 'qa_pages, qa_controls and qa_patches, one after another, with a summary.', props: {},
-    async run() { const r = []; for (const [n, f] of [['Pages', qaPages], ['Controls', qaControls], ['Factory patches', qaPatches]]) { try { r.push(`## ${n}\n${await f()}`); } catch (e) { r.push(`## ${n}\nCould not run: ${e.message}`); } } return r.join('\n\n'); } },
+  { name: 'qa_lessons', title: 'Walk the Learning Hub', description: 'Walks every lesson (or the chapters given, 0-14) as a learner would: opens each chapter from the Hub, checks each step opens its page and reads aloud, sets targets (a refused target is a lesson bug), does each step\'s buttons, keys and knobs, matches and scores the challenges, and reports any step that does not go on by itself. Saves lesson progress as a learner does; takes a few minutes on an FM-1.',
+    props: { chapters: { type: 'array', items: { type: 'integer', minimum: 0, maximum: 14 } } }, run: qaLessons },
+  { name: 'qa_report', title: 'Run every check', description: 'qa_pages, qa_controls, qa_patches and qa_lessons, one after another, with a summary.', props: {},
+    async run() { const r = []; for (const [n, f] of [['Pages', qaPages], ['Controls', qaControls], ['Factory patches', qaPatches], ['Lessons', qaLessons]]) { try { r.push(`## ${n}\n${await f()}`); } catch (e) { r.push(`## ${n}\nCould not run: ${e.message}`); } } return r.join('\n\n'); } },
 ];
 const toolList = () => TOOLS.map(t => ({ name: t.name, title: t.title, description: t.description,
   inputSchema: { type: 'object', properties: t.props, ...(t.need ? { required: t.need } : {}), additionalProperties: false },
   annotations: { title: t.title, readOnlyHint: !!t.read, destructiveHint: !!t.destroy, openWorldHint: false } }));
 
 /* ---- JSON-RPC ---- */
-const INSTRUCTIONS = 'Subtract 101 is a subtractive synth and learning firmware on an M-VAVE FM-1, plugged in over USB (or, with --sim, the same firmware running in the emulator). Use it for quality assurance: read fm1_status first; qa_report runs every check. You can\'t hear the FM-1 (the emulator\'s firmware can be measured), so for sound, say what to listen for. Never save a patch unless the person asks, and ask before loading over an EDITED patch.';
+const INSTRUCTIONS = 'Subtract 101 is a subtractive synth and sound-design course on an M-VAVE FM-1, plugged in over USB (or, with --sim, the same firmware running in the emulator). For a learner: lesson_guide explains the lesson they are in, lesson_hint helps with a step, glossary explains words, list_parameters and describe_sound show any value. Teach rather than do: let them turn the knobs, and set values for them only when they ask. You can\'t hear the FM-1, so say what to listen for and ask what they hear. For quality assurance: fm1_status first; qa_report runs every check (qa_lessons walks the whole Learning Hub and saves progress as it goes). Never save a patch unless the person asks, and ask before loading over an EDITED patch.';
 const out = m => process.stdout.write(JSON.stringify({ jsonrpc: '2.0', ...m }) + '\n');
 let chain = Promise.resolve();
 async function call(id, { name, arguments: args = {} }) {
@@ -243,7 +382,7 @@ function serve() {
     if (!s.trim()) return;
     let m; try { m = JSON.parse(s); } catch (_) { return out({ id: null, error: { code: -32700, message: 'Not JSON' } }); }
     if (m.id === undefined) return;                            /* (a notification) */
-    if (m.method === 'initialize') return out({ id: m.id, result: { protocolVersion: m.params?.protocolVersion ?? '2025-06-18', capabilities: { tools: {} }, serverInfo: { name: 'subtract-101', title: 'Subtract 101 QA', version: VERSION }, instructions: INSTRUCTIONS } });
+    if (m.method === 'initialize') return out({ id: m.id, result: { protocolVersion: m.params?.protocolVersion ?? '2025-06-18', capabilities: { tools: {} }, serverInfo: { name: 'subtract-101', title: 'Subtract 101', version: VERSION }, instructions: INSTRUCTIONS } });
     if (m.method === 'ping') return out({ id: m.id, result: {} });
     if (m.method === 'tools/list') return out({ id: m.id, result: { tools: toolList() } });
     if (m.method === 'tools/call') { chain = chain.then(() => call(m.id, m.params || {})); return; }   /* one at a time: it is one instrument */

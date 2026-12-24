@@ -11,9 +11,11 @@
 - **Controls from a computer.** The install page has a new **Controls** tab: every control of the patch and the
   rhythm generator, live over USB. Move a slider and you hear it at once; turn a knob on the FM-1 and the page
   follows. Load any patch, save to a U slot, and read the screen in words.
-- **Checking with Claude.** `Subtract-101-QA.mcpb` lets Claude, in the Claude desktop app, work the FM-1 over the
-  same connection and run checks: every page opens as it should, every control takes its whole range, every factory
-  patch loads.
+- **Learning and checking with Claude.** `Subtract-101.mcpb` lets Claude, in the Claude desktop app, follow you
+  through the Learning Hub (the lesson in plain words, what to listen for, a hint when a step won't go on, synth words
+  explained) and check the FM-1 over the same connection: every page, control, factory patch and lesson.
+- **Six Voices works with a MIDI keyboard.** Chapter 11's first step counted only the FM-1's own keys; a seventh note
+  from a MIDI keyboard or a computer now counts too.
 - **A new look for the web pages.** The installer, guide, emulator and website share Subtract 101's own colours: a lab
   notebook by day, an oscilloscope by night.
 - **Built with the open compiler.** The firmware is now built with Julius Vitkauskas's open pi32v2 LLVM
@@ -31,7 +33,7 @@
 - `subtract-101-0.1.9-beta.fwsc`: the firmware, for the installer page or M-Flasher.
 - `subtract-101-0.1.9-beta-slowscreen.fwsc`: the same firmware, with the newer FM-1s' screen (the FM-1 / M-VAVE logo
   under it) run at M-VAVE's own slower clock. Use it only if the screen shows noise or flickers with the usual package.
-- `Subtract-101-QA.mcpb`: the QA tool for the Claude desktop app. Double-click it and choose Install.
+- `Subtract-101.mcpb`: Subtract 101 for the Claude desktop app (lesson help and checks). Double-click it and choose Install.
 - `licences.zip`: the licences (Subtract 101, fm1-base and felucca-bsp: MPL-2.0; the three AC79 SDK files in the
   package: Apache-2.0). `compiler.txt`: the source commit and the compiler that built it. `SHA256SUMS`: each file's
   hash. Every package is built and attested on GitHub from this tag's source.

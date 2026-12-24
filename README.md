@@ -14,7 +14,8 @@ your FM-1 first, from the [Back up](https://bestchickcorea.github.io/subtract-10
 emulator and guide also come as files in `site/`, to use offline.
 
 **From a computer:** the install page's **Controls** tab shows every control live over USB, and
-`Subtract-101-QA.mcpb` (with each release) lets Claude check the FM-1: every page, control and factory patch
+`Subtract-101.mcpb` (with each release) lets Claude help you through the lessons (notes, hints, words) and
+check the FM-1: every page, control, factory patch and lesson
 ([tools/subtract-mcp](tools/subtract-mcp/README.md)). Both speak the firmware's own protocol (`app/remote.h`).
 
 Licence: [MPL-2.0](LICENSE), as fm1-base's.
