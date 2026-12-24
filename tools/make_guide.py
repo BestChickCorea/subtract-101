@@ -9,6 +9,8 @@ import re
 import subprocess
 import sys
 from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from brand_style import styled  # noqa: E402  (web/s101.css: the same look on every page)
 
 root = Path(__file__).resolve().parent.parent
 src = Path(sys.argv[1] if len(sys.argv) > 1 else root / "docs/guide.html")
@@ -44,5 +46,5 @@ def inline(m):
 
 page, n = re.subn(r'src="(img/[^"]+\.png)"', inline, page)
 out.parent.mkdir(parents=True, exist_ok=True)
-out.write_text(page)
+out.write_text(styled(page))
 print(f"guide    {out} ({len(page)} bytes, {n} images inside)")

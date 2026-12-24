@@ -11,6 +11,8 @@ import re
 import subprocess
 import sys
 from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from brand_style import styled  # noqa: E402  (web/s101.css: the same look on every page)
 
 root = Path(__file__).resolve().parent.parent
 wasm = Path(sys.argv[1] if len(sys.argv) > 1 else root / "app/build/emu/app.wasm").read_bytes()
@@ -26,5 +28,5 @@ page = page.replace('href="Subtract 101 Guide.html"', f'href="{guide}"')
 page = page.replace("{{WASM_B64}}", base64.b64encode(wasm).decode()).replace("{{BUILD}}", build)
 page = page.replace('<span id="hash"></span>', f'<span id="hash">app.wasm SHA-256 {hashlib.sha256(wasm).hexdigest()[:16]}…</span>')
 out.parent.mkdir(parents=True, exist_ok=True)
-out.write_text(page)
+out.write_text(styled(page))
 print(f"emulator {out} ({len(page)} bytes): {build}")

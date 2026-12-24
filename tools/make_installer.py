@@ -35,6 +35,8 @@ APP = ROOT / "app"
 BASE = ROOT / "base"
 sys.path.insert(0, str(BASE / "tools"))
 import make_site as ms  # noqa: E402  (fm1-base's site generator: the same page, filled the same way)
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from brand_style import styled  # noqa: E402  (web/s101.css: the same look on every page)
 
 INSTALLER = "Subtract 101 Installer.html"
 OLD_BACKUP = "Subtract 101 Backup.html"          # (the backup page of its own, before it went into the installer)
@@ -210,7 +212,7 @@ def main():
     html = with_backup(html, ms.tool_pages(APP, conf, {"NAME": name})["backup/index.html"])
 
     out.mkdir(parents=True, exist_ok=True)
-    (out / INSTALLER).write_text(html, encoding="utf-8")
+    (out / INSTALLER).write_text(styled(html), encoding="utf-8")
     if (out / OLD_BACKUP).exists():
         (out / OLD_BACKUP).unlink()
     print(f"installer {out / INSTALLER} ({len(html) // 1024} KB): {name} {version}, {product}, "

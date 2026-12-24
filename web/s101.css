@@ -1,0 +1,55 @@
+/* Subtract 101's look, the same on every page (the emulator, the guide, the installer, the backup page and the site's
+   front page). A lab notebook by day: warm graph paper, navy ink, the FM-1's amber; an oscilloscope by night: a dark
+   teal-black screen with amber and the cyan of the FM-1's lesson targets. A sawtooth runs along the top (the wave a
+   subtractive synth starts from), and each title carries a low-pass filter's curve (what it takes away).
+   Every text colour is 4.5:1 or more on the page, its cards and its code (WCAG AA); body text is over 14:1.
+   Put after each page's own style (tools/brand_style.py): it sets the colours under every name the pages use (ours
+   and fm1-base's), so their layouts stay theirs. The FM-1 drawn in the emulator keeps its own colours. */
+:root, :root:not([data-theme="dark"]) {
+  --s1-page: #f5f1e6; --s1-card: #fffcf4; --s1-ink: #16222c; --s1-dim: #4a5761; --s1-line: #d8d0bc;
+  --s1-accent: #a64a0b; --s1-accent-ink: #8c3d06; --s1-on-accent: #ffffff; --s1-teal: #0b6f7c; --s1-code: #ebe4d2;
+  --s1-bad: #a8231a; --s1-focus: #0b6f7c; --s1-grid: rgba(11, 111, 124, .07); --s1-tint: #f7dfc8;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --s1-page: #0d1316; --s1-card: #152027; --s1-ink: #f2ead6; --s1-dim: #a8b4b9; --s1-line: #27353d;
+    --s1-accent: #ffae1a; --s1-accent-ink: #ffc04d; --s1-on-accent: #1a1205; --s1-teal: #4fd6e4; --s1-code: #1b2830;
+    --s1-bad: #ff8a78; --s1-focus: #4fd6e4; --s1-grid: rgba(79, 214, 228, .06); --s1-tint: #3a2a10;
+  }
+}
+:root[data-theme="dark"] {
+  --s1-page: #0d1316; --s1-card: #152027; --s1-ink: #f2ead6; --s1-dim: #a8b4b9; --s1-line: #27353d;
+  --s1-accent: #ffae1a; --s1-accent-ink: #ffc04d; --s1-on-accent: #1a1205; --s1-teal: #4fd6e4; --s1-code: #1b2830;
+  --s1-bad: #ff8a78; --s1-focus: #4fd6e4; --s1-grid: rgba(79, 214, 228, .06); --s1-tint: #3a2a10;
+}
+/* every page's own names, pointed at these: ours (emulator, guide), fm1-base's installer, backup and front pages */
+:root, :root:not([data-theme="light"]), :root[data-theme="dark"], :root:not([data-theme="dark"]) {
+  --page: var(--s1-page); --bg: var(--s1-page); --ground: var(--s1-page); --paper: var(--s1-page);
+  --ink: var(--s1-ink); --fg: var(--s1-ink);
+  --dim: var(--s1-dim); --muted: var(--s1-dim);
+  --line: var(--s1-line); --rule: var(--s1-line);
+  --accent: var(--s1-accent); --accent-ink: var(--s1-accent-ink); --on-accent: var(--s1-on-accent);
+  --card: var(--s1-card); --sheet: var(--s1-card); --code: var(--s1-code); --teal: var(--s1-teal);
+  --hot: var(--s1-accent); --hot-t: var(--s1-tint); --cool: var(--s1-teal); --cool-t: var(--s1-code);
+  --bad: var(--s1-bad); --focus: var(--s1-focus); --ok: var(--s1-teal);
+}
+html, body { background-color: var(--s1-page); color: var(--s1-ink); }
+body {                                    /* graph paper by day, a scope's graticule by night: faint, behind the text */
+  background-image:
+    linear-gradient(var(--s1-grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--s1-grid) 1px, transparent 1px);
+  background-size: 24px 24px;
+  background-attachment: fixed;
+}
+body::before {                            /* the sawtooth along the top: amber on navy, the same in both modes */
+  content: ""; display: block; height: 12px; margin: 0 0 4px;
+  background: #16222c url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='12'%3E%3Cpath d='M0 10.5 L24 1.5 L24 10.5' fill='none' stroke='%23ffae1a' stroke-width='1.6' stroke-linejoin='miter'/%3E%3C/svg%3E") repeat-x 0 0 / 24px 12px;
+}
+h1::before {                              /* a low-pass filter's curve: flat, a resonant bump, then down */
+  content: ""; display: inline-block; width: 1.05em; height: .7em; margin-right: .3em; vertical-align: -.02em;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 20'%3E%3Cpath d='M1 9 H13 C16 9 17 2 19 2 C21 2 21.5 7 23 11 C24.5 15 26 18 29 19' fill='none' stroke='%23e08a12' stroke-width='2.6' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat center / contain;
+}
+a { color: var(--s1-accent-ink); }
+a:hover { color: var(--s1-teal); }
+:focus-visible { outline: 3px solid var(--s1-focus); outline-offset: 2px; }
+::selection { background: var(--s1-tint); color: var(--s1-ink); }

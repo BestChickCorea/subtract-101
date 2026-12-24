@@ -44,4 +44,8 @@ cp docs/img/screen-home.png "$OUT/img/"
 for f in "$OUT/index.html" "$OUT/install/index.html" "$OUT/backup/index.html"; do
     sed -i.bak 's/SUBTRACT-101/Subtract 101/g' "$f" && rm -f "$f.bak"
 done
+# one look on every page (web/s101.css): fm1-base's front, installer and backup pages too
+for f in "$OUT/index.html" "$OUT/install/index.html" "$OUT/backup/index.html"; do
+    [ -f "$f" ] && python3 tools/brand_style.py "$f"
+done
 echo "site: $OUT ($(cd "$OUT" && ls | tr '\n' ' '))"
