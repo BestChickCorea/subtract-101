@@ -12,6 +12,7 @@
 #define APP_SPLASH_RGB RGB(232, 136, 30)
 #define APP_BLOCK 128u                   /* frames per audio block: 2.9 ms at 44.1 kHz (four control steps) */
 #define APP_OVERLOAD                     /* app_overload: the render ran over 90 %: shed a voice */
+#define APP_SYSEX                        /* app_sysex: Subtract 101's controls over USB (remote.h) */
 #define APP_BATTERY_RAW                  /* plat_battery_raw: the battery's reading, for its percentage */
 
 /* the store: the app's objects and their flash sectors (each object a pair: A and B).

@@ -152,7 +152,32 @@ def with_backup(html, bak):
     return one(html, "web/installer.html", "</body>", "<script>\n(() => {\n" + js + "\n})();\n</script>" + close + "</body>")
 
 
+def with_controls(html):
+    """the Controls tab (web/control): every control live over USB, its scripts one module of their own"""
+    ctl = ROOT / "web" / "control"
+    if 'id="s1"' in html:
+        return html
+    js = "\n".join(ms.strip_module(p.read_text(encoding="utf-8"))
+                   for p in (BASE / "web" / "fm1ports.js", ctl / "s1.js", ctl / "panel.js"))
+    js = one(js, "web/control/panel.js", "/*SNAP*/null",
+             (ctl / "controls.json").read_text(encoding="utf-8").strip().replace("<", "\\u003c"))
+    html = one(html, "installer", "</style>\n</head>", (ctl / "panel.css").read_text(encoding="utf-8") + "</style>\n</head>")
+    html = one(html, "installer", "<body>\n", '<body>\n<nav class="tabs" role="tablist" aria-label="This page">'
+               '<button type="button" role="tab" id="tab-install" aria-selected="true">Install</button>'
+               '<button type="button" role="tab" id="tab-controls" aria-selected="false" aria-controls="s1">Controls</button>'
+               '</nav>\n')
+    return one(html, "installer", "</body>",
+               '<div id="s1" role="tabpanel" aria-labelledby="tab-controls" hidden></div>\n<script type="module">\n'
+               + js + "\n</script>\n</body>")
+
+
 def main():
+    if len(sys.argv) > 2 and sys.argv[1] == "--controls":     # (make_site.sh: the site's install page gets them too)
+        for f in sys.argv[2:]:
+            p = Path(f)
+            p.write_text(with_controls(p.read_text(encoding="utf-8")), encoding="utf-8")
+            print(f"controls {f}")
+        return
     pkg = Path(sys.argv[1]) if len(sys.argv) > 1 else APP / "build" / "subtract-101.fwsc"
     out = Path(sys.argv[2]) if len(sys.argv) > 2 else ROOT / "site"
     if not pkg.exists():
@@ -212,6 +237,7 @@ def main():
     html = with_backup(html, ms.tool_pages(APP, conf, {"NAME": name})["backup/index.html"])
 
     out.mkdir(parents=True, exist_ok=True)
+    html = with_controls(html)
     (out / INSTALLER).write_text(styled(html), encoding="utf-8")
     if (out / OLD_BACKUP).exists():
         (out / OLD_BACKUP).unlink()

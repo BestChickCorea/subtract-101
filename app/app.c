@@ -191,6 +191,8 @@ typedef struct {
 #define SET_V1_SIZE 16u                  /* a v1 record (no progress): loaded, the progress zero */
 #define SET_V2_SIZE 48u                  /* a v2 record (no look or generator): loaded, those at their defaults */
 static settings_t set;
+static uint32_t remote_btn;              /* buttons held from USB (remote.h ACT_BUTTON), as if pressed on the panel */
+static int32_t remote_enc[NE];           /* encoder turns from USB, taken by the next input() */
 static uint8_t set_pending;              /* the settings record waits to be written until it is quiet (app_frame): a
                                           * 4 KiB erase stops the audio for about 17-18 ms. Only SAVE writes at once. */
 static Patch_t user[NUSER];              /* U01-U32 in OBJ_USER, U33-U64 in OBJ_USER2 (2,048 bytes each) */
@@ -2875,9 +2877,9 @@ static void release_btn(uint32_t b)
 
 /* SEL alone (Master Design v2.7): a tap reads the screen aloud, the page and what is on it; held a second, the page's
  * curve played as a pitch line (GLO > Sonify). Both for the screen reader's users, and for anyone's ears. */
-static void read_page(void)
+static void page_text(char *t)            /* what the screen says, as words (t: 240 bytes): read aloud, and to USB */
 {
-    char t[240], v[24];
+    char v[24];
     uint32_t i;
     t[0] = 0;
     if (ui.glo) {
@@ -2945,6 +2947,11 @@ static void read_page(void)
             }
         }
     }
+}
+static void read_page(void)
+{
+    char t[240];
+    page_text(t);
     ui.reads++;
     app_say("READING THE SCREEN", "");
     if (ann_on())
@@ -2977,7 +2984,7 @@ static void sonify_page(void)
 
 static void input(void)
 {
-    uint32_t btn = plat_buttons(), keys = plat_keys(), k;
+    uint32_t btn = plat_buttons() | remote_btn, keys = plat_keys(), k;
     int32_t e;
     keys_in(keys);
     for (k = 0; k < NB; k++) {
@@ -3008,7 +3015,9 @@ static void input(void)
         app_say("ZOOM", set.zoom ? "ON: LARGE PRINT" : "OFF");
     }
     for (k = 0; k < NE; k++) {
-        if ((e = plat_enc((int)k)) == 0)
+        e = plat_enc((int)k) + remote_enc[k];
+        remote_enc[k] = 0;
+        if (e == 0)
             continue;
         if (k == EN_SELECT) {
             ui.last_input = plat_ms();
@@ -3636,3 +3645,5 @@ int app_expect(const char *what, int *got)
     return 1;
 }
 #endif
+
+#include "remote.h"                      /* Subtract 101 from a computer, over USB (the installer's Controls, the MCP server) */

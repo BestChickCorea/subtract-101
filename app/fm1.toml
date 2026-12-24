@@ -1,6 +1,7 @@
 # Subtract 101 build settings (base/tools/build.py)
 name = "SUBTRACT-101"
 toolchain = "open"             # Julius Vitkauskas's pi32v2 LLVM, not JieLi's compiler (pinned: tools/pi32v2.lock)
+emu = ["midi"]                 # the emulator takes the computer's messages too (app/remote.h: the MCP server, tests)
 id_prefix = "FM-1_101"         # package identity: dev builds FM-1_10100, release X.Y.Z FM-1_101XXYYZZ; installers that
                                # read three digits see FM-1_101 (not in the fm1-dev wiki's list of identities, 2026-12-09)
 usb_manufacturer = "Subtract 101"

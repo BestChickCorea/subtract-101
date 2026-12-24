@@ -56,6 +56,10 @@ jobs:
           "$RUNNER_TEMP/emsdk/emsdk" install 6.0.10
           "$RUNNER_TEMP/emsdk/emsdk" activate 6.0.10
 
+      - name: puppeteer-core (the installer's Controls tab, tested in Chrome against the firmware)
+        working-directory: tests/web
+        run: npm install --no-save --ignore-scripts --no-audit --no-fund puppeteer-core@26.1.0
+
       - name: Firmware, tests, emulator, guide, installer
         run: |
           set -euo pipefail
