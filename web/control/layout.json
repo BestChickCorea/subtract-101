@@ -1,0 +1,239 @@
+{
+ "pages": [
+  {
+   "name": "HOME",
+   "button": "HOME",
+   "of": 1,
+   "nn": 1,
+   "about": "The whole synth: sound flows left to right. The button under each block opens it.",
+   "knobs": [
+    "osc.mix",
+    "osc.detune",
+    "filter.cutoff",
+    "filter.resonance"
+   ]
+  },
+  {
+   "name": "OSCILLATORS",
+   "button": "EDIT",
+   "of": 1,
+   "nn": 1,
+   "about": "How the two oscillators work together, and how OSC 2 is tuned.",
+   "knobs": [
+    "osc.mode",
+    "osc.mod_depth",
+    "osc.semitone",
+    "osc.sub_octave"
+   ]
+  },
+  {
+   "name": "FILTER",
+   "button": "ENV",
+   "of": 1,
+   "nn": 3,
+   "about": "The filter's character. Cutoff and resonance are on Home (KNOB 3 and 4).",
+   "knobs": [
+    "filter.type",
+    "filter.env_amount",
+    "filter.keytrack",
+    "filter.drive"
+   ]
+  },
+  {
+   "name": "FILTER ENVELOPE",
+   "button": "ENV",
+   "of": 2,
+   "nn": 3,
+   "about": "How the cutoff moves over each note, from key down to after you let go.",
+   "knobs": [
+    "filter_env.attack",
+    "filter_env.decay",
+    "filter_env.sustain",
+    "filter_env.release"
+   ]
+  },
+  {
+   "name": "AMP ENVELOPE",
+   "button": "ENV",
+   "of": 3,
+   "nn": 3,
+   "about": "How each note's volume moves, from key down to after you let go.",
+   "knobs": [
+    "amp_env.attack",
+    "amp_env.decay",
+    "amp_env.sustain",
+    "amp_env.release"
+   ]
+  },
+  {
+   "name": "LFO",
+   "button": "LFO",
+   "of": 1,
+   "nn": 1,
+   "about": "A slow wave that moves the pitch, the cutoff or the shape by itself.",
+   "knobs": [
+    "lfo.rate",
+    "lfo.depth",
+    "lfo.wave",
+    "lfo.destination"
+   ]
+  },
+  {
+   "name": "DELAY AND CHORUS",
+   "button": "FX",
+   "of": 1,
+   "nn": 2,
+   "about": "Echoes that bounce left and right, and a chorus that thickens the sound.",
+   "knobs": [
+    "delay.time",
+    "delay.mix",
+    "chorus.mode",
+    null
+   ]
+  },
+  {
+   "name": "REVERB",
+   "button": "FX",
+   "of": 2,
+   "nn": 2,
+   "about": "The room around the sound: its size, and how much of it you hear.",
+   "knobs": [
+    "reverb.size",
+    "reverb.mix",
+    null,
+    null
+   ]
+  },
+  {
+   "name": "VOICE",
+   "button": "SEQ",
+   "of": 1,
+   "nn": 1,
+   "about": "How the keys play: six notes or one, sliding between them, and the level.",
+   "knobs": [
+    "voice.mono",
+    "voice.glide",
+    "voice.retrigger",
+    "patch.level"
+   ]
+  },
+  {
+   "name": "ARPEGGIO",
+   "button": "ARP",
+   "of": 1,
+   "nn": 4,
+   "about": "The keys you hold, played one at a time in a pattern. PLAY starts it; hold some keys.",
+   "knobs": [
+    "arp.pattern",
+    "arp.rate",
+    "arp.octaves",
+    "arp.gate"
+   ]
+  },
+  {
+   "name": "CHORDS",
+   "button": "ARP",
+   "of": 2,
+   "nn": 4,
+   "about": "A chord progression that plays itself. A key you play sets its key. PLAY starts it.",
+   "knobs": [
+    "chords.progression",
+    "chords.voicing",
+    "chords.rhythm",
+    "chords.key"
+   ]
+  },
+  {
+   "name": "EUCLID",
+   "button": "ARP",
+   "of": 3,
+   "nn": 4,
+   "about": "Hits spread as evenly as they fit over the steps: the rhythms of the world. PLAY starts it.",
+   "knobs": [
+    "euclid.steps",
+    "euclid.hits",
+    "euclid.rotate",
+    "euclid.rate"
+   ]
+  },
+  {
+   "name": "TURING",
+   "button": "ARP",
+   "of": 4,
+   "nn": 4,
+   "about": "A melody that loops and slowly changes. CHANGE 0 locks it, more lets it wander. PLAY starts it.",
+   "knobs": [
+    "turing.length",
+    "turing.change",
+    "turing.range",
+    "turing.rate"
+   ]
+  }
+ ],
+ "always": [
+  "osc.wave1",
+  "osc.wave2"
+ ],
+ "always_knobs": {
+  "osc.wave1": "PRESETS",
+  "osc.wave2": "ALGORITHM"
+ },
+ "explain": {
+  "osc.wave1": "OSC 1's shape. Sine is pure; triangle, saw and square add more and more harmonics.",
+  "osc.mix": "How much of each oscillator you hear: OSC 1 at the left, both in the middle, OSC 2 at the right.",
+  "osc.wave2": "OSC 2's shape, or noise. Raise MIX on Home to hear it.",
+  "osc.semitone": "Tunes OSC 2 in steps: a fifth (7) or an octave (12) above or below OSC 1.",
+  "osc.detune": "Tunes OSC 2 a little sharp or flat. The two drift and beat: a wider, moving sound.",
+  "osc.mode": "How the oscillators work together: side by side, sync, FM, or a square an octave down.",
+  "osc.mod_depth": "How strong the mode is: the sync sweep, the FM depth or the sub's level. Nothing in MIX.",
+  "osc.sub_octave": "The sub square one or two octaves down. Use headphones: the speaker can't play it.",
+  "filter.mode": "Which part the filter keeps: LPF the lows, BPF a band, HPF the highs.",
+  "filter.cutoff": "Where the filter cuts. Lower is darker and softer, higher is brighter.",
+  "filter.resonance": "A peak at the cutoff. Higher makes the filter ring and whistle.",
+  "filter.env_amount": "How far the filter envelope moves the cutoff on each note. Below 0 it moves down.",
+  "filter.keytrack": "How much the cutoff follows the keys. Full: high notes stay as bright as low ones.",
+  "filter.drive": "Overdrives the sound before the filter: thicker, grittier and louder.",
+  "filter.slope": "The filter's steepness: 24 dB cuts harder than 12.",
+  "amp_env.attack": "Attack: how long a note takes to reach full volume after you press the key.",
+  "amp_env.decay": "Decay: how long the note then takes to fall to the sustain level.",
+  "amp_env.sustain": "Sustain: the volume held while you keep the key down.",
+  "amp_env.release": "Release: how long the note fades after you let go.",
+  "filter_env.attack": "Filter attack: how long the cutoff takes to move when a note starts.",
+  "filter_env.decay": "Filter decay: how long the cutoff then takes to settle at sustain.",
+  "filter_env.sustain": "Filter sustain: where the cutoff stays while the key is held.",
+  "filter_env.release": "Filter release: how long the cutoff takes to return after you let go.",
+  "lfo.wave": "The LFO's shape: smooth sine, straight triangle, jumping square, or random steps.",
+  "lfo.destination": "What the LFO moves: pitch (vibrato), cutoff (wah), or shape (pulse width, sync, FM).",
+  "lfo.rate": "How fast the LFO moves, from a slow drift to a fast flutter.",
+  "lfo.depth": "How far the LFO moves what it moves. At 0 it does nothing.",
+  "voice.mono": "Poly plays up to six notes at once; mono plays one, the last key held.",
+  "voice.glide": "How long each new note slides in pitch from the last one.",
+  "delay.time": "The time between echoes.",
+  "delay.mix": "How loud the echoes are, and how long they keep repeating.",
+  "reverb.size": "The size of the room, from small and close to a large hall.",
+  "reverb.mix": "How much of the room you hear.",
+  "chorus.mode": "Thickens the sound with slowly moving copies of it: I is subtle, II deeper.",
+  "patch.level": "The patch's overall level, to match it with your other sounds.",
+  "filter.type": "Which part the filter keeps: LPF the lows, BPF a band, HPF the highs. 24 dB is steeper.",
+  "arp.pattern": "The order of the notes: up, down, up and down, random, or the order you played them.",
+  "arp.rate": "How fast it steps, in notes of the tempo: quarters to thirty-seconds; T is triplets.",
+  "arp.octaves": "How many octaves the pattern climbs before it starts again.",
+  "arp.gate": "How long each note sounds, as a share of its step: short and plucky to legato.",
+  "chords.progression": "Which chords follow each other: pop, jazz, rock, doo-wop, epic, minor, sad pop, the blues.",
+  "chords.voicing": "How each chord is built: three notes, a seventh added, spread out, or root and fifth.",
+  "chords.rhythm": "When the chords play in each bar: once, twice, on each beat, every eighth, off the beat, pushed.",
+  "chords.key": "The progression's key. The last key you play sets it too.",
+  "euclid.steps": "How long the pattern is, in steps.",
+  "euclid.hits": "How many hits, spread as evenly as they fit. 3 of 8 is the tresillo.",
+  "euclid.rotate": "Turns the pattern, so it starts on a different step.",
+  "euclid.rate": "How long each step is, in notes of the tempo.",
+  "turing.length": "How many steps before the melody repeats.",
+  "turing.change": "How often a note changes as it comes round. 0 locks the melody; more lets it wander.",
+  "turing.range": "How many octaves the melody can use.",
+  "turing.rate": "How long each step is, in notes of the tempo.",
+  "voice.retrigger": "Mono only. On: each new note restarts the envelope. Off: notes slur into each other."
+ },
+ "not_on_usb": {
+  "voice.retrigger": "RETRIGGER"
+ }
+}

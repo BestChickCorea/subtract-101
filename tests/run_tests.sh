@@ -31,6 +31,7 @@ if command -v node >/dev/null 2>&1 && [ -f app/build/emu/app.wasm ]; then
     # the controls over USB (app/remote.h): web/control/controls.json is what the firmware says, and the installer's
     # Controls tab works against the firmware itself (with puppeteer-core in tests/web/node_modules and Chrome)
     node tools/make_controls.mjs app/build/emu/app.wasm --check
+    python3 tools/make_layout.py --check
     tools/make_lessons_json.sh --check
     # the QA MCP server: every tool, against the firmware itself
     out=$(node tools/subtract-mcp/test_mcp.mjs app/build/emu/app.wasm) || { echo "$out"; exit 1; }

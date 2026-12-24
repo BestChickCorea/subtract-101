@@ -161,6 +161,8 @@ def with_controls(html):
                    for p in (BASE / "web" / "fm1ports.js", ctl / "s1.js", ctl / "panel.js"))
     js = one(js, "web/control/panel.js", "/*SNAP*/null",
              (ctl / "controls.json").read_text(encoding="utf-8").strip().replace("<", "\\u003c"))
+    js = one(js, "web/control/panel.js", "/*LAYOUT*/null",
+             (ctl / "layout.json").read_text(encoding="utf-8").strip().replace("<", "\\u003c"))
     html = one(html, "installer", "</style>\n</head>", (ctl / "panel.css").read_text(encoding="utf-8") + "</style>\n</head>")
     html = one(html, "installer", "<body>\n", '<body>\n<nav class="tabs" role="tablist" aria-label="This page">'
                '<button type="button" role="tab" id="tab-install" aria-selected="true">Install</button>'
