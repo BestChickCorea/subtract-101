@@ -127,7 +127,7 @@ a:hover { color: var(--s1-teal); }
 </nav>
 <main>
 <h1>Subtract 101</h1>
-<p class="lede">A two-oscillator subtractive synthesizer for the M-VAVE FM-1, with chorus, ping-pong delay and reverb, and (coming) a built-in sound-design course. Every main control is one knob away. Guide for firmware 0.1-dev.</p>
+<p class="lede">A two-oscillator subtractive synthesizer for the M-VAVE FM-1, with chorus, ping-pong delay and reverb, a Learning Hub of 15 sound-design chapters and an Ear Trainer. Every main control is one knob away. Guide for firmware 0.1-dev.</p>
 <div class="note"><b>Beta.</b> Subtract 101 0.1-dev is in early testing: it has run on an FM-1, in the host simulator and in the browser emulator. Try it in the emulator first, and back up your FM-1 before you install it. It is unofficial: not made or endorsed by M-VAVE.</div>
 
 <h2 id="start">Quick start</h2>
@@ -506,14 +506,20 @@ SUB (−1/−2 oct)    X-FM, Sub)     │      │      │     ▼
 </ol>
 
 <h2 id="controls">Controls from a computer</h2>
-<p>The installer page has a second tab, <b>Controls</b>: every control of the patch and the rhythm generator, live over USB. Plug the FM-1 in, open the tab in Chrome or Edge, press <b>Connect</b> and allow MIDI.</p>
+<p>The installer page has a second tab, <b>Controls</b>: the FM-1 on one screen, live over USB, laid out as the FM-1 is. Plug the FM-1 in, open the tab in Chrome or Edge, press <b>Connect</b> and allow MIDI.</p>
 <ul>
-  <li><b>Move a slider or choose from a list</b>: you hear it at once, and the FM-1's screen shows it. Turn a knob on the FM-1 and the page follows.</li>
-  <li><b>Patch</b> loads any of the 128 slots. <b>Save</b> stores the sound in a U slot, with a name, and asks first. Nothing is kept until you save, as on the FM-1.</li>
-  <li><b>Read the screen</b> shows what the screen says, in words, as SEL reads it aloud.</li>
+  <li><b>Along the top</b>, always there, as on Home: PRESETS (OSC1 WAVE), ALGORITHM (OSC2 WAVE) and KNOB 1 to 4 (OSC MIX, DETUNE, CUTOFF, RESONANCE).</li>
+  <li><b>The picture</b> is the FM-1's Home screen. Choose a block to open what its button opens (the button is named under it): OSC 1 and 2 are EDIT, FILTER is ENV 1 and 2, AMP is ENV 3, and so on. If the FM-1 opens a page, the tab opens it too (turn this off under Settings).</li>
+  <li><b>The editor</b> shows that button's pages, with the same names and order (ENV 1/3, 2/3, 3/3), KNOB 1 to 4 in the same places, and under each control the FM-1's own explanation, word for word. The envelopes are drawn and can be dragged; the filter's drawing is an illustration of its shape, not a measurement. RETRIGGER (SEQ, KNOB 3) is a setting kept in the FM-1, not in the sound, so it is set on the FM-1 itself.</li>
+  <li>Anything you move is heard at once and shows on the FM-1. Turn a knob on the FM-1 and the page follows. A control that changes nothing you can hear says so, as the FM-1 does (OSC2 SILENT: RAISE MIX).</li>
+  <li><b>↺</b> beside a control (or double-click it) puts it back to the sound as loaded or saved. <b>Undo</b> (or Ctrl+Z) takes back the last change; a whole drag is one step. <b>A/B Compare</b> is the FM-1's SEL + FX: A is the sound as saved, press again for yours, and your edits are kept.</li>
+  <li><b>Sound</b> loads any of the 128 slots. <b>Save</b> stores the sound in a U slot, with a name, and asks first. Nothing is kept until you save, as on the FM-1.</li>
+  <li><b>All controls</b> shows every control in one list. <b>Settings</b> (⚙) can hide the explanations and reads the FM-1's screen in words, as SEL reads it aloud.</li>
+  <li>Everything works with the keyboard: Tab between controls, arrows to move them (Shift for bigger steps on a drawing), Enter on a block of the picture.</li>
   <li>In a lesson, the controls the step locks stay as they are, as on the FM-1.</li>
   <li>Before you connect, the tab shows F01 as the firmware inside the page sets it, so you can look around first.</li>
 </ul>
+<p><b>On the emulator page</b> the same Controls are under the emulated FM-1. Turning the emulator on connects them (no USB, no MIDI permission). Use whichever you like: turn its knobs and press its buttons, or use the Controls; each follows the other, as with a real FM-1.</p>
 <p><b>Learning and checking with Claude.</b> <b>Subtract-101.mcpb</b> (beside this guide, and with each release) lets Claude, in the Claude desktop app, work with the FM-1 over the same connection. For learning: ask it about the lesson you are in (the idea in plain words, what to listen for, where it is heard in music, what to try after), ask for a hint when a step won't go on (which knob, which way, about how far), or what a word means. It guides rather than turning the knobs for you, unless you ask. For checking: it can read the screen, set controls by name, press buttons, turn knobs, play notes, and run checks that every page opens as it should, every control takes its whole range, every factory patch loads and every lesson can be done. Double-click the file and choose Install. On Windows, close the installer page while Claude uses the FM-1: one program at a time can use its MIDI port. The source is in <code>tools/subtract-mcp</code>.</p>
 
 <h2 id="trouble">If something goes wrong</h2>
@@ -551,7 +557,7 @@ SUB (−1/−2 oct)    X-FM, Sub)     │      │      │     ▼
   </tbody>
 </table>
 <footer>
-  Subtract 101 0.1-dev · built 24 Dec 2026 from dc475d2 · An unofficial firmware for the M-VAVE FM-1, not made or endorsed by M-VAVE.
+  Subtract 101 0.1-dev · built 24 Dec 2026 from 90edb1b · An unofficial firmware for the M-VAVE FM-1, not made or endorsed by M-VAVE.
   Built on fm1-base and felucca-bsp (MPL-2.0); hardware facts from the <a href="https://fm1-dev.github.io/wiki/">fm1-dev wiki</a> (CC BY-SA 4.0).
   Screen fonts: Barlow (SIL Open Font License).
 </footer>
