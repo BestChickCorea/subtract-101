@@ -37,6 +37,7 @@ static const char *const S1_GKEY[GEN_NP] = {
 };
 static const char *const S1_GENS[4] = {"ARPEGGIO", "CHORDS", "EUCLID", "TURING"};
 #define S1_N (P_N + GEN_NP)
+static uint32_t s1_len(const char *s) { uint32_t n = 0; while (s[n]) n++; return n; }   /* (the FM-1's C library declares no string length) */
 /* how a value reads, by a number of its own (the page and the MCP server write it the same way) */
 enum { S1_LIST = 100, S1_NUM, S1_PCT16, S1_PLUS1 };
 static uint32_t s1_unit(uint32_t i)
@@ -68,7 +69,7 @@ static void s1_text(uint32_t i, int32_t v, char *t)   /* t: 24 bytes */
     if (i < P_N)
         sub_param_text(i, v, t, 24u);
     else if (i == P_N + GEN_MODE)
-        memcpy(t, S1_GENS[v & 3], strlen(S1_GENS[v & 3]) + 1u);
+        memcpy(t, S1_GENS[v & 3], s1_len(S1_GENS[v & 3]) + 1u);
     else
         gen_text(i - P_N, v, t);
 }
@@ -250,7 +251,7 @@ int app_sysex(const uint8_t *p, uint32_t n)
             Patch_t q;
             slot_name(i, t);
             slot_patch(i, &q);
-            if (s1_n + 4u + strlen(q.name) + 1u > S1_MAX)
+            if (s1_n + 4u + s1_len(q.name) + 1u > S1_MAX)
                 break;
             s1_s(t);
             s1_1(' ');
