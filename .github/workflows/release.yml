@@ -36,6 +36,12 @@ jobs:
     permissions:
       contents: write
     steps:
+      # (the tag's own docs/release-notes.md, for the notes)
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1   # v7.0.1 (as fm1-base's CI)
+        with:
+          persist-credentials: false
+          sparse-checkout: docs/release-notes.md
+          sparse-checkout-cone-mode: false
       - name: Prepare a draft without replacing a public release
         env:
           GH_TOKEN: ${{ github.token }}
