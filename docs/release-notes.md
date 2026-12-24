@@ -46,12 +46,14 @@
 - Starts and restarts; every key and knob; the rhythm generator plays.
 - A saved patch is kept through a power cycle; so is a finished lesson chapter.
 - The rescue key: REC at power-on opens update mode.
-- Then the test build from commit `b436aa6` (this release's firmware), checked over USB with `Subtract-101.mcpb`:
+- Checked over USB with the Claude tool, on the test build from commit `ceb4d64` (this release's firmware but for
+  the Six Voices fix):
   - every page button (15 presses) opens the page it should, and each page reads aloud;
   - all 53 controls take their lowest, highest and middle values and stop at both ends;
-  - all 64 factory patches load, none showing EDITED;
-  - the whole Learning Hub: 15 chapters, 78 steps, each done as a learner would (targets, buttons, keys, the five
-    challenges scored), every one going on by itself.
+  - all 64 factory patches load, none showing EDITED.
+- And on the test build from commit `b436aa6` (this release's firmware): the whole Learning Hub, 15 chapters and 78
+  steps, each done as a learner would (targets, buttons, keys, the five challenges scored), every one going on by
+  itself.
 
 ### Not tested on an FM-1
 
