@@ -41,16 +41,22 @@
 ### Tested on an FM-1
 
 - Unit: a newer FM-1 (UC25HQ80 flash, `B36014`) with the newer screen.
-- The test build from commit `05d7f04` (everything above but the Controls tab and the QA tool), installed over
-  v0.1.8-beta with the installer page.
+- The test build from commit `05d7f04` (before the Controls tab and the Claude tool), installed over v0.1.8-beta with
+  the installer page.
 - Starts and restarts; every key and knob; the rhythm generator plays.
 - A saved patch is kept through a power cycle; so is a finished lesson chapter.
 - The rescue key: REC at power-on opens update mode.
+- Then the test build from commit `b436aa6` (this release's firmware), checked over USB with `Subtract-101.mcpb`:
+  - every page button (15 presses) opens the page it should, and each page reads aloud;
+  - all 53 controls take their lowest, highest and middle values and stop at both ends;
+  - all 64 factory patches load, none showing EDITED;
+  - the whole Learning Hub: 15 chapters, 78 steps, each done as a learner would (targets, buttons, keys, the five
+    challenges scored), every one going on by itself.
 
 ### Not tested on an FM-1
 
-- The Controls tab and the QA tool with a real FM-1 (they were tested against the same firmware running in the
-  emulator, through the same messages).
+- The installer's Controls tab with a real FM-1 (it was tested against the same firmware running in the emulator;
+  the Claude tool, which uses the same messages, worked on the FM-1).
 - Going back to stock V15 from this build.
 - An FM-1 with the earlier flash (Puya, `856014`) or the earlier screen.
 - The slow-screen package (no unit here shows screen noise).
