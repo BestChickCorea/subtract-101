@@ -191,6 +191,15 @@ typedef struct {
 #define SET_V1_SIZE 16u                  /* a v1 record (no progress): loaded, the progress zero */
 #define SET_V2_SIZE 48u                  /* a v2 record (no look or generator): loaded, those at their defaults */
 static settings_t set;
+/* milliseconds from stamp t to now. A stamp taken after the frame read its clock (a later plat_ms(), or `| 1u` to
+ * keep it non-zero) can be a millisecond or two AHEAD of now; plain unsigned now - t then wraps to about 4 billion
+ * and reads as "long ago". Through the signed difference an early stamp counts as just now (0). */
+static uint32_t ms_since(uint32_t now, uint32_t t)
+{
+    int32_t d = (int32_t)(now - t);
+    return d > 0 ? (uint32_t)d : 0u;
+}
+
 static uint32_t remote_btn;              /* buttons held from USB (remote.h ACT_BUTTON), as if pressed on the panel */
 static int32_t remote_enc[NE];           /* encoder turns from USB, taken by the next input() */
 static uint8_t set_pending;              /* the settings record waits to be written until it is quiet (app_frame): a
@@ -1131,7 +1140,7 @@ static void les_tick(uint32_t now)
     }
     const lstep_t *st;
     if (les.ref_t0) {                    /* the reference phrase (ref_tick); then back to your sound */
-        uint32_t t = now - les.ref_t0;
+        uint32_t t = ms_since(now, les.ref_t0);
         ref_tick(t);
         if (t >= (les.ref_two ? REF_PART + 1800u : 1800u)) {
             les.ref_t0 = 0;
@@ -1142,7 +1151,7 @@ static void les_tick(uint32_t now)
         return;
     st = les_step();
     if (les.done_at) {
-        if (now - les.done_at >= 800u)
+        if (ms_since(now, les.done_at) >= 800u)
             les_next(1);
         return;
     }
@@ -1166,7 +1175,7 @@ static void les_tick(uint32_t now)
                 les.said_on = 1;
             }
             ui.redraw = 1;
-        } else if (now - les.hit_at >= ((st->flags & LF_SEQ) && les.stage + 1u < st->n ? 600u : 1500u)) {
+        } else if (ms_since(now, les.hit_at) >= ((st->flags & LF_SEQ) && les.stage + 1u < st->n ? 600u : 1500u)) {
             if ((st->flags & LF_SEQ) && les.stage + 1u < st->n) {
                 les.stage++;
                 les.hit_at = 0;
@@ -1937,7 +1946,7 @@ static void block(int32_t x, int32_t y, int32_t w, int32_t h, const char *name, 
 static void chain_draw(int32_t y, uint32_t now, int hide)
 {
     float amp = 0.0f, flt = 0.0f, osc, out = fm_clampf(eng.peak * 4.0f, 0.0f, 1.0f), fx, lfo;
-    uint32_t i, touched = now - ui.touched_at < 1500u ? block_of(ui.touched_id) : BK_NONE, tgt[BK_NONE + 1];
+    uint32_t i, touched = ms_since(now, ui.touched_at) < 1500u ? block_of(ui.touched_id) : BK_NONE, tgt[BK_NONE + 1];
     int osc2_on = cur.osc_mix || cur.osc_mode == OSC_MODE_XFM;
     uint16_t lc;
     for (i = 0; i <= BK_NONE; i++)
@@ -2121,7 +2130,7 @@ static void zoom_param(int32_t id, int32_t *v, int32_t *lo, int32_t *hi, const c
 
 static int32_t zoom_focus(uint32_t now)     /* the knob being turned, if it is still on this page */
 {
-    if (now - ui.touched_at < 6000u && ui.touched_enc >= 0
+    if (ms_since(now, ui.touched_at) < 6000u && ui.touched_enc >= 0
         && knob_param((uint32_t)ui.touched_enc, 0) == ui.touched_id && ui.touched_id != NONE)
         return ui.touched_id;
     return NONE;
@@ -2271,8 +2280,8 @@ static void page_view(uint32_t now, int sh)
     }
     if (t[0])
         cv_text(234 - text_w(&FONT_T, t), 0, &FONT_T, t, les.mode != HUB_OFF ? C_HI : C_GRAY);
-    enc_line(6, 13, EN_PRESET, sh, ui.touched_enc == EN_PRESET && now - ui.touched_at < 600u);
-    enc_line(124, 13, EN_ALGO, sh, ui.touched_enc == EN_ALGO && now - ui.touched_at < 600u);
+    enc_line(6, 13, EN_PRESET, sh, ui.touched_enc == EN_PRESET && ms_since(now, ui.touched_at) < 600u);
+    enc_line(124, 13, EN_ALGO, sh, ui.touched_enc == EN_ALGO && ms_since(now, ui.touched_at) < 600u);
     /* Home: the chain. Elsewhere the curve: the trainer's stays hidden until the round ends */
     if (ui.focus == F_HOME) {
         chain_draw(28, now, les.mode == HUB_TRAIN && !les.reveal);
@@ -2293,7 +2302,7 @@ static void page_view(uint32_t now, int sh)
         draw_curve(kind, ghost ? &g : 0, 28, 58);
     }
     for (i = 0; i < 4u; i++) {
-        int lit = ui.touched_enc == (int32_t)(EN_K1 + i) && now - ui.touched_at < 600u;
+        int lit = ui.touched_enc == (int32_t)(EN_K1 + i) && ms_since(now, ui.touched_at) < 600u;
         cell(4 + (int32_t)i * 58, 92, 56, 50, knob_param(EN_K1 + i, sh), lit);
     }
 }
@@ -2813,7 +2822,7 @@ static void press(uint32_t b, uint32_t btn)
         break;
     case B_PLAY:
         if (sh) {                        /* SEL + PLAY: tap tempo (two taps, under 2 s apart) */
-            uint32_t now = plat_ms(), dt = now - ui.tap_t;
+            uint32_t now = plat_ms(), dt = ms_since(now, ui.tap_t);
             char t[12];
             ui.tap_t = now;
             if (dt >= 250u && dt <= 1500u) {
@@ -2859,7 +2868,7 @@ static void release_btn(uint32_t b)
         uint32_t now = plat_ms();
         ui.sel_down = 0;
         if (!ui.sel_used) {
-            if (now - ui.sel_tap_t < 350u) {   /* a double tap latches */
+            if (ms_since(now, ui.sel_tap_t) < 350u) {   /* a double tap latches */
                 ui.sel_latched = 1;
                 ui.sel_tap_t = 0;
                 app_say("SEL", "LATCHED");
@@ -2994,16 +3003,16 @@ static void input(void)
     }
     {   /* SEL alone: a tap (once the double-tap window has passed) reads the screen; held a second, the curve */
         uint32_t now = plat_ms();
-        if (ui.sel_down && !ui.sel_used && now - ui.sel_down_at >= 1000u) {
+        if (ui.sel_down && !ui.sel_used && ms_since(now, ui.sel_down_at) >= 1000u) {
             ui.sel_used = 1;
             sonify_page();
         }
-        if (ui.sel_tap_t && !ui.sel_down && !ui.sel_latched && now - ui.sel_tap_t >= 380u) {
+        if (ui.sel_tap_t && !ui.sel_down && !ui.sel_latched && ms_since(now, ui.sel_tap_t) >= 380u) {
             ui.sel_tap_t = 0;
             read_page();
         }
     }
-    if (ui.glo_down && plat_ms() - ui.glo_down >= 1500u) {   /* GLO held 1.5 s: Zoom on or off (kept) */
+    if (ui.glo_down && ms_since(plat_ms(), ui.glo_down) >= 1500u) {   /* GLO held 1.5 s: Zoom on or off (kept) */
         ui.glo_down = 0;
         set.zoom = (uint8_t)!set.zoom;
         if (!les.mode)                   /* (kept once it is quiet; in the Hub, with its progress when it closes) */
@@ -3062,11 +3071,11 @@ static void input(void)
         ui.redraw = 1;
     ui.keys = keys;
     ui.btn = btn;
-    if (set.focus_exit && ui.focus && plat_ms() - ui.last_input >= 8000u)   /* GLO: page auto-exit */
+    if (set.focus_exit && ui.focus && ms_since(plat_ms(), ui.last_input) >= 8000u)   /* GLO: page auto-exit */
         focus_set(F_HOME);
     {   /* GLO: the rest reminder. Time with notes sounding adds up; five quiet minutes count as a rest (it starts
          * again). At the set time the screen and the reader suggest a short break, once, and it starts again. */
-        uint32_t now = plat_ms(), dt = now - ui.rest_t;
+        uint32_t now = plat_ms(), dt = ms_since(now, ui.rest_t);
         ui.rest_t = now;
         if (dt > 1000u)
             dt = 1000u;
@@ -3271,7 +3280,7 @@ static void draw(void)
     } else {                             /* what you touch, in plain words; then the sound, live */
         uint32_t w = eng.tap_w, x;
         int32_t prev = 34, tid = ui.touched_id;
-        int recent = now - ui.touched_at < 8000u && ui.touched_enc >= 0 && !ui.glo && !ui.saving
+        int recent = ms_since(now, ui.touched_at) < 8000u && ui.touched_enc >= 0 && !ui.glo && !ui.saving
                      && knob_param((uint32_t)ui.touched_enc, 0) == tid;     /* (still on this page) */
         if (ui.glo) {                    /* the setting picked, in plain words */
             if (set.zoom)
@@ -3428,7 +3437,7 @@ void app_frame(void)
             quiet_since = 0;
         else if (!quiet_since)
             quiet_since = now | 1u;
-        if (set_pending && quiet_since && now - quiet_since >= 400u) {
+        if (set_pending && quiet_since && ms_since(now, quiet_since) >= 400u) {
             set_pending = 0;
             (void)plat_store_save(OBJ_SETTINGS, &set, sizeof set);
         }
@@ -3437,7 +3446,7 @@ void app_frame(void)
         ui.msg_until = 0;
         ui.redraw = 1;
     }
-    if (ui.redraw || now - last_draw >= (set.lowmo ? 250u : 33u)) {   /* ~30 frames a second (Low-Motion: 4, for
+    if (ui.redraw || ms_since(now, last_draw) >= (set.lowmo ? 250u : 33u)) {   /* ~30 frames a second (Low-Motion: 4, for
                                                                        * what changes by itself: notes, the battery) */
         ui.redraw = 0;
         last_draw = now;

@@ -1,0 +1,74 @@
+# Timers against stamps (app.c ms_since). A stamp taken after the frame read its clock, or made non-zero with `| 1u`,
+# can be a millisecond ahead of the frame's `now`; unsigned now - stamp then wraps to about 4 billion and reads as
+# "long ago". On a real FM-1 that lands at random. In this simulator the clock stands still within a frame and frames
+# land on odd milliseconds, so `| 1u` changes nothing and the old code passes these too: they check that the
+# behaviour each timer guards is right, not that the slip is gone.
+wait 600
+expect slot 0
+
+# SEL + a knob from the computer (remote.h ACT: 5 button, 6 turn): SEL + SELECT jumps to the user bank, U01
+sysex F07D533106050101F7
+wait 50
+sysex F07D533106060041F7
+wait 50
+sysex F07D533106050100F7
+wait 100
+expect slot 64
+expect shift 0
+
+# SEL + a button from the computer: SEL + FX is A/B compare, after an edit (KNOB 3, the cutoff, 3 down)
+sysex F07D53310606053DF7
+wait 100
+expect edited 1
+sysex F07D533106050101F7
+wait 300
+# (SEL held from the computer across many frames: still held)
+expect shift 1
+sysex F07D533106050001F7
+wait 80
+sysex F07D533106050000F7
+wait 30
+sysex F07D533106050100F7
+wait 100
+expect compare 1
+# again: B, the edit, back
+sysex F07D533106050101F7
+wait 30
+sysex F07D533106050001F7
+wait 80
+sysex F07D533106050000F7
+wait 30
+sysex F07D533106050100F7
+wait 100
+expect compare 0
+expect edited 1
+
+# a setting is written 400 ms after the sound has stopped (quiet_since), not at once
+key 7 down 100
+wait 100
+press SEL
+tap GLO
+release SEL
+wait 30
+turn SELECT 4
+wait 30
+turn K1 1
+wait 30
+tap HOME
+wait 30
+expect set_pending 1
+key 7 up
+wait 250
+expect voices_any 0
+expect set_pending 1
+wait 400
+expect set_pending 0
+
+# a lesson's reference phrase (PLAY in a lesson step, les.ref_t0) plays, not cut off at once
+expect goto_1_0 1
+wait 100
+tap PLAY
+wait 30
+expect voices_any 1
+wait 300
+expect voices_any 1
