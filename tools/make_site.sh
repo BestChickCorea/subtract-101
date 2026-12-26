@@ -35,6 +35,7 @@ node tests/web/emu_smoke.mjs app/build/emu/app.wasm
 python3 base/tools/make_site.py app "$PKG" "$V" "$OUT"
 # Subtract 101's own emulator and guide, each one file, linked to each other and to the installer
 export SUB_VERSION="$V" SUB_GUIDE_URL="../manual/" SUB_EMU_URL="../emu/" SUB_INSTALL_URL="../install/"
+python3 tools/plugin_links.py "$OUT/index.html"          # (the plugin's zips, at this release)
 rm -rf "$OUT/emu" "$OUT/manual"
 mkdir -p "$OUT/emu" "$OUT/manual" "$OUT/img"
 python3 tools/make_emulator.py app/build/emu/app.wasm "$OUT/emu/index.html"

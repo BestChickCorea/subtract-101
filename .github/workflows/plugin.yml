@@ -152,12 +152,16 @@ jobs:
           $ErrorActionPreference = "Stop"
           Invoke-WebRequest "https://github.com/Tracktion/pluginval/releases/download/$env:PLUGINVAL/pluginval_Windows.zip" -OutFile pv.zip
           Expand-Archive pv.zip -DestinationPath pv
-          .\pv\pluginval.exe --strictness-level 10 --validate "out\windows\Subtract 101.vst3"
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          # (pluginval is a windowed program: PowerShell doesn't wait for one unless told to)
+          $p = Start-Process -FilePath .\pv\pluginval.exe -Wait -PassThru -NoNewWindow -ArgumentList `
+            '--strictness-level', '10', '--output-dir', 'pvlog', '--validate', '"out\windows\Subtract 101.vst3"'
+          Get-ChildItem pvlog -Filter *.txt | ForEach-Object { Get-Content $_.FullName }
+          "pluginval exit code: $($p.ExitCode)"
+          exit $p.ExitCode
 
   mac:
     needs: gen
-    runs-on: macos-14
+    runs-on: macos-15
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1   # v7.0.1

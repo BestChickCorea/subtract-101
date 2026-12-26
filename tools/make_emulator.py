@@ -13,6 +13,7 @@ import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from brand_style import styled  # noqa: E402  (web/s101.css: the same look on every page)
+from plugin_links import fill as plugin_links  # noqa: E402  (the plugin's zips, at this release)
 
 root = Path(__file__).resolve().parent.parent
 wasm = Path(sys.argv[1] if len(sys.argv) > 1 else root / "app/build/emu/app.wasm").read_bytes()
@@ -24,7 +25,9 @@ dirty = subprocess.run(["git", "-C", str(root), "status", "--porcelain", "app"],
 day = datetime.date.today().strftime("%-d %b %Y")
 build = f"Firmware {version} ({commit}{'+' if dirty else ''}), built {day}."
 page = (root / "web/emulator.html").read_text()
+page = page.replace('href="Subtract 101 Guide.html#plugin"', f'href="{guide}#plugin"')
 page = page.replace('href="Subtract 101 Guide.html"', f'href="{guide}"')
+page = plugin_links(page, os.environ.get("SUB_VERSION", ""))
 page = page.replace("{{WASM_B64}}", base64.b64encode(wasm).decode()).replace("{{BUILD}}", build)
 page = page.replace('<span id="hash"></span>', f'<span id="hash">app.wasm SHA-256 {hashlib.sha256(wasm).hexdigest()[:16]}…</span>')
 # the Controls under the device (web/control, as on the installer's Controls tab), working this page's firmware

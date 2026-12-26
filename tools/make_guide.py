@@ -11,6 +11,7 @@ import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from brand_style import styled  # noqa: E402  (web/s101.css: the same look on every page)
+from plugin_links import fill as plugin_links  # noqa: E402  (the plugin's zips, at this release)
 
 root = Path(__file__).resolve().parent.parent
 src = Path(sys.argv[1] if len(sys.argv) > 1 else root / "docs/guide.html")
@@ -22,6 +23,7 @@ commit = subprocess.run(["git", "-C", str(root), "rev-parse", "--short", "HEAD"]
 build = f"built {datetime.date.today().strftime('%-d %b %Y')} from {commit}"
 page = src.read_text().replace("{{VERSION}}", version).replace("{{BUILD}}", build)
 page = page.replace('href="Subtract 101 Emulator.html"', f'href="{emu}"').replace("{{INSTALL}}", install)
+page = plugin_links(page, os.environ.get("SUB_VERSION", ""))
 
 
 def png_bytes(f):

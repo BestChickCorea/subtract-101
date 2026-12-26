@@ -14,6 +14,9 @@ put M-VAVE's own firmware back.
 - [Try it in the browser](emu/). Play it right here, with sound. It runs the same code as the FM-1, so you don't
   need one.
 - [Install](install/) it from Chrome or Edge, with the FM-1 connected by USB. It takes about a minute.
+- In your DAW: Subtract 101 is also a VST3 and AU plugin, the same firmware with the FM-1 as its window. Download
+  for [macOS]({{PLUGIN_MAC}}) (VST3, AU), [Windows]({{PLUGIN_WIN}}) (VST3) or [Linux]({{PLUGIN_LINUX}}) (VST3), and
+  see the [Guide](manual/#plugin) to install it.
 - [Back up](backup/) your U patches and settings to a file, and put them back.
 - The [Guide](manual/) explains every knob and button, the screen, saving and MIDI.
 - [Download {{PKG}}](firmware/{{PKG}}) to use the command-line installer: `python3 tools/fm1_install.py {{PKG}}`

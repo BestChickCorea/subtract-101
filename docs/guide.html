@@ -61,6 +61,7 @@ footer { margin-top: 48px; color: var(--dim); font-size: 13px; border-top: 1px s
     <li><a href="#midi">MIDI</a></li>
     <li><a href="#access">Accessibility</a></li>
     <li><a href="#emulator">The emulator</a></li>
+    <li><a href="#plugin">In your DAW (VST3, AU)</a></li>
     <li><a href="#install">Install, back up, go back</a></li>
     <li><a href="#trouble">If something goes wrong</a></li>
     <li><a href="#next">Coming next</a></li>
@@ -435,6 +436,18 @@ SUB (−1/−2 oct)    X-FM, Sub)     │      │      │     ▼
   <li>Drag a knob up or down, or use the mouse wheel. <b>Connect MIDI keyboard</b> plays it from a MIDI keyboard.</li>
   <li>Your U patches are kept in the browser. <b>Back up</b> saves them to a file, <b>Restore</b> loads one, <b>Factory reset</b> clears them.</li>
   <li>The emulator runs on one core of your computer, with no FM-1 timing. The CPU figure on its screen is not the FM-1's.</li>
+</ul>
+
+<h2 id="plugin">In your DAW (VST3, AU)</h2>
+<p>Subtract 101 is also a plugin for music software: <b>VST3</b> for macOS, Windows and Linux, and <b>AU</b> for macOS (Logic, GarageBand). It runs the same firmware as the FM-1 and the emulator, so it sounds and behaves the same, the Learning Hub and the Ear Trainer included, and you don't need an FM-1. Its window is the FM-1: turn its knobs, press its buttons, play its keys.</p>
+<p><b>Download:</b> <a href="{{PLUGIN_MAC}}">macOS</a> (VST3 and AU) · <a href="{{PLUGIN_WIN}}">Windows</a> (VST3) · <a href="{{PLUGIN_LINUX}}">Linux</a> (VST3, no window yet). Each zip has a <i>READ ME FIRST</i> with where to put it.</p>
+<ul>
+  <li><b>Install:</b> on a Mac, copy <i>Subtract 101.component</i> to <code>~/Library/Audio/Plug-Ins/Components/</code> and <i>Subtract 101.vst3</i> to <code>~/Library/Audio/Plug-Ins/VST3/</code>. On Windows, copy the <i>Subtract 101.vst3</i> folder to <code>C:\Program Files\Common Files\VST3\</code>. On Linux, to <code>~/.vst3/</code>.</li>
+  <li><b>macOS asks first:</b> the plugin is not notarized by Apple, so macOS blocks it until you allow it. In Terminal: <code>xattr -dr com.apple.quarantine ~/Library/Audio/Plug-Ins/Components/"Subtract 101.component"</code> (and the same for the .vst3 in the VST3 folder), then restart the DAW.</li>
+  <li><b>Play it</b> from the track's MIDI, or click its keys. MIDI works as on the FM-1's USB port (see <a href="#midi">MIDI</a>).</li>
+  <li><b>Automate it:</b> every control is a parameter, under its FM-1 name (CUTOFF, F DECAY, …), each value in the FM-1's words (176 Hz, 216 ms). Turn a knob in the window and the DAW sees it. <b>MASTER</b>, the volume, is a parameter too.</li>
+  <li><b>It keeps with the project:</b> the sound as it is, your U slots, settings and lesson progress. Each copy on a track is its own FM-1.</li>
+  <li>It runs at the FM-1's 44.1 kHz inside, and is resampled to the project's rate.</li>
 </ul>
 
 <h2 id="install">Install, back up, go back</h2>

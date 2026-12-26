@@ -175,6 +175,15 @@ def with_controls(html):
                '<button type="button" role="tab" id="tab-install" aria-selected="true">Install</button>'
                '<button type="button" role="tab" id="tab-controls" aria-selected="false" aria-controls="s1">Controls</button>'
                '</nav>\n')
+    # the plugin, for a DAW (plugin/): the same firmware without an FM-1
+    import os
+    from plugin_links import fill
+    html = one(html, "installer", "</main>", fill(
+        '<aside class="plug" style="margin:28px 0 0;padding:10px 14px;border:1px solid var(--line,#ccc);'
+        'border-left:4px solid var(--accent,#a64a0b);border-radius:8px">'
+        '<b>No FM-1 to hand, or want it in your DAW?</b> Subtract 101 is also a VST3 and AU plugin, the same firmware '
+        'with the FM-1 as its window: <a href="{{PLUGIN_MAC}}">macOS</a> (VST3, AU) · <a href="{{PLUGIN_WIN}}">Windows</a> '
+        '(VST3) · <a href="{{PLUGIN_LINUX}}">Linux</a> (VST3).</aside>\n</main>', os.environ.get("SUB_VERSION", "")))
     return one(html, "installer", "</body>",
                '<div id="s1" role="tabpanel" aria-labelledby="tab-controls" hidden></div>\n<script type="module">\n'
                + js + "\n</script>\n</body>")

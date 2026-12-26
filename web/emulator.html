@@ -76,6 +76,7 @@ h1 { font-size: 26px; letter-spacing: -.02em; margin: 0; }
 .guide ul { padding-left: 18px; margin: 0; }
 kbd { font: 12px ui-monospace, monospace; padding: 1px 5px; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; color: var(--ink); }
 footer { margin-top: 28px; color: var(--dim); font-size: 12px; border-top: 1px solid var(--line); padding-top: 10px; }
+.plug { margin: 14px 0 0; padding: 10px 14px; border: 1px solid var(--line); border-left: 4px solid var(--accent); border-radius: 8px; font-size: 15px; }
 .ctl-h { font-size: 20px; margin: 26px 0 2px; }
 /* the Controls: wider than the page's column when the window is (up to 1400px), as on the installer's Controls tab */
 .ctl-wide { margin-inline: calc(50% - min(700px, 50vw - 16px)); }
@@ -102,6 +103,9 @@ footer { margin-top: 28px; color: var(--dim); font-size: 12px; border-top: 1px s
   <div id="stage"><div id="dev" role="application" aria-label="Subtract 101 on the FM-1"></div></div>
   <p class="said" id="said" aria-live="polite"><span>The screen says:</span> <b id="saidText">(turn it on)</b></p>
   <p class="msg" id="msg" role="status"></p>
+  <p class="plug"><b>In your DAW too:</b> this same firmware as a VST3 and AU plugin, with this panel as its window.
+    Download for <a href="{{PLUGIN_MAC}}">macOS</a> (VST3, AU) · <a href="{{PLUGIN_WIN}}">Windows</a> (VST3) ·
+    <a href="{{PLUGIN_LINUX}}">Linux</a> (VST3); <a href="Subtract 101 Guide.html#plugin">how to install it</a>.</p>
   <h2 class="ctl-h ctl-wide" id="controls">Controls</h2>
   <p class="sub ctl-wide">Every control of the emulated FM-1, laid out as the FM-1 is. Change it here or on the FM-1 above: each follows the other. Nothing is kept until you save, as on the FM-1.</p>
   <div id="s1" class="ctl-wide" role="region" aria-labelledby="controls"></div>

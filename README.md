@@ -7,7 +7,8 @@ Two oscillators, a filter, two envelopes, an LFO, chorus, delay and reverb, a rh
 <p align="center">
 <a href="https://bestchickcorea.github.io/subtract-101/emu/"><b>Try it in your browser →</b></a> &nbsp;&nbsp;·&nbsp;&nbsp;
 <a href="https://bestchickcorea.github.io/subtract-101/install/"><b>Install it on your FM-1 →</b></a> &nbsp;&nbsp;·&nbsp;&nbsp;
-<a href="https://bestchickcorea.github.io/subtract-101/manual/"><b>Read the guide →</b></a>
+<a href="https://bestchickcorea.github.io/subtract-101/manual/"><b>Read the guide →</b></a> &nbsp;&nbsp;·&nbsp;&nbsp;
+<a href="#in-your-daw-vst3-and-au"><b>Get the VST3 / AU plugin →</b></a>
 </p>
 
 <p align="center"><a href="https://bestchickcorea.github.io/subtract-101/emu/"><img src="docs/img/readme/emulator.png" width="760" alt="The Subtract 101 emulator: the FM-1 drawn in the browser, its screen showing Home, the whole synth as a chain of blocks from the oscillators through the filter, amp and effects"></a><br>
@@ -44,6 +45,18 @@ A quick start in seven steps, every page and setting explained in plain words, t
 generator, accessibility, and what to do if something goes wrong.
 </td>
 </tr>
+<tr>
+<td colspan="2" valign="top">
+<a href="https://github.com/BestChickCorea/subtract-101/releases"><img src="docs/img/readme/plugin.png" alt="The Subtract 101 plugin's window: the FM-1 with its screen showing the delay page, a key held and the FX button lit"></a>
+<h3 id="in-your-daw-vst3-and-au">In your DAW: VST3 and AU</h3>
+The same firmware as a plugin: <b>VST3</b> for macOS, Windows and Linux, <b>AU</b> for macOS (Logic, GarageBand).
+Its window is the FM-1; play it from your tracks, automate every control by its FM-1 name, and the project keeps
+your sounds. No FM-1 needed. Download the zip for your computer from the
+<a href="https://github.com/BestChickCorea/subtract-101/releases">newest release</a>
+(<code>Subtract-101-Plugin-macOS.zip</code>, <code>-Windows.zip</code>, <code>-Linux.zip</code>); the
+<a href="https://bestchickcorea.github.io/subtract-101/manual/#plugin">guide</a> says where to put it.
+</td>
+</tr>
 </table>
 
 ## Learn as you play
@@ -64,6 +77,8 @@ generator, accessibility, and what to do if something goes wrong.
 - **Releases**: [the newest package](https://github.com/BestChickCorea/subtract-101/releases). It's a beta, so back
   up your FM-1 first ([Back up page](https://bestchickcorea.github.io/subtract-101/backup/)). Unofficial: not made or endorsed by M-VAVE.
 - **Offline**: the same installer, emulator and guide are single files in [`site/`](site/) that open from disk.
+- **Plugin**: `Subtract-101-Plugin-macOS.zip` (VST3 and AU), `-Windows.zip` and `-Linux.zip` (VST3), with each
+  release after v0.1.11-beta ([plugin/README.md](plugin/README.md)).
 - **Learning with Claude**: `Subtract-101.mcpb` (with each release) lets Claude, in the Claude desktop app, help
   you through the lessons (ideas in plain words, hints, words explained) and check the FM-1: every page, control,
   factory patch and lesson ([tools/subtract-mcp](tools/subtract-mcp/README.md)). The Controls and Claude both speak
@@ -93,6 +108,7 @@ generator, accessibility, and what to do if something goes wrong.
 | `.github/workflows/test-build.yml` | Builds the firmware and the pages on GitHub on every push to main, runs the tests, commits `site/` |
 | `tools/wasi/emcc` | A stand-in for Emscripten: clang + a WASI C library build fm1-base's emulator |
 | `tests/web/` | The emulator's `app.wasm` headless (node), and the page in headless Chrome (puppeteer-core) |
+| `plugin/` | The VST3 and AU plugin: the emulator's firmware turned into C by wasm2c, CPLUG's wrappers, the FM-1 as its window ([plugin/README.md](plugin/README.md)); built and checked by `.github/workflows/plugin.yml` |
 | `tests/engine/` | Engine tests on the computer (spec values, pitch, envelopes, filter slopes, voices, loudness, WAV renders) and an instruction-count bench |
 
 ## Build and test

@@ -3,6 +3,8 @@ Subtract 101 {{VERSION}} - TEST BUILD (not published)
 Try the emulator: open "Subtract 101 Emulator.html" in Chrome or Edge and click its screen.
 Read "Subtract 101 Guide.html" for every control.
 Both open from disk with a double-click: no internet, nothing to install.
+In a DAW: the VST3 and AU plugin (the same firmware) is with each release on GitHub; see the guide's
+"In your DAW".
 
 This build has run in the host simulator and in the browser, not yet on an FM-1.
 Install on the FM-1: open "Subtract 101 Installer.html" in Chrome or Edge, connect the FM-1 by USB
