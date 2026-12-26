@@ -7,3 +7,5 @@ firmware.json
 
 # the announcement copy is kept privately (Project "FM !"), not in the public repository
 docs/announcement.md
+plugin/build/
+plugin/deps/

@@ -1,0 +1,260 @@
+# Subtract 101 as a plugin: VST3 for macOS, Windows and Linux, and AU for macOS (plugin/, plugin/README.md).
+# The firmware is the emulator's (app.wasm, built here with clang and a WASI C library), turned into C by wasm2c; the
+# plugin around it is CPLUG's. Each build is checked: plugin/tests/run.sh without a host, then pluginval (Tracktion's
+# plugin validator) on each system, and auval (Apple's) on the AU.
+#
+# - On a push that touches the plugin or the firmware: built and checked; the zips kept as the run's artifacts.
+# - After "Build and attest firmware" (release.yml) has published a release from a tag: built from that tag, at its
+#   version, and the zips added to the release.
+# - By hand (Actions > Plugin > Run workflow): for a tag (the zips added to that release) or for main (artifacts only).
+name: Plugin
+
+on:
+  push:
+    branches: ["**"]                   # (any branch: a plugin change is checked before it reaches main)
+    paths:
+      - "plugin/**"
+      - "app/**"
+      - "web/control/controls.json"
+      - "tools/make_plugin_*"
+      - "tools/bin2c.py"
+      - ".github/workflows/plugin.yml"
+  workflow_run:
+    workflows: ["Build and attest firmware"]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "A release to add the plugins to, e.g. v0.1.12-beta (empty: build main, keep as artifacts)"
+        required: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: plugin-${{ github.event.workflow_run.head_branch || inputs.tag || github.ref }}
+  cancel-in-progress: false
+
+env:
+  PLUGINVAL: v1.0.4
+
+jobs:
+  gen:
+    if: >-
+      github.event_name != 'workflow_run' ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    outputs:
+      tag: ${{ steps.which.outputs.tag }}
+      version: ${{ steps.which.outputs.version }}
+    steps:
+      - name: Which source
+        id: which
+        env:
+          ASKED: ${{ inputs.tag }}
+          RUN_TAG: ${{ github.event.workflow_run.head_branch }}
+        run: |
+          set -euo pipefail
+          tag="${ASKED:-}"
+          if [[ "$GITHUB_EVENT_NAME" == workflow_run ]]; then tag="$RUN_TAG"; fi
+          if [[ -n "$tag" ]]; then
+            [[ "$tag" =~ ^v[0-9]{1,2}\.[0-9]{1,2}\.[0-9]{1,2}(-[A-Za-z0-9]+)?$ ]] || { echo "not a release tag: $tag"; exit 1; }
+            v=${tag#v}; echo "tag=$tag" >> "$GITHUB_OUTPUT"; echo "version=${v%%-*}" >> "$GITHUB_OUTPUT"
+            echo "release=${v}" >> "$GITHUB_OUTPUT"
+          else
+            echo "tag=" >> "$GITHUB_OUTPUT"; echo "version=0.0.1" >> "$GITHUB_OUTPUT"; echo "release=" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1   # v7.0.1 (as fm1-base's CI)
+        with:
+          ref: ${{ steps.which.outputs.tag || github.sha }}
+          submodules: recursive
+          persist-credentials: false
+
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d   # v10.4.0 (as fm1-base's CI)
+
+      - name: Python (fm1-base's uv.lock, hash-checked), and clang with a WASI C library (tools/wasi/emcc)
+        run: |
+          set -euo pipefail
+          (cd base && uv sync --frozen)
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq clang lld wasi-libc libclang-rt-18-dev-wasm32 xvfb
+
+      - name: The firmware in WebAssembly, then in C; the plugin's checks without a host
+        env:
+          RELEASE: ${{ steps.which.outputs.release }}
+        run: |
+          set -euo pipefail
+          export PATH="$GITHUB_WORKSPACE/base/.venv/bin:$GITHUB_WORKSPACE/tools/wasi:$PATH"
+          python3 base/tools/build.py app --web ${RELEASE:+--release "$RELEASE"}
+          tools/make_plugin_gen.sh
+          plugin/tests/run.sh plugin/build/panel.png
+
+      - name: VST3 for Linux, and pluginval on it
+        env:
+          VERSION: ${{ steps.which.outputs.version }}
+        run: |
+          set -euo pipefail
+          cmake -S plugin -B plugin/build/linux -DCMAKE_BUILD_TYPE=Release -DS101_VERSION="$VERSION"
+          cmake --build plugin/build/linux -j 4
+          curl -sSL -o "$RUNNER_TEMP/pv.zip" "https://github.com/Tracktion/pluginval/releases/download/$PLUGINVAL/pluginval_Linux.zip"
+          unzip -q -o "$RUNNER_TEMP/pv.zip" -d "$RUNNER_TEMP/pv"
+          xvfb-run -a "$RUNNER_TEMP/pv/pluginval" --strictness-level 10 --skip-gui-tests \
+            --validate "plugin/build/linux/out/Subtract 101.vst3"
+
+      - name: VST3 for Windows (MinGW-w64)
+        env:
+          VERSION: ${{ steps.which.outputs.version }}
+        run: |
+          set -euo pipefail
+          sudo apt-get install -y -qq mingw-w64
+          cmake -S plugin -B plugin/build/windows -DCMAKE_BUILD_TYPE=Release -DS101_VERSION="$VERSION" \
+            -DCMAKE_TOOLCHAIN_FILE="$GITHUB_WORKSPACE/plugin/cmake/mingw-w64.cmake"
+          cmake --build plugin/build/windows -j 4
+
+      - name: Keep
+        run: |
+          set -euo pipefail
+          mkdir -p out/gen out/linux out/windows
+          cp plugin/build/gen/* out/gen/
+          cp -R plugin/build/linux/out/* out/linux/
+          cp -R plugin/build/windows/out/* out/windows/
+          cp plugin/build/panel.png out/
+          mkdir -p out/licences
+          cp LICENSE out/licences/LICENSE-subtract-101.txt
+          cp base/LICENSE out/licences/LICENSE-fm1-base.txt
+          cp base/NOTICE out/licences/NOTICE-fm1-base.txt
+          cp base/bsp/LICENSE out/licences/LICENSE-felucca-bsp.txt
+          cp plugin/deps/cplug/LICENSE out/licences/LICENSE-CPLUG.txt
+          cp plugin/deps/wabt/LICENSE out/licences/LICENSE-WABT.txt
+          sed -n '/^This software is available under 2 licenses/,$p' plugin/third_party/stb_image.h | sed '/^\*\//,$d' \
+            > out/licences/LICENSE-stb_image.txt
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: plugin-gen
+          path: out
+          retention-days: 14
+
+  windows:
+    needs: gen
+    runs-on: windows-2022
+    timeout-minutes: 20
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: plugin-gen
+          path: out
+      - name: pluginval on the VST3 (its window opened too)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          Invoke-WebRequest "https://github.com/Tracktion/pluginval/releases/download/$env:PLUGINVAL/pluginval_Windows.zip" -OutFile pv.zip
+          Expand-Archive pv.zip -DestinationPath pv
+          .\pv\pluginval.exe --strictness-level 10 --validate "out\windows\Subtract 101.vst3"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+  mac:
+    needs: gen
+    runs-on: macos-14
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1   # v7.0.1
+        with:
+          ref: ${{ needs.gen.outputs.tag || github.sha }}
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: plugin-gen
+          path: out
+      - name: VST3 and AU (Apple silicon and Intel in one), signed ad hoc
+        env:
+          VERSION: ${{ needs.gen.outputs.version }}
+        run: |
+          set -euo pipefail
+          plugin/fetch_deps.sh
+          mkdir -p plugin/build/gen && cp out/gen/* plugin/build/gen/
+          cmake -S plugin -B plugin/build/mac -DCMAKE_BUILD_TYPE=Release -DS101_VERSION="$VERSION"
+          cmake --build plugin/build/mac -j 4
+          for b in plugin/build/mac/out/*.vst3 plugin/build/mac/out/*.component; do
+            codesign --force --deep --sign - "$b"
+            lipo -info "$b/Contents/MacOS/Subtract 101"
+          done
+      - name: auval on the AU, pluginval on both
+        run: |
+          set -euo pipefail
+          mkdir -p ~/Library/Audio/Plug-Ins/Components ~/Library/Audio/Plug-Ins/VST3
+          cp -R "plugin/build/mac/out/Subtract 101.component" ~/Library/Audio/Plug-Ins/Components/
+          cp -R "plugin/build/mac/out/Subtract 101.vst3" ~/Library/Audio/Plug-Ins/VST3/
+          killall -9 AudioComponentRegistrar 2>/dev/null || true
+          sleep 2
+          auval -a | grep -i "Sbtr" || true
+          auval -strict -v aumu Sbtr Bcco
+          curl -sSL -o pv.zip "https://github.com/Tracktion/pluginval/releases/download/$PLUGINVAL/pluginval_macOS.zip"
+          unzip -q -o pv.zip -d pv
+          pv/pluginval.app/Contents/MacOS/pluginval --strictness-level 10 \
+            --validate ~/Library/Audio/Plug-Ins/VST3/"Subtract 101.vst3"
+          pv/pluginval.app/Contents/MacOS/pluginval --strictness-level 10 \
+            --validate ~/Library/Audio/Plug-Ins/Components/"Subtract 101.component"
+      - name: The macOS zip (made here, so the bundles keep their signatures and modes)
+        run: |
+          set -euo pipefail
+          d="stage/Subtract 101 Plugin (macOS)"
+          mkdir -p "$d" zips
+          cp -R plugin/build/mac/out/* "$d/"
+          cp plugin/INSTALL.txt "$d/READ ME FIRST.txt"
+          cp -R out/licences "$d/licences"
+          ditto -c -k --keepParent "$d" "zips/Subtract-101-Plugin-macOS.zip"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: plugin-mac
+          path: zips
+          retention-days: 14
+
+  zips:
+    needs: [gen, windows, mac]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1   # v7.0.1
+        with:
+          ref: ${{ needs.gen.outputs.tag || github.sha }}
+          persist-credentials: false
+          sparse-checkout: |
+            plugin/INSTALL.txt
+          sparse-checkout-cone-mode: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: plugin-gen
+          path: out
+      - uses: actions/download-artifact@v4
+        with:
+          name: plugin-mac
+          path: zips
+      - name: The zips (each with how to install it)
+        run: |
+          set -euo pipefail
+          chmod +x out/linux/*/Contents/*/*        # (artifacts don't keep modes)
+          for os in Windows Linux; do
+            d="stage/Subtract 101 Plugin ($os)"
+            mkdir -p "$d"
+            case $os in Windows) cp -R out/windows/* "$d/";; Linux) cp -R out/linux/* "$d/";; esac
+            cp plugin/INSTALL.txt "$d/READ ME FIRST.txt"
+            cp -R out/licences "$d/licences"
+            (cd stage && zip -q -r -X "../zips/Subtract-101-Plugin-$os.zip" "Subtract 101 Plugin ($os)")
+          done
+          (cd zips && sha256sum *.zip > SHA256SUMS-plugin.txt && cat SHA256SUMS-plugin.txt)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Subtract-101-Plugin
+          path: zips
+          retention-days: 30
+      - name: Add them to the release
+        if: needs.gen.outputs.tag != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ needs.gen.outputs.tag }}
+        run: gh release upload "$TAG" zips/* --clobber

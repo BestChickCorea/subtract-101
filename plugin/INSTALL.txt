@@ -1,0 +1,32 @@
+SUBTRACT 101 PLUGIN  (VST3 and AU)
+
+Subtract 101 in your DAW: the same firmware as on the FM-1 and in the browser emulator, so it sounds and behaves
+the same, lessons and all. No FM-1 is needed. Its window is the FM-1: turn its knobs, press its buttons, play its
+keys, or play it from your DAW over MIDI.
+
+INSTALL
+  macOS    Copy "Subtract 101.component" (AU) to   ~/Library/Audio/Plug-Ins/Components/
+           and/or "Subtract 101.vst3" (VST3) to   ~/Library/Audio/Plug-Ins/VST3/
+           (In Finder: Go > Go to Folder..., paste the path.)
+           The plugin is not notarized by Apple, so macOS blocks it the first time. To allow it, open Terminal
+           and run, for the one(s) you copied:
+             xattr -dr com.apple.quarantine ~/Library/Audio/Plug-Ins/Components/"Subtract 101.component"
+             xattr -dr com.apple.quarantine ~/Library/Audio/Plug-Ins/VST3/"Subtract 101.vst3"
+           Then restart your DAW (Logic: it checks AUs as it starts).
+  Windows  Copy the "Subtract 101.vst3" folder to   C:\Program Files\Common Files\VST3\
+  Linux    Copy the "Subtract 101.vst3" folder to   ~/.vst3/
+           (Linux: no window yet; the sound, the parameters and saving with the project all work.)
+
+USING IT
+  - Add it as an instrument on a track. Click its screen or press its keys to hear it; MIDI from the track plays it.
+  - Every control is a parameter your DAW can automate, under its FM-1 name (CUTOFF, F DECAY, ...), each value in
+    the FM-1's words (176 Hz, 216 ms). Turn a knob in the window and the DAW sees the change.
+  - MASTER is the volume knob, a parameter too.
+  - The project keeps everything: the sound as it is, your saved U slots, settings and lesson progress. Each
+    instance is its own FM-1.
+  - The guide (every page, control and lesson):   https://bestchickcorea.github.io/subtract-101/manual/
+
+Subtract 101 is open source, MPL-2.0: https://github.com/BestChickCorea/subtract-101
+Built on fm1-base and felucca-bsp, with CPLUG (MIT), WABT's wasm2c (Apache-2.0) and stb_image (public domain):
+their licences are in the licences folder. Unofficial: not made or endorsed by M-VAVE. VST is a registered
+trademark of Steinberg Media Technologies GmbH.
