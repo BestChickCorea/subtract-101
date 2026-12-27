@@ -172,9 +172,12 @@ void cplug_destroyPlugin(void *ptr)
     free(in);
 }
 
-uint32_t cplug_getNumInputBusses(void *ptr) { (void)ptr; return 0; }
+/* No input; but an AU instrument has one (Logic gives every instrument an input, and CPLUG's AU wrapper expects one):
+ * there, a stereo input that is never read */
+static int is_au(void *ptr) { Plugin *p = &((Instance *)ptr)->p; return p->host && p->host->type == CPLUG_PLUGIN_IS_AUV2; }
+uint32_t cplug_getNumInputBusses(void *ptr) { return is_au(ptr) ? 1 : 0; }
 uint32_t cplug_getNumOutputBusses(void *ptr) { (void)ptr; return 1; }
-uint32_t cplug_getInputBusChannelCount(void *ptr, uint32_t idx) { (void)ptr; (void)idx; return 0; }
+uint32_t cplug_getInputBusChannelCount(void *ptr, uint32_t idx) { (void)idx; return is_au(ptr) ? 2 : 0; }
 uint32_t cplug_getOutputBusChannelCount(void *ptr, uint32_t idx) { (void)ptr; (void)idx; return 2; }
 void cplug_getInputBusName(void *ptr, uint32_t idx, char *buf, size_t n) { (void)ptr; (void)idx; snprintf(buf, n, "Input"); }
 void cplug_getOutputBusName(void *ptr, uint32_t idx, char *buf, size_t n) { (void)ptr; (void)idx; snprintf(buf, n, "Stereo Output"); }
