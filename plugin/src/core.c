@@ -7,6 +7,7 @@
 #include <string.h>
 #include "s101.h"
 #include "wasm-rt-impl.h"
+#include "wasm-rt-exceptions.h"         /* (wasm_rt_set_unwind_target, which wasm_rt_impl_try uses) */
 
 struct w2c_wasi__snapshot__preview1 {
     S101Core *core;

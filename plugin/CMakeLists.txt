@@ -50,7 +50,7 @@ if(MSVC)
     target_compile_options(s101 PRIVATE /FI${CMAKE_CURRENT_SOURCE_DIR}/src/config.h /W3)
 else()
     target_compile_options(s101 PRIVATE -include ${CMAKE_CURRENT_SOURCE_DIR}/src/config.h -O2
-        -Wno-multichar -Wno-unused-parameter -Wno-unused-function)
+        -Wno-multichar -Wno-unused-parameter -Wno-unused-function -Werror=implicit-function-declaration)
 endif()
 if(NOT MSVC)
     target_link_libraries(s101 PRIVATE m)
