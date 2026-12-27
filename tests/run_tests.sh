@@ -47,6 +47,12 @@ if command -v node >/dev/null 2>&1 && [ -f app/build/emu/app.wasm ]; then
             out=$(node tests/web/emu_controls.mjs "$emu/emu.html") || { echo "$out"; rm -rf "$emu"; exit 1; }
             rm -rf "$emu"
             echo "$out" | tail -1
+            # the plugin (plugin/), when its parts are here (plugin/fetch_deps.sh; GitHub: .github/workflows/plugin.yml)
+            if [ -x plugin/deps/wabt/build/wasm2c ] && [ -f plugin/deps/cplug/src/cplug.h ]; then
+                tools/make_plugin_gen.sh >/dev/null
+                out=$(plugin/tests/run.sh 2>/dev/null) || { echo "$out"; exit 1; }
+                echo "$out" | tail -1
+            fi
         fi
         break
     done

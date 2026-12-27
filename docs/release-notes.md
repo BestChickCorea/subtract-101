@@ -34,6 +34,11 @@
 - `subtract-101-0.1.9-beta-slowscreen.fwsc`: the same firmware, with the newer FM-1s' screen (the FM-1 / M-VAVE logo
   under it) run at M-VAVE's own slower clock. Use it only if the screen shows noise or flickers with the usual package.
 - `Subtract-101.mcpb`: Subtract 101 for the Claude desktop app (lesson help and checks). Double-click it and choose Install.
+- `Subtract-101-Plugin-macOS.zip` (VST3 and AU), `Subtract-101-Plugin-Windows.zip` and `Subtract-101-Plugin-Linux.zip`
+  (VST3): Subtract 101 in a DAW, the same firmware with the FM-1 as its window; no FM-1 needed. Added a few minutes
+  after the release is published, once they are built and checked (pluginval, and auval for the AU). Each zip's
+  *READ ME FIRST* says where to put it; the macOS plugin isn't notarized, so macOS asks first (see the guide's
+  *In your DAW*).
 - `licences.zip`: the licences (Subtract 101, fm1-base and felucca-bsp: MPL-2.0; the three AC79 SDK files in the
   package: Apache-2.0). `compiler.txt`: the source commit and the compiler that built it. `SHA256SUMS`: each file's
   hash. Every package is built and attested on GitHub from this tag's source.
